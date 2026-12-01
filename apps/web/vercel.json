@@ -1,5 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["hnd1"],
-  "rewrites": [{ "source": "/_next/image", "destination": "/_next/image/closed" }]
+  "regions": ["hnd1"]
 }
