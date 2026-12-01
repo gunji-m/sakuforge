@@ -78,6 +78,19 @@ test("通信の例外は network の失敗にし、例外を外へ出さない",
   expect(await submitCsv(csv, fetcher)).toEqual({ kind: "failure", reason: "network" });
 });
 
+test("200 の本文を読み終える前に通信が切れたら、invalid ではなく network の失敗にする", async () => {
+  const fetcher = async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"schemaVersion":1,'));
+        controller.error(new TypeError("合成の切断"));
+      },
+    });
+    return new Response(stream, { status: 200 });
+  };
+  expect(await submitCsv(csv, fetcher)).toEqual({ kind: "failure", reason: "network" });
+});
+
 afterEach(() => {
   vi.useRealTimers();
 });

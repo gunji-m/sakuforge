@@ -13,6 +13,8 @@ export type SubmitOutcome =
 /**
  * Why a submission gave no result (docs/design.md 6.5). `invalid` is a 200 the
  * screen cannot read, which a page reload can fix when the deployment changed.
+ * `network` also covers a connection that drops while the body is being read
+ * (#276), which a reload does not fix.
  * `unavailable` is any other platform answer without the API's fixed code
  * (503 while the project is paused, a 5xx or 4xx that is not JSON).
  */
@@ -67,14 +69,21 @@ async function send(body: Blob, fetcher: Fetch, signal: AbortSignal): Promise<Su
   } catch {
     return signal.aborted ? timedOut : { kind: "failure", reason: "network" };
   }
-  let json: unknown;
+  let text: string;
   try {
-    json = await response.json();
+    text = await response.text();
   } catch {
-    json = undefined;
+    // The body stopped arriving: the time ran out, or the connection dropped.
+    return signal.aborted ? timedOut : { kind: "failure", reason: "network" };
   }
   // Drop whatever arrived once the time is up, even a complete response.
   if (signal.aborted) return timedOut;
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    json = undefined;
+  }
   if (response.status === 200) {
     const parsed = parseInspectResponse(json);
     return parsed === null
