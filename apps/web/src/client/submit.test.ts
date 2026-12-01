@@ -144,6 +144,42 @@ test("本文を読み終える前に時間が切れたら、届いた応答も�
   expect(await pending).toEqual({ kind: "failure", reason: "timeout" });
 });
 
+test("時間切れの後に本文が最後まで届いても、結果にしない", async () => {
+  vi.useFakeTimers();
+  const body = new TextEncoder().encode(JSON.stringify(aggregated()));
+  const pending = submitCsv(
+    csv,
+    // A body that ignores the abort and arrives in full after the time is up.
+    async () => {
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          setTimeout(() => {
+            controller.enqueue(body);
+            controller.close();
+          }, 2_000);
+        },
+      });
+      return new Response(stream, { status: 200 });
+    },
+    1_000,
+  );
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect(await pending).toEqual({ kind: "failure", reason: "timeout" });
+});
+
+test("200 以外の本文を読み終える前に通信が切れたら、status によらず network の失敗にする", async () => {
+  const fetcher = async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("<html>"));
+        controller.error(new TypeError("合成の切断"));
+      },
+    });
+    return new Response(stream, { status: 413 });
+  };
+  expect(await submitCsv(csv, fetcher)).toEqual({ kind: "failure", reason: "network" });
+});
+
 test("時間内に終われば時計を残さない", async () => {
   vi.useFakeTimers();
   const outcome = await submitCsv(csv, async () => json(aggregated()));
