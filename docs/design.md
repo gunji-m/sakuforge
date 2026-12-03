@@ -458,7 +458,7 @@ stateDiagram-v2
 | すべての応答 | `Referrer-Policy` | `no-referrer` |
 | すべての応答 | `X-Frame-Options` | `DENY` |
 | すべての応答 | `X-Robots-Tag` | `noindex, nofollow` |
-| ページ（存在しない path と `/_next/image` の 404 を含む） | `Content-Security-Policy` | 応答ごとの nonce を付けた script と style、同じ出所の読み込みと通信だけを許す。inline のコードと `eval` は許さない |
+| ページ（存在しない path の 404 と、手元の `next start` の `/_next/image` の 404 を含む） | `Content-Security-Policy` | 応答ごとの nonce を付けた script と style、同じ出所の読み込みと通信だけを許す。inline のコードと `eval` は許さない |
 | 検査 API と、`/api/` の下の存在しない path の 404 | `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'` |
 | 静的なアイコン（`/icon.svg`） | `Content-Security-Policy` | 検査 API と同じ値。ページ用の nonce 付きの値は付けない（#139） |
 | 第三者のライセンスの表示（`/third-party-notices.txt`） | `Content-Security-Policy` | 検査 API と同じ値。ページ用の nonce 付きの値は付けない（#73） |
@@ -468,7 +468,12 @@ stateDiagram-v2
 - nonce を応答ごとに変えるため、ページは要求のたびに描画する（静的に生成しない）
 - 開発のときだけ、React が使う `eval` と、編集中に差し込まれる style を許す
 - 画像の最適化（`next/image`）は使わないので、`next.config.ts` の `images.unoptimized` で入口 `/_next/image` を閉じる。
-  開いたままだと、`url` にページの path を入れて内部でページを描かせられるため（#248）。`/_next/image` は、ほかの存在しない path と同じ 404 のページになる
+  開いたままだと、`url` にページの path を入れて内部でページを描かせられるため（#248）。手元の `next start` では、`/_next/image` は
+  ほかの存在しない path と同じ 404 のページになる
+- Vercel の上では、Next.js 16 を build するアダプターが `images.unoptimized` を見ないため、基盤の画像の最適化が `/_next/image` と
+  `/_vercel/image` を `proxy.ts` や routes より先に受ける（#289）。そこで `images.localPatterns` を空にし、ページの path を元の画像として
+  取りに行けなくする（残るのは Next.js が自分で足す `/_next/static/media` の静的ファイルだけで、関数は動かない）。両方とも基盤の 400（`text/plain` の `INVALID_IMAGE_OPTIMIZE_REQUEST`、共通のヘッダーと上の CSP は付かない）を返し、
+  ページの関数を中から動かさない。上流（nextjs/adapter-vercel#133）が直れば、ほかの存在しない path と同じ 404 のページにできる
 - `/api/` の下の存在しない path（`/api/nope` など）の 404 は、ページ用の 404 の HTML を返すが、ヘッダーは検査 API と同じ値になる。`apps/web/proxy.ts` は検査 API 以外の `/api/` の下の path でも動くが、`GET`・`HEAD` 以外を 405 にするだけで nonce を付けず、`next.config.ts` が `/api/:path*` に検査 API 用の値を付けるため（#260）。スタイルとスクリプトが読めず文字だけの画面になるが、安全な側の動きなので、このままにする（#176）
 - 配備した先でヘッダーが付いていることは、[運用手順](operations.md)の 2 節の手順で確かめる（#114）
 

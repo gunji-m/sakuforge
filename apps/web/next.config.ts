@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   agentRules: false,
   poweredByHeader: false,
   // The app uses no next/image, so the /_next/image endpoint is closed; it would otherwise render pages internally (#248).
+  // On Vercel the platform optimizer still answers it (the adapter ignores `unoptimized`), so no page path
+  // is allowed as a source: it then returns its 400 without fetching a page (#289).
   images: { unoptimized: true, localPatterns: [] },
   transpilePackages: ["@sakuforge/core"],
   // The Production build writes the real stock master here; ship it with the server function only.
