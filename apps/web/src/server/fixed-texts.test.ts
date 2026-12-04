@@ -9,7 +9,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FINDING_MESSAGES } from "@sakuforge/core";
 import { expect, test } from "vitest";
-import { MESSAGES, omittedFindings, unknownIncluded } from "../client/messages";
+import { MESSAGES, omittedFindings, SOURCE_URL, unknownIncluded } from "../client/messages";
 import { TSE_STOCK_MASTER_SOURCE } from "./current-stock-master";
 import { ERRORS } from "./errors";
 
@@ -70,6 +70,24 @@ test("画面が持つ固定の文言は、それぞれ設計 6.5 の表のどれ
   // The omitted-findings line carries a count, written as N in the table.
   expect(texts).toContain(omittedFindings(0).replace("0", "N"));
   expect(texts).toContain(unknownIncluded(0).replace("0", "N"));
+});
+
+/** The 6.5 table rows whose scene starts with `prefix`, as [scene, text]. */
+function rowsStartingWith(prefix: string): string[][] {
+  return tableRows(doc("docs/design.md"), "| 場面 | 文言 |").filter(([scene]) =>
+    scene?.startsWith(prefix),
+  );
+}
+
+test("免責の下の 3 行は、設計 6.5 の表の「免責の下」の行と同じ文言で、同じ順に並ぶ", () => {
+  const texts = rowsStartingWith("免責の下").map((cells) => cells[1]);
+  expect(texts).toEqual([MESSAGES.serverLogs, MESSAGES.contact, MESSAGES.sourceCode]);
+});
+
+test("ソースの場所のリンク先は、設計 6.5 の表に書いた GitHub のリポジトリ", () => {
+  expect(SOURCE_URL).toBe("https://github.com/gunji-m/sakuforge");
+  const [row] = rowsStartingWith("免責の下：ソースの場所へのリンク");
+  expect(row?.[0]).toContain(`\`${SOURCE_URL}\``);
 });
 
 test("表の読み取りは、行の文言を縮めたり取り違えたりしたものを一致としない", () => {
