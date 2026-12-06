@@ -60,9 +60,11 @@ curl -s -i -X POST \
 - 送る CSV は合成データにします。実際の CSV を送るときは、応答を手元で絞り、表示も記録もしません（#113）
 - 確かめること：応答の `x-vercel-id` が `hnd1::hnd1::…`（受け付けも処理も東京）、`docs/design.md` 7.1 のヘッダーと
   `X-Robots-Tag: noindex, nofollow`、検査の結果
-- `/_next/image` が閉じていること：`/_next/image?url=%2F&w=64&q=75` を `GET` で送り、存在しない path と同じ 404 のページ
-  （nonce 付きの `Content-Security-Policy`）が返ることを確かめます。Vercel は画像の最適化を基盤の側で受けるので、手元の
-  `next start` と同じ結果とは限りません（#248）
+- `/_next/image` が閉じていること：`/_next/image?url=%2F&w=64&q=75` と `/_vercel/image?url=%2F&w=64&q=75` を `GET` で送り、
+  どちらも基盤の 400（`x-vercel-error: INVALID_IMAGE_OPTIMIZE_REQUEST`）で、`x-matched-path` が付かないことを確かめます。
+  Logs → Request Logs に、その要求でページの関数（`/`）が動いた行が出ないことも見ます。手元の `next start` では存在しない path と
+  同じ 404 のページになりますが、Vercel は画像の最適化を基盤の側で受けるので 400 になります（[設計](design.md)の 7.1、#289）。
+  上流（nextjs/adapter-vercel#133）が直れば 404 のページにできます
 - ページが `GET`・`HEAD` だけを受けること：`/` に合成の値の `Next-Action` ヘッダーを付けた `POST` を送り、405（`Allow: GET, HEAD`）が返り、
   Logs にその要求の `Error:` とスタックトレースが出ないことを確かめます（#257）。検査 API 以外の `/api/` の下も同じで、`/api/nope` に
   同じ `POST` を送って 405 が返り Logs に何も出ないこと、`GET /api/nope` は 404 で `Content-Security-Policy` が検査 API と同じ値のままで
