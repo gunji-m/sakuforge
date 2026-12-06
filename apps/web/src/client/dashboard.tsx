@@ -3,7 +3,7 @@
 import { type ChangeEvent, useEffect, useId, useReducer, useRef, useState } from "react";
 import type { Finding } from "./api-response";
 import { formatYen } from "./format";
-import { MESSAGES, omittedFindings } from "./messages";
+import { MESSAGES, omittedFindings, SOURCE_URL } from "./messages";
 import { precheckFile } from "./precheck";
 import {
   INITIAL_STATE,
@@ -267,6 +267,11 @@ export function Dashboard() {
         {result !== null && <p>{MESSAGES.storageNote}</p>}
         <p>
           {MESSAGES.disclaimer} <a href="/third-party-notices.txt">{MESSAGES.licenses}</a>
+        </p>
+        <p>{MESSAGES.serverLogs}</p>
+        <p>{MESSAGES.contact}</p>
+        <p>
+          <a href={SOURCE_URL}>{MESSAGES.sourceCode}</a>
         </p>
       </footer>
     </div>
