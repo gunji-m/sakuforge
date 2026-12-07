@@ -49,6 +49,8 @@ GitHub の次の設定で守ります。無効にするときは、代わりの�
 - fork からの PR の workflow の承認：`approval_policy` は `all_external_contributors`（外部の人のすべての PR に承認を求める）
 - Interaction limits：`limit` は `collaborators_only`、`expiry` は `six_months` で、期限は 2027-05-28。期限の前に本人が更新し、ここの期限を書き直す
 
+Interaction limits を掛けたまま、外部のアカウントから非公開の報告（Private vulnerability reporting）を出せるかは、2026-12-07 に GitHub の公式資料で確かめました（#297）。Interaction limits が止める操作（コメント、Issue を開く、PR を作る、リアクション、コメントの編集、Issue・PR のタイトルの編集）に、非公開の報告は入っていません。ただし資料に明記は無く一覧からの推測で、外部のアカウントから実際に出しては試していません。
+
 ## Branch命名
 
 branch名は`<type>/<issue-number>-<short-description>`とします。
