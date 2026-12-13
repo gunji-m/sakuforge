@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatYen } from "./format";
+import { formatYen, sameYen } from "./format";
 
 test.each([
   ["0", "0"],
@@ -24,3 +24,30 @@ test.each(["", "-1", "1e3", "1,000", "01", ".5", "1.", " 1", "NaN", "１"])(
     expect(formatYen(amount)).toBeNull();
   },
 );
+
+test.each([
+  ["40.1", "40.2"],
+  ["40", "40"],
+  ["40", "40.4999"],
+  ["39.5", "40.4"],
+  ["999.5", "1000"],
+])("%s と %s は円に丸めると同じ表示になる", (lower, upper) => {
+  expect(sameYen(lower, upper)).toBe(true);
+});
+
+test.each([
+  ["40.4", "40.5"],
+  ["40", "41"],
+  ["999.4", "999.5"],
+])("%s と %s は円に丸めると違う表示になる", (lower, upper) => {
+  expect(sameYen(lower, upper)).toBe(false);
+});
+
+test.each([
+  ["", ""],
+  ["1e3", "1e3"],
+  ["40", "abc"],
+  ["abc", "40"],
+])("形の合わない %j と %j は同じ表示として扱わない", (lower, upper) => {
+  expect(sameYen(lower, upper)).toBe(false);
+});

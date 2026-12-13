@@ -2,7 +2,7 @@
 
 import { type ChangeEvent, useEffect, useId, useReducer, useRef, useState } from "react";
 import type { Finding } from "./api-response";
-import { formatYen } from "./format";
+import { formatYen, sameYen } from "./format";
 import { MESSAGES, omittedFindings, SOURCE_URL } from "./messages";
 import { precheckFile } from "./precheck";
 import {
@@ -108,7 +108,7 @@ function NoticeBand({
 
 function Figures({ result }: { readonly result: ShownResult }) {
   const { totalAssetValue, annualDividend } = result.aggregation;
-  const sameDividend = annualDividend.lower === annualDividend.upper;
+  const sameDividend = sameYen(annualDividend.lower, annualDividend.upper);
   return (
     <section className="figures" aria-label="集計結果">
       <div className="card">
