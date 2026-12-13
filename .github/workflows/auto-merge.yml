@@ -1,0 +1,28 @@
+name: auto-merge
+
+# 本人のアカウントで出た PR（実装役のエージェントが本人の名前で出すものを含む）に、自動の merge を予約する。
+# merge されるのは、ruleset の必須のチェック（validate、approval-gate、claude-review）がすべて通ったときだけ。
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  enable:
+    name: enable auto-merge
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'gunji-m'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Enable auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --merge "$PR_URL"
