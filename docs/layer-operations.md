@@ -55,7 +55,7 @@ Issue運用と開発体制の手続き。人間の承認が必要な範囲は [`
 - **着手**：着手してよい Issue に `jules` ラベルを付ける。実装役がそれを拾って PR を出す。止めたいときは付けない。
 - **関門**：PR ごとに、必須のチェック 3 つが自動で動く。
   - `validate`：CI（lint・typecheck・test・build）
-  - `claude-review`：実装役と別のモデルのレビュー。直すべき指摘があれば失敗にする
+  - `claude-review`：実装役と別のモデルのレビュー。直すべき指摘があれば失敗にする。action はワークフローのファイルが main と同じときだけ動くので、`claude-review.yml` 自体を変える PR では動かず通過し、`approval-gate` で本人の承認を待つ
   - `approval-gate`：`.github/approval-paths` のパスに触れる PR は、本人が `本人承認` ラベルを付けるまで失敗にする。新しい commit が来たらラベルを外す
 - **merge**：本人と実装役が出した PR は、開いたときに自動の merge を予約する（`auto-merge`）。3 つのチェックがすべて通ったら GitHub が merge する。agent は手で merge しない。
 - **やり直し**：実装役が同じ Issue で 2 回失敗したら、`作業：本人` を付けて止める。

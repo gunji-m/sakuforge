@@ -69,7 +69,16 @@ jobs:
       - name: Gate on verdict
         env:
           RESULT: ${{ steps.review.outputs.structured_output }}
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
+          # action は、このワークフローのファイルが main と同じ中身のときだけ動く。
+          # このファイル自体を変える PR ではレビューが飛ばされるので、ここでは止めず、
+          # approval-gate（.github/** は本人の承認が要る）に任せる。
+          if gh pr diff "$PR_URL" --name-only | grep -qx '.github/workflows/claude-review.yml'; then
+            echo "このワークフロー自体を変える PR なので、AI のレビューは動かない。本人の承認（approval-gate）を待つ。"
+            exit 0
+          fi
           verdict=$(printf '%s' "$RESULT" | python3 -I -c 'import json,sys; t=sys.stdin.read().strip(); print(json.loads(t).get("verdict","") if t else "")')
           echo "verdict: ${verdict:-（なし）}"
           test "$verdict" = "pass"
