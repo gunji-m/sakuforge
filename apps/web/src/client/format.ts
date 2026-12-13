@@ -22,3 +22,10 @@ export function formatYen(amount: string): string | null {
   const rounded = fraction.charAt(0) >= "5" ? incrementDigits(integer) : integer;
   return rounded.replace(/\B(?=([0-9]{3})+$)/g, ",");
 }
+
+/** Whether both amounts are valid and format to the same whole-yen text. */
+export function isSameFormattedYen(lower: string, upper: string): boolean {
+  const formattedLower = formatYen(lower);
+  const formattedUpper = formatYen(upper);
+  return formattedLower !== null && formattedLower === formattedUpper;
+}
