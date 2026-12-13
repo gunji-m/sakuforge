@@ -1,6 +1,6 @@
 name: auto-merge
 
-# 本人と実装役のボットが出した PR に、自動の merge を予約する。
+# 本人のアカウントで出た PR（実装役のエージェントが本人の名前で出すものを含む）に、自動の merge を予約する。
 # merge されるのは、ruleset の必須のチェック（validate、approval-gate、claude-review）がすべて通ったときだけ。
 
 on:
@@ -17,7 +17,7 @@ jobs:
     if: >-
       github.event.pull_request.draft == false &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      contains(fromJSON('["gunji-m","google-labs-jules[bot]"]'), github.event.pull_request.user.login)
+      github.event.pull_request.user.login == 'gunji-m'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
