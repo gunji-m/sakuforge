@@ -16,6 +16,7 @@ import {
 import { MAX_CSV_BYTES } from "../client/precheck";
 import { ERRORS, errorResponse } from "./errors";
 import { RESPONSE_SCHEMA_VERSION } from "./response";
+import { DEFAULT_STOCK_MASTER_LIMITS } from "./stock-master";
 
 const header = "銘柄,銘柄,銘柄,銘柄,銘柄,銘柄,銘柄,保有株数,取得単価,現在値,予想1株配当";
 
@@ -119,4 +120,22 @@ test("画面が受け付ける所見と未知の証券コードの上限は、co
   expect(MAX_FINDINGS).toBe(DEFAULT_INSPECTION_LIMITS.maxReturnedFindings);
   // Unknown codes are all returned (docs/design.md section 5), so at most one per data row.
   expect(MAX_UNKNOWN_CODES).toBe(DEFAULT_INSPECTION_LIMITS.maxDataRows);
+});
+
+test("画面が受け付ける業種名の長さの上限は、銘柄マスターの name の上限と同じ", async () => {
+  const response = await post(`${header}\n--,--,--,--,9A9A,--,--,100,1000,1200,40`);
+  const json: Record<string, unknown> = await response.json();
+  const withSectorName = (length: number): Record<string, unknown> => {
+    const copy = structuredClone(json) as {
+      aggregation: Record<"sector17" | "sector33", { sectors: { name: string | null }[] }>;
+    };
+    const sectors = copy.aggregation.sector17.sectors;
+    const classified = sectors.find((sector) => sector.name !== null);
+    if (classified === undefined) throw new Error("expected a classified sector");
+    classified.name = "業".repeat(length);
+    return copy;
+  };
+  const max = DEFAULT_STOCK_MASTER_LIMITS.maxNameLength;
+  expect(parseInspectResponse(withSectorName(max))).not.toBeNull();
+  expect(parseInspectResponse(withSectorName(max + 1))).toBeNull();
 });

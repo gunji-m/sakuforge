@@ -155,6 +155,15 @@ test("件数は下限ちょうど・上限ちょうどを受け付け、外側�
   expect(reasonOf(master({ stocks: stocksOf(4) }), limits)).toBe("stock_count_out_of_range");
 });
 
+test("既定の上限は、設計の値（件数は 1,000 件以上 20,000 件以下、name は 100 文字以下）と同じ", () => {
+  // docs/design.md section 4.3. Pinned here so that a change to the defaults fails a test.
+  expect(DEFAULT_STOCK_MASTER_LIMITS).toEqual({
+    minStocks: 1000,
+    maxStocks: 20000,
+    maxNameLength: 100,
+  });
+});
+
 test("既定の下限は、合成の 2 銘柄を受け付けない", () => {
   expect(DEFAULT_STOCK_MASTER_LIMITS.minStocks).toBeGreaterThan(2);
   expect(reasonOf(master(), {})).toBe("stock_count_out_of_range");
