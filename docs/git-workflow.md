@@ -23,7 +23,7 @@ GitHub の branch protection／ruleset で`main`を守ります。
 - `main`への直接push禁止
 - force push禁止
 - PR必須
-- 必須checkはCIの`validate`。merge前にbranchが最新の`main`を含むことも求める（[4](#4-merge-commitとmain確認)の手順で追いつかせる）
+- 必須checkはCIの`validate`、`approval-gate`、`claude-review`（[`docs/layer-operations.md`](layer-operations.md) の開発体制）。merge前にbranchが最新の`main`を含むことも求める（[4](#4-merge-commitとmain確認)の手順で追いつかせる）
 - rulesetを回避できる相手（bypass list）を置かない
 - 許すmergeの方法はMerge commitだけ
 
@@ -73,7 +73,9 @@ branchに限るため、定期実行はその名前をそのまま使います�
 - PRの題名の末尾に、扱うIssueの番号を`(#番号)`の形で付ける
 - 1 branchで出すPRは1本だけにする。merge後はbranchを消す（`MERGED`以外の扱いは[Branchのlifecycleとcleanup](#branchのlifecycleとcleanup)に従う）
 
-定期実行以外の作業（開発者の直接の依頼で動くagentを含む）は、上の規則の名前を使います。
+Issue から作業する実装役のサービス（ボット）も、branch 名をサービスが付けるため、その名前をそのまま使います。PR の本文に`Closes #番号`を書きます。
+
+定期実行と実装役のサービス以外の作業（開発者の直接の依頼で動くagentを含む）は、上の規則の名前を使います。
 
 原則として1 branch／1 PRは1 Issueだけを扱います。進行Issueを直接実装単位にせず、実際の変更を追跡する
 Issue番号を使用します。無関係な修正を同じbranchへ混ぜません。
@@ -190,16 +192,16 @@ Agentが自分で判断して削除してよいのは、`MERGED`済みで`main`�
 detached HEADのcommit、`git branch -d`が拒否したbranchは、削除前に本人へ確認します。
 branch削除自体も、ユーザーが指定した作業境界に従います。
 
-## Codex／agentによる作業
+## agentによる作業
 
-Codex等のagentもこのworkflowに従います。
+agentもこのworkflowに従います。
 
 - 作業前にIssue、`main`、working tree、関連文書を確認する
 - 最新`main`からIssue番号付きshort-lived branchを作成する
 - 通常変更を`main`へ直接commit／pushしない
 - 要件を満たす最小変更とし、無関係なrefactor、rename、依存更新を混ぜない
 - 必要なローカル検証、PR、self-reviewを経てMerge commitで統合する
-- commit、push、PR、merge、branch削除はユーザーが指定した作業境界に従う。境界の指定が無いときは、β層は`docs/layer-operations.md`の開発体制の節の条件を満たすPRだけをmergeし、merge後の確認とcleanupまで行う
+- commit、push、PR、branch削除はユーザーが指定した作業境界に従う。agentは手でmergeしない。mergeは、必須checkがすべて通ったときにGitHubの自動mergeで行う（`docs/layer-operations.md`の開発体制）
 - 完了時に変更、検証結果、skip／未実行、互換性、残存リスクを報告する
 
 詳細な開発規則は[`AGENTS.md`](../AGENTS.md)を併せて適用します。
