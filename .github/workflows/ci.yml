@@ -32,6 +32,9 @@ jobs:
           npm install -g corepack@0.36.0
           corepack enable
 
+      - name: Test .github scripts
+        run: python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
