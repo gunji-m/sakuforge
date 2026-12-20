@@ -123,7 +123,8 @@ PRのbaseは`main`とし、[PR template](../.github/pull_request_template.md)に
 レビューのポイント、確認したこと（pass／fail／skip／未実行）、作業中に決めて進めたこと、関連Issueを書きます。
 
 self-reviewではIssue scope、意図しない差分、秘密情報、実データ、東証の個別回答の内容、個人を特定できる
-情報が無いことを確認します。対象head SHAに紐付く全workflow runの成功を確認するまでmergeしません。
+情報が無いことを確認します。agentは手でmergeしません。必須のチェック（`validate`、`approval-gate`、`claude-review`）が
+すべて通ったときに、GitHubの自動のmergeで入ります（[開発体制](layer-operations.md)）。
 
 ### 4. Merge commitとmain確認
 
