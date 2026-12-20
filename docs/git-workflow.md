@@ -151,7 +151,11 @@ merge commitも`main`上の新しいcommitなので、merge後の`main`を確認
 
 ### 5. Cleanup
 
-remote branchは、GitHubがmerge時に削除します（repository settingsの`delete_branch_on_merge`）。local
+remote branchは、GitHubがmerge時に削除します（repository settingsの`delete_branch_on_merge`）。ただし自動の
+merge（`github-actions[bot]`の名義）ではこの設定が効かず、`Closes #番号`でもIssueが閉じないことがあるので、
+定時のワークフロー`.github/workflows/cleanup.yml`が1時間に1回、直近にmergeされたPRのbranchを消し、
+閉じるはずだったIssueを閉じます（#334）。消すのは、本人か実装役のボットのPRで、mergeされ、branchの先頭がPRの
+headと同じで、同じbranchを使うOpenのPRが無いものだけです。閉じるのは本人が書いたIssueだけです。local
 branchは、PRが`MERGED`であり、merge後の`main`を確認してから`git branch -d`で削除します。手順と、worktreeや
 `MERGED`以外のbranchの扱いは[Branchのlifecycleとcleanup](#branchのlifecycleとcleanup)に従います。
 
@@ -184,7 +188,7 @@ git fetch --prune origin                # remote-tracking refも整理する
 git merge --ff-only origin/main
 git worktree list
 git worktree remove <path>              # cleanで自分の作業のworktreeだけ
-git push origin --delete <branch-name>  # GitHubがmerge時に削除していない場合だけ
+git push origin --delete <branch-name>  # GitHubと定時の片付け（cleanup.yml）が削除していない場合だけ
 git branch -d <branch-name>
 ```
 
