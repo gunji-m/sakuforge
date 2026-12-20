@@ -11,7 +11,8 @@ NOW = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
 
 
 def pr(number: int, ref: str, sha: str, *, author: str = "gunji-m", merged: bool = True,
-       body: str = "", head_repo: str | None = REPO, merged_at: str = "2026-12-19T00:00:00Z") -> dict:
+       body: str = "", head_repo: str | None = REPO, merged_at: str = "2026-12-19T00:00:00Z",
+       base: str = "main") -> dict:
     return {
         "number": number,
         "user": {"login": author},
@@ -20,6 +21,7 @@ def pr(number: int, ref: str, sha: str, *, author: str = "gunji-m", merged: bool
         "merge_commit_sha": "abcdef1234",
         "body": body,
         "head": {"ref": ref, "sha": sha, "repo": {"full_name": head_repo} if head_repo else None},
+        "base": {"ref": base},
     }
 
 
@@ -29,6 +31,7 @@ class FakeGitHub:
         self.open_prs: list[dict] = []
         self.refs: dict[str, str] = {}
         self.issues: dict[int, dict] = {}
+        self.issue_events: dict[int, list[dict]] = {}
         self.calls: list[tuple[str, ...]] = []
 
     def __call__(self, *args: str) -> str:
@@ -49,6 +52,9 @@ class FakeGitHub:
             if ref not in self.refs:
                 raise c.NotFound(path)
             return json.dumps({"object": {"sha": self.refs[ref]}})
+        if path.startswith(f"repos/{REPO}/issues/") and "/events?" in path:
+            number = int(path.split("/")[4])
+            return json.dumps(self.issue_events.get(number, []))
         if path.startswith(f"repos/{REPO}/issues/"):
             number = int(path.rsplit("/", 1)[1])
             if number not in self.issues:
@@ -151,6 +157,28 @@ class CleanupTest(unittest.TestCase):
         c.run(REPO, NOW)
         self.assertEqual(self.fake.deleted_refs(), [])
         self.assertEqual(self.fake.closed_issues(), [])
+
+    def test_ignores_prs_merged_into_another_branch(self) -> None:
+        self.fake.closed_prs = [pr(1, "docs/9-x", "s1", base="release", body="Closes #9")]
+        self.fake.refs = {"docs/9-x": "s1"}
+        self.fake.issues = {9: issue()}
+        c.run(REPO, NOW)
+        self.assertEqual(self.fake.deleted_refs(), [])
+        self.assertEqual(self.fake.closed_issues(), [])
+
+    def test_does_not_close_again_an_issue_reopened_after_the_merge(self) -> None:
+        self.fake.closed_prs = [pr(1, "x", "s1", body="Closes #9", merged_at="2026-12-19T00:00:00Z")]
+        self.fake.issues = {9: issue()}
+        self.fake.issue_events = {9: [{"event": "reopened", "created_at": "2026-12-19T05:00:00Z"}]}
+        c.run(REPO, NOW)
+        self.assertEqual(self.fake.closed_issues(), [])
+
+    def test_closes_an_issue_reopened_only_before_the_merge(self) -> None:
+        self.fake.closed_prs = [pr(1, "x", "s1", body="Closes #9", merged_at="2026-12-19T00:00:00Z")]
+        self.fake.issues = {9: issue()}
+        self.fake.issue_events = {9: [{"event": "reopened", "created_at": "2026-12-18T05:00:00Z"}]}
+        c.run(REPO, NOW)
+        self.assertEqual(self.fake.closed_issues(), [9])
 
     def test_drops_state_and_place_labels_when_closing(self) -> None:
         self.fake.closed_prs = [pr(1, "x", "s1", body="Closes #9")]

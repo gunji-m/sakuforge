@@ -9,7 +9,8 @@ Closes #番号 でも Issue が閉じないことがある。定時のワーク�
 - Issue：PR の本文の Closes・Fixes・Resolves #番号 の Issue が Open で、本人が書いたものなら、
   理由をコメントして閉じ、状態・作業の場所・「実装」のラベルを外す
 
-扱う PR は、merge 済み、同じリポジトリの branch から、作者が本人か実装役のボットのものだけ。
+扱う PR は、main（default branch）へ merge 済み、同じリポジトリの branch から、作者が本人か
+実装役のボットのものだけ。merge の後に本人が開き直した Issue は、閉じ直さない。
 merge していない（閉じただけの）PR の branch は消さない（本人に確かめてから消す決まり）。
 """
 
@@ -62,10 +63,11 @@ def recent_merged_prs(repo: str, now: datetime) -> list[dict]:
         page += 1
 
 
-def eligible(pr: dict, repo: str) -> bool:
+def eligible(pr: dict, repo: str, default_branch: str) -> bool:
     head_repo = pr["head"].get("repo")
     return (
         bool(pr.get("merged_at"))
+        and pr["base"]["ref"] == default_branch
         and head_repo is not None
         and head_repo["full_name"] == repo
         and pr["user"]["login"] in PR_AUTHORS
@@ -96,6 +98,9 @@ def issues_to_close(pr: dict, repo: str) -> list[int]:
             continue
         if "pull_request" in issue or issue["state"] != "open" or issue["user"]["login"] != OWNER:
             continue
+        events = gh_json(f"repos/{repo}/issues/{number}/events?per_page=100")
+        if any(e["event"] == "reopened" and e["created_at"] >= pr["merged_at"] for e in events):
+            continue  # merge の後に開き直された。意図して開けているので閉じ直さない
         result.append(number)
     return result
 
@@ -108,7 +113,7 @@ def run(repo: str, now: datetime) -> list[str]:
         pr["head"]["ref"] for pr in gh_json(f"repos/{repo}/pulls?state=open&per_page=100")
     }
     for pr in recent_merged_prs(repo, now):
-        if not eligible(pr, repo):
+        if not eligible(pr, repo, default_branch):
             continue
         number = pr["number"]
         for issue in issues_to_close(pr, repo):
