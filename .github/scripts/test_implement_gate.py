@@ -31,6 +31,9 @@ class FakeGitHub:
         if path.startswith(f"repos/{REPO}/pulls?"):
             return json.dumps(self.pulls if path.endswith("&page=1") else [])
         if path.startswith(f"repos/{REPO}/issues?"):
+            # GitHub は符号化していない日本語のラベル名を URL に入れると拒むので、符号化を確かめる
+            if "labels=%E5%AE%9F%E8%A3%85&" not in path:
+                raise AssertionError(f"ラベル名が URL で符号化されていない：{path}")
             return json.dumps(self.in_progress if path.endswith("&page=1") else [])
         raise AssertionError(f"予想していない呼び出し：{path}")
 
