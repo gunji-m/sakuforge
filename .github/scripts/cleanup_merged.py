@@ -1,0 +1,143 @@
+"""自動の merge の後の片付けを行う（#334）。
+
+自動の merge は GITHUB_TOKEN の名義で行われるので、merge のときに branch が消えず、
+Closes #番号 でも Issue が閉じないことがある。定時のワークフローからこれを呼び、
+直近に merge された PR について次を行う。
+
+- branch：PR の head の branch が残っていて、先頭が PR の head と同じで、main ではなく、
+  同じ branch を使う Open の PR が無いときだけ消す
+- Issue：PR の本文の Closes・Fixes・Resolves #番号 の Issue が Open で、本人が書いたものなら、
+  理由をコメントして閉じ、状態・作業の場所・「実装」のラベルを外す
+
+扱う PR は、merge 済み、同じリポジトリの branch から、作者が本人か実装役のボットのものだけ。
+merge していない（閉じただけの）PR の branch は消さない（本人に確かめてから消す決まり）。
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
+
+OWNER = "gunji-m"
+PR_AUTHORS = {OWNER, "sakuforge-impl[bot]"}
+LOOKBACK_DAYS = 30
+CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b", re.I)
+LABELS_TO_DROP = [
+    "次の作業", "作業中", "データ待ち", "ユーザー確認待ち", "保留",
+    "作業：本人", "作業：ローカル", "作業：クラウド", "実装",
+]
+
+
+class NotFound(Exception):
+    pass
+
+
+def gh(*args: str) -> str:
+    result = subprocess.run(["gh", *args], capture_output=True, text=True)
+    if result.returncode != 0:
+        if "HTTP 404" in result.stderr:
+            raise NotFound(args[-1])
+        raise subprocess.CalledProcessError(result.returncode, ["gh", *args], result.stdout, result.stderr)
+    return result.stdout
+
+
+def gh_json(path: str):
+    return json.loads(gh("api", path))
+
+
+def recent_merged_prs(repo: str, now: datetime) -> list[dict]:
+    since = now - timedelta(days=LOOKBACK_DAYS)
+    prs: list[dict] = []
+    page = 1
+    while True:
+        batch = gh_json(f"repos/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page={page}")
+        for pr in batch:
+            if pr.get("merged_at") and datetime.fromisoformat(pr["merged_at"].replace("Z", "+00:00")) >= since:
+                prs.append(pr)
+        if len(batch) < 100 or (batch and batch[-1]["updated_at"] < since.isoformat()):
+            return prs
+        page += 1
+
+
+def eligible(pr: dict, repo: str) -> bool:
+    head_repo = pr["head"].get("repo")
+    return (
+        bool(pr.get("merged_at"))
+        and head_repo is not None
+        and head_repo["full_name"] == repo
+        and pr["user"]["login"] in PR_AUTHORS
+    )
+
+
+def branch_to_delete(pr: dict, repo: str, default_branch: str, open_heads: set[str]) -> str | None:
+    """消してよい branch の名前。消さないときは None。"""
+    ref = pr["head"]["ref"]
+    if ref == default_branch or ref in open_heads:
+        return None
+    try:
+        current = gh_json(f"repos/{repo}/git/ref/heads/{quote(ref)}")
+    except NotFound:
+        return None
+    if current["object"]["sha"] != pr["head"]["sha"]:
+        return None
+    return ref
+
+
+def issues_to_close(pr: dict, repo: str) -> list[int]:
+    numbers = sorted({int(n) for n in CLOSING.findall(pr.get("body") or "")})
+    result = []
+    for number in numbers:
+        try:
+            issue = gh_json(f"repos/{repo}/issues/{number}")
+        except NotFound:
+            continue
+        if "pull_request" in issue or issue["state"] != "open" or issue["user"]["login"] != OWNER:
+            continue
+        result.append(number)
+    return result
+
+
+def run(repo: str, now: datetime) -> list[str]:
+    """片付けを行い、行ったことの一覧を返す。"""
+    done: list[str] = []
+    default_branch = gh_json(f"repos/{repo}")["default_branch"]
+    open_heads = {
+        pr["head"]["ref"] for pr in gh_json(f"repos/{repo}/pulls?state=open&per_page=100")
+    }
+    for pr in recent_merged_prs(repo, now):
+        if not eligible(pr, repo):
+            continue
+        number = pr["number"]
+        for issue in issues_to_close(pr, repo):
+            body = (
+                f"PR #{number} が merge された（`{(pr.get('merge_commit_sha') or '')[:7]}`）。"
+                f"PR の本文の `Closes #{issue}` で閉じるはずだったが、自動の merge では閉じなかったので、"
+                "定時の片付け（`.github/workflows/cleanup.yml`、#334）が閉じる。"
+            )
+            gh("api", f"repos/{repo}/issues/{issue}/comments", "-f", f"body={body}")
+            for label in LABELS_TO_DROP:
+                try:
+                    gh("api", "-X", "DELETE", f"repos/{repo}/issues/{issue}/labels/{quote(label)}")
+                except NotFound:
+                    pass
+            gh("api", "-X", "PATCH", f"repos/{repo}/issues/{issue}",
+               "-f", "state=closed", "-f", "state_reason=completed")
+            done.append(f"closed issue #{issue} (PR #{number})")
+        ref = branch_to_delete(pr, repo, default_branch, open_heads)
+        if ref:
+            gh("api", "-X", "DELETE", f"repos/{repo}/git/refs/heads/{quote(ref)}")
+            done.append(f"deleted branch {ref} (PR #{number})")
+    return done
+
+
+def main() -> int:
+    done = run(os.environ["REPO"], datetime.now(timezone.utc))
+    print("\n".join(done) if done else "片付けるものは無かった。")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

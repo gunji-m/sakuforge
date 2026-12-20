@@ -1,0 +1,41 @@
+name: cleanup
+
+# 自動の merge の後の片付けを、定時に行う（#334）。
+# 自動の merge は GITHUB_TOKEN の名義で行われるので、merge のときに branch が消えず、
+# Closes #番号 でも Issue が閉じないことがある。また、GITHUB_TOKEN が起こした merge では
+# ほかのワークフローが動かないので、「merge されたら片付ける」形にはできない。
+# 判定と操作は .github/scripts/cleanup_merged.py（merge 済みの PR の branch だけを消し、
+# 本人が書いた Issue だけを閉じる）。
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: cleanup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Clean up after merges
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 -I .github/scripts/cleanup_merged.py

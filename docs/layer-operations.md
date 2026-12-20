@@ -62,7 +62,7 @@ Issue運用と開発体制の手続き。人間の承認が必要な範囲は [`
   - `validate`：CI（lint・typecheck・test・build）
   - `claude-review`：実装役と別のモデルのレビュー。直すべき指摘があれば失敗にする。action はワークフローのファイルが main と同じときだけ動くので、`claude-review.yml` 自体を変える PR では動かず通過し、`approval-gate` で本人の承認を待つ
   - `approval-gate`：`.github/approval-paths` のパスに触れる PR は、本人が `本人承認` ラベルを付けるまで失敗にする。新しい commit が来たらラベルを外す
-- **merge**：本人のアカウントで出た PR と、`implement.yml` が `sakuforge-impl[bot]` の名義で出した PR は、開いたときに自動の merge を予約する（`auto-merge`）。3 つのチェックがすべて通ったら GitHub が merge する。agent は手で merge しない。
+- **merge**：本人のアカウントで出た PR と、`implement.yml` が `sakuforge-impl[bot]` の名義で出した PR は、開いたときに自動の merge を予約する（`auto-merge`）。3 つのチェックがすべて通ったら GitHub が merge する。agent は手で merge しない。merge の後の片付け（merge 済みの branch を消す、`Closes #番号` で閉じるはずだった Issue を閉じる）は、定時のワークフロー `cleanup.yml` が 1 時間に 1 回行う（自動の merge ではどちらも起きないことがあるため。#334）。
 - **やり直し**：実装役が同じ Issue で 2 回失敗したら、`作業：本人` を付けて止める。
 - **監査**：週 1 回、merge されたものを抜き取りで見て、報告を 1 件にまとめる（ワークフローは試行の結果を見てから入れる）。
 - 同時に `実装` を付けて進める Issue は 5 件まで。
