@@ -9,9 +9,12 @@ on:
   pull_request:
     types: [opened, reopened, ready_for_review]
 
+# issues: write は、merge のときに PR の本文の Closes #番号 で Issue を閉じるため（#317）。
+# 自動の merge は予約したこのトークンで行われ、これが無いと Issue が閉じない見込み。
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 jobs:
   enable:
