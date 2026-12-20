@@ -3,7 +3,7 @@
 入力は環境変数で受け取り、GitHub の API は gh で読む。結果は GITHUB_OUTPUT に書く。
 - result=run：実装役を動かす
 - result=skip：何もせずに終わる（ラベルを付けたのが本人でない。ボット自身が付けた場合を含む）
-- result=refuse：PR を出さずに、reason を Issue にコメントして終わる
+- result=refuse：PR を出さずに、reason を Issue にコメントし、`実装` ラベルを外して終わる（外すのはワークフロー）
 
 判定は main にあるこのファイルとワークフローの定義で行う。Issue の本文やコメントに書かれた文では変えない。
 """
@@ -55,7 +55,7 @@ def judge(repo: str, number: int, sender: str, sender_type: str) -> tuple[str, s
         return "skip", f"ラベルを付けたのが本人ではない（{sender}）"
 
     issue = json.loads(gh("api", f"repos/{repo}/issues/{number}"))
-    if issue.get("pull_request"):
+    if "pull_request" in issue:
         return "skip", "PR に付いたラベルは扱わない"
     if issue["state"] != "open":
         return "refuse", "Issue が Open ではない"
@@ -76,7 +76,7 @@ def judge(repo: str, number: int, sender: str, sender_type: str) -> tuple[str, s
         return "refuse", f"この Issue を扱う Open の PR がすでにある（{listed}）"
 
     in_progress = [
-        i for i in gh_pages(f"repos/{repo}/issues?state=open&labels={LABEL}") if not i.get("pull_request")
+        i for i in gh_pages(f"repos/{repo}/issues?state=open&labels={LABEL}") if "pull_request" not in i
     ]
     if len(in_progress) > MAX_IN_PROGRESS:
         return "refuse", f"`{LABEL}` が付いた Open の Issue が {MAX_IN_PROGRESS} 件を超えている（{len(in_progress)} 件）"

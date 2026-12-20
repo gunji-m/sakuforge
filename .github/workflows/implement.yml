@@ -46,7 +46,9 @@ jobs:
           SENDER_TYPE: ${{ github.event.sender.type }}
         run: python3 -I .github/scripts/implement_gate.py
 
-      - name: Comment the reason
+      # 拒否した Issue に「実装」を残すと、同時に進める件数の上限に数えられ続けるので外す。
+      # ラベルを外す操作は labeled ではないので、このワークフローを起こし直さない。
+      - name: Comment the reason and remove the label
         if: steps.judge.outputs.result == 'refuse'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,8 +56,9 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           REASON: ${{ steps.judge.outputs.reason }}
         run: |
-          body=$(printf '実装役は動きませんでした（拾う条件に合わない）：%s\n\n条件は `.github/scripts/implement_gate.py` と `docs/layer-operations.md` の開発体制にあります。直したら `実装` ラベルを付け直してください。' "$REASON")
+          body=$(printf '実装役は動きませんでした（拾う条件に合わない）：%s\n\n`実装` ラベルを外しました。条件は `.github/scripts/implement_gate.py` と `docs/layer-operations.md` の開発体制にあります。直したら `実装` ラベルを付け直してください。' "$REASON")
           gh issue comment "$ISSUE_NUMBER" --repo "$REPO" --body "$body"
+          gh api -X DELETE "repos/$REPO/issues/$ISSUE_NUMBER/labels/%E5%AE%9F%E8%A3%85" || true
 
   implement:
     name: implement
