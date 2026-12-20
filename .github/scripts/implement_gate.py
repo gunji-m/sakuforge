@@ -13,6 +13,7 @@ import os
 import re
 import subprocess
 import sys
+from urllib.parse import quote
 
 OWNER = "gunji-m"
 LABEL = "実装"
@@ -76,7 +77,7 @@ def judge(repo: str, number: int, sender: str, sender_type: str) -> tuple[str, s
         return "refuse", f"この Issue を扱う Open の PR がすでにある（{listed}）"
 
     in_progress = [
-        i for i in gh_pages(f"repos/{repo}/issues?state=open&labels={LABEL}") if "pull_request" not in i
+        i for i in gh_pages(f"repos/{repo}/issues?state=open&labels={quote(LABEL)}") if "pull_request" not in i
     ]
     if len(in_progress) > MAX_IN_PROGRESS:
         return "refuse", f"`{LABEL}` が付いた Open の Issue が {MAX_IN_PROGRESS} 件を超えている（{len(in_progress)} 件）"
