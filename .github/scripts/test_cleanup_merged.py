@@ -4,6 +4,8 @@ import json
 import unittest
 from datetime import datetime, timezone
 
+from urllib.parse import unquote
+
 import cleanup_merged as c
 
 REPO = "o/r"
@@ -32,6 +34,7 @@ class FakeGitHub:
         self.refs: dict[str, str] = {}
         self.issues: dict[int, dict] = {}
         self.issue_events: dict[int, list[dict]] = {}
+        self.closed_by_label: dict[str, list[dict]] = {}
         self.calls: list[tuple[str, ...]] = []
 
     def __call__(self, *args: str) -> str:
@@ -52,6 +55,9 @@ class FakeGitHub:
             if ref not in self.refs:
                 raise c.NotFound(path)
             return json.dumps({"object": {"sha": self.refs[ref]}})
+        if path.startswith(f"repos/{REPO}/issues?state=closed&labels="):
+            label = unquote(path.split("labels=")[1].split("&")[0])
+            return json.dumps(self.closed_by_label.get(label, []) if path.endswith("&page=1") else [])
         if path.startswith(f"repos/{REPO}/issues/") and "/events?" in path:
             number = int(path.split("/")[4])
             return json.dumps(self.issue_events.get(number, []))
@@ -179,6 +185,30 @@ class CleanupTest(unittest.TestCase):
         self.fake.issue_events = {9: [{"event": "reopened", "created_at": "2026-12-18T05:00:00Z"}]}
         c.run(REPO, NOW)
         self.assertEqual(self.fake.closed_issues(), [9])
+
+    def test_strips_state_place_and_implement_labels_from_closed_issues(self) -> None:
+        self.fake.closed_by_label = {
+            "作業：クラウド": [{"number": 5}, {"number": 6}],
+            "ユーザー確認待ち": [{"number": 5}],
+            "実装": [{"number": 7}],
+            "作業：本人": [{"number": 8, "pull_request": {}}],
+        }
+        done = c.run(REPO, NOW)
+        removed = sorted(
+            (unquote(a[3].split("/issues/")[1]))
+            for a in self.fake.calls
+            if a[1:3] == ("-X", "DELETE") and "/labels/" in a[3]
+        )
+        self.assertEqual(removed, ["5/labels/ユーザー確認待ち", "5/labels/作業：クラウド", "6/labels/作業：クラウド", "7/labels/実装"])
+        self.assertEqual(len([d for d in done if d.startswith("stripped")]), 3)
+
+    def test_asks_only_for_closed_issues_and_never_for_kind_or_field_labels(self) -> None:
+        c.run(REPO, NOW)
+        asked = [unquote(a[1]) for a in self.fake.calls if a[1].startswith(f"repos/{REPO}/issues?")]
+        self.assertTrue(asked)
+        self.assertTrue(all("state=closed" in p for p in asked))
+        for label in ["開発", "進行管理", "検討候補", "分野：文書・運用"]:
+            self.assertFalse(any(f"labels={label}&" in p for p in asked))
 
     def test_drops_state_and_place_labels_when_closing(self) -> None:
         self.fake.closed_prs = [pr(1, "x", "s1", body="Closes #9")]

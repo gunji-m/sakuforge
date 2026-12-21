@@ -9,6 +9,8 @@ Closes #番号 でも Issue が閉じないことがある。定時のワーク�
 - Issue：PR の本文の Closes・Fixes・Resolves #番号 の Issue が Open で、本人が書いたものなら、
   理由をコメントして閉じ、状態・作業の場所・「実装」のラベルを外す
 
+- 閉じた Issue に残った状態・作業の場所・「実装」のラベルを外す（#336。正本の規則 6・19）
+
 扱う PR は、main（default branch）へ merge 済み、同じリポジトリの branch から、作者が本人か
 実装役のボットのものだけ。merge の後に本人が開き直した Issue は、閉じ直さない。
 merge していない（閉じただけの）PR の branch は消さない（本人に確かめてから消す決まり）。
@@ -105,6 +107,33 @@ def issues_to_close(pr: dict, repo: str) -> list[int]:
     return result
 
 
+def strip_closed_issue_labels(repo: str) -> list[str]:
+    """閉じた Issue に残った状態・作業の場所・「実装」のラベルを外す。種類・分野・検討候補は残す。"""
+    done: list[str] = []
+    stripped: dict[int, list[str]] = {}
+    for label in LABELS_TO_DROP:
+        page = 1
+        while True:
+            batch = gh_json(
+                f"repos/{repo}/issues?state=closed&labels={quote(label)}&per_page=100&page={page}"
+            )
+            for issue in batch:
+                if "pull_request" in issue:
+                    continue
+                stripped.setdefault(issue["number"], []).append(label)
+            if len(batch) < 100:
+                break
+            page += 1
+    for number, labels in sorted(stripped.items()):
+        for label in labels:
+            try:
+                gh("api", "-X", "DELETE", f"repos/{repo}/issues/{number}/labels/{quote(label)}")
+            except NotFound:
+                pass
+        done.append(f"stripped {'・'.join(labels)} from closed issue #{number}")
+    return done
+
+
 def run(repo: str, now: datetime) -> list[str]:
     """片付けを行い、行ったことの一覧を返す。"""
     done: list[str] = []
@@ -135,6 +164,7 @@ def run(repo: str, now: datetime) -> list[str]:
         if ref:
             gh("api", "-X", "DELETE", f"repos/{repo}/git/refs/heads/{quote(ref)}")
             done.append(f"deleted branch {ref} (PR #{number})")
+    done.extend(strip_closed_issue_labels(repo))
     return done
 
 
