@@ -58,14 +58,20 @@ core の外（`apps/web` のサーバー関数）に残るもの:
 サーバー側（`src/server/`、`app/api/`）と core を読み込みません。銘柄マスターと検査の処理をサーバー関数の
 外へ出さないためです。画面が使う型と上限値は画面側に写して持ち、両側の一致はテストで確かめます。
 読み込みの向きは `apps/web/src/import-boundary.test.ts` が、間接の読み込みまで辿って確かめます（#127）。
+入口は、上の画面側のコードと、画面を組み立てる `app/` のサーバー側の部品（`app/page.tsx`、`app/layout.tsx`、
+`app/not-found.tsx`）です。この 3 つはブラウザへ配りませんが、サーバー側と core を読み込まないことは同じように
+確かめます（#348）。
 このテストは見逃さないことを優先し、画面側のファイルが禁止先を指す文字（`@sakuforge/core`、`src/server` など）を
 含むだけで、コメントの中でも失敗します。
+
+画面側のファイルが、種類ごとに決めたブラウザの API・import・要素だけを使っていることは、
+`apps/web/src/client-boundary.test.ts` が確かめます（[2.1](#21-画面側のファイルの地図)、#348）。
 
 ### 2.1 画面側のファイルの地図
 
 画面側のファイルは、6 種類（保存、通信、移動・リンク、数字、免責・文言、見た目だけ）と、それらをつなぐ役に
 分けます。分け方と守り方の判断と理由は [ADR 0007](decisions/0007-client-boundary-map.md) にあり、ここには
-ファイルごとの表だけを置きます。表は目指す形です。今はまだ移している途中で、移す作業は #328 の子の Issue で
+ファイルごとの表と、表を守るテストの説明を置きます。表は目指す形です。今はまだ移している途中で、移す作業は #328 の子の Issue で
 行います。
 
 「ファイル」の列は、`app/` と書いたもの以外は `apps/web/src/client/` のファイルです。「import してよいもの」の
@@ -94,26 +100,148 @@ API と読み込み先は、使えないものとして扱います。
 - `footer.tsx`：今の `dashboard.tsx` のフッター
 - `figures.tsx`、`notice-band.tsx`：`dashboard.tsx` から切り出す部品
 
-今のコードと表の主な違いは、次のとおりです（main `64a0a894235337fe609df97547989569128e0b81` 時点）。
+**地図を守るテスト。** 地図は `apps/web/src/client-boundary.test.ts` が守ります（#348）。上の表は、テストの中にもデータとして持っています。
+表の行とテストのデータが違うと、テストが落ちます。表を直すときは、同じ PR でテストのデータも直します
+（このテストは承認の対象です）。
 
-- `dashboard.tsx` が、`window.localStorage`、`fetch`、`window.confirm`、保存の時刻の `Date`、日付の整形の `Intl` を
-  自分で使い、フッターの `<a>` も書いている
-- `render-failed.tsx` が `window.location.reload` を呼び、`app/not-found.tsx` が `<a>` を書いている
+テストは Biome に頼らず、`src/client/` と `app/` を自分で歩いて全ファイルを読みます。歩く外のファイルも、
+画面側から import で辿れるなら読みます。コードは、文字で探さずに構文木で読みます（Vitest が持つ `parseAst` を使い、
+依存は足していません）。文字で探すと、変数名の `open`、コメントの中の `document`、import のパスの `src` を、
+グローバルの名前や属性と取り違えるためです。`parseAst` は Vite の側で非推奨の印が付いています。Vitest を上げて
+無くなったときは、このテストの読み方を直します。見るのは次の点です。
+
+- **地図に無いファイル**：`src/client/` と `app/` にあるファイルと、import で辿れるファイルは、表にあるか、
+  テスト（`*.test.*`）か、地図の外に置くと決めたファイル（`app/globals.css`、`app/icon.svg`、サーバー関数の
+  `app/api/inspect/route.ts`）でなければ落とす
+- **歩く外の置き場**：Next.js は `pages/`、`src/pages/`、`instrumentation.ts`、`middleware.ts` などからもコードを拾う。
+  テストが歩くのは `src/client/` と `app/` だけなので、`apps/web/` の直下と `apps/web/src/` の直下にあってよい名前を
+  一覧に持ち、一覧に無い名前があれば落とす（`.` で始まる名前は見ない。`src/` の直下の `*.test.ts` は通す）
+- **import**：表の「import してよいもの」を、許す一覧として見る。「型」は `import type` など型だけの import。
+  `import()`、`export ... from` も同じに見て、辿れない相対パスは落とす
+- **`react` と `next/server` から読み込む値**：パッケージを import できる行でも、値は名前の許す一覧で見る。
+  `react` は、「見た目だけ」と `navigation.tsx` が `Fragment` だけ、`dashboard.tsx` が `Fragment` と今使っている hook
+  （`useEffect`、`useId`、`useReducer`、`useRef`、`useState`）。`next/server` は `connection` だけ。JSX を使わずに
+  要素を作る `createElement` や `cloneElement`、応答の後で動く `after` は、どの行でも落ちる。既定の import と
+  `import * as` も落とす。型の import は数えない
+- **グローバルの名前**：禁止の一覧で見る。ブラウザの出口（`window`、`document`、`fetch`、`localStorage`、
+  `location`、タイマー、`Date`、`Intl` など）と、Node の出口（`process`、`require`、`Buffer`、`import.meta` など）の
+  両方を入れている。表の「使ってよいブラウザの API」に書いた名前だけを、その行のファイルで通す。
+  同じ名前のローカルの変数や引数、型の名前は数えない。型だけの import で付けた名前は、実行時には消えるので、
+  ローカルの名前に数えない
+- **プロパティの名前**：手元の値から外へ出る道の名前（`view`、`ownerDocument`、`defaultView`、`getRootNode`、
+  `constructor`、`fetch`、`sendBeacon`、`localStorage`、`sessionStorage`、`indexedDB`、`cookie`、`innerHTML`、
+  `outerHTML`、`insertAdjacentHTML`、`srcdoc`、`contentWindow`、`contentDocument`）を、禁止の一覧で見る。
+  `e.view`、`e["view"]`、`const { view } = e` のどれでも落とす。グローバルの名前から始まる道（`window.localStorage`）は、
+  上のグローバルの名前の決まりで見る。`dashboard.tsx` では、ファイルの中身を読む呼び出し（`.text()`、
+  `.arrayBuffer()`、`.stream()`、`.bytes()`）も落とす
+- **要素**：許す一覧で見る。どのファイルでも書けるのは、`html`、`body`、`title`、`div`、`header`、`main`、`footer`、
+  `section`、`h1`、`h2`、`p`、`span`、`ul`、`li`、`details`、`summary`、`button`、`input`、`label`、`svg`、`rect`、
+  `circle`、`line`、`text`（今のコードにある要素）。`<a>` を書けるのは `navigation.tsx` だけ。一覧はテストの
+  `ELEMENTS` にあり、足すには承認が要る。大文字で始まる名前は部品として扱うが、その名前が import、関数、クラス、
+  関数で初期化した `const`、引数のどれでもなければ落とす（`const Tag = "img"` と書いて `<Tag />` とする道を
+  塞ぐため）。`<tags.T />` のようにメンバーで書いた名前も落とす
+- **属性**：`dangerouslySetInnerHTML`、`style`、`ref`、`href`、`src` と、同じように読み込み・送信・移動ができる
+  `srcSet`、`srcDoc`、`action`、`formAction`、`data`、`poster`、`ping`、`background`、`manifest`、`xlinkHref`、
+  `httpEquiv` を名前で見る。部品に渡す props も同じ名前なら落ちる。今、書けるのは `navigation.tsx` の
+  `href` だけ。属性の展開（`{...props}`）は、どの属性でも運べるので落とす
+- **`biome-ignore`**：この文字は、コメントの外でも全部拾う。許しているのは `dashboard.tsx` の
+  `lint/suspicious/noArrayIndexKey` の 1 か所だけ
+- **テスト専用のファイル**：テスト以外のファイルが、`*.test.*` と `test-data.ts` を import していないこと
+- **テスト用の差し替えの口**：テスト以外のファイルが、`storage.ts` と `submit.ts` の関数を、保存先や通信の関数の
+  引数を付けて呼んでいないこと。関数を値として渡すことも落とす。どの引数が差し替えの口かは、テストの中の表に
+  持ち、関数の形が表と違うと落ちる
+- **React の hook**：「見た目だけ」のファイルは、上の `react` の値の一覧で hook を読み込めない
+  （表示の切り替えの状態を許すかは #349 で決める。それまでは下の表の例外 `react:useState`）
+- **そのほか**：構文として読めないファイル、`"use client"` 以外の指示（`"use server"` など）、型だけでは済まない
+  TypeScript の書き方（`enum`、`namespace`）は落とす
+
+**止められない書き方**（[ADR 0007](decisions/0007-client-boundary-map.md) の「検査が止める範囲」）。
+テストが止めるのは、うっかりと素直な書き換えまでです。次の道は残ります。わざと隠した追加は、PR の差分を人が見て
+止めます。
+
+- 渡された関数を部品が呼ぶこと。引数や props で受け取った保存先や通信の関数を呼んでも、テストには見えない。
+  引数や props で受け取った部品や要素名を JSX の名前に使うことも同じ
+- 名前を書かずに探す書き方。文字を組み立てるアクセス（`e["vi" + "ew"]`）、`Reflect.get` など
+- 禁止の一覧に無いプロパティとメソッドの名前で、手元の値から辿る道。プロパティの名前は禁止の一覧で見ているので、
+  一覧に無い名前（例：`e.currentTarget.form`、`setAttribute`）は通る。`dashboard.tsx` で、選ばれた `File` の中身を
+  読むメソッドを呼ばずに取り出して使う書き方（`const read = file.text`）や、`file.slice()` も通る
+- 禁止の一覧に無いグローバルの出口。乱数の `Math.random` のほか、一覧に入れていないブラウザの API は通る
+  （一覧はテストの `GLOBAL_EXITS`）
+- 一覧に無い属性で読み込みや移動をすること（例：`<meta>` の `content`。`<meta>` は要素の一覧で落ちる）
+- 表の「（整形だけ）」「（中身は読まない）」のような、使い方の限定。テストが見るのは名前だけ
+  （`dashboard.tsx` の、ファイルの中身を読む 4 つの呼び出しを除く）
+- `app/layout.tsx` の `metadata` に書く外の URL（`icons` など）。要素を書かないので、テストには見えない
+- 地図の外のファイル（CSS、フォントの CSS、アイコン、リンク先の固定のファイル）
+
+**既知の例外。** 今のコードは、移している途中なので、表と違う点があります（main
+`77c6f6ea5d56708f79a05fbddb5177357f026350` 時点）。テストは、今の違反を「ファイルと違反の種類の組」と、その組が
+ファイルの中に出る数で、既知の例外の一覧に持ちます。一覧に無い違反があっても、一覧にあるのに違反が無くても、
+数が増えても減っても落ちます。一覧に載っているファイルに、同じ違反をもう 1 つ足すことはできません。コードを移す
+PR は、同じ PR で一覧と下の表から行を消すか、数を直します。
+
+テストが見つける違いは、次の表のとおりです。「一覧での名前」はテストの中の書き方、「数」はその違反がファイルの
+中に出る数で、この表とテストの一覧が違うと、テストが落ちます。
+
+| ファイル | 一覧での名前 | 数 | 中身 | 消す Issue |
+| --- | --- | --- | --- | --- |
+| `dashboard.tsx` | `global:window.localStorage` | 1 | 保存先を自分で取り出している | #350 |
+| `dashboard.tsx` | `global:window.confirm` | 1 | 消す前の確認を自分で出している | #350 |
+| `dashboard.tsx` | `global:Date` | 2 | 保存の時刻を作り、日付の整形でも使っている | #350、#354 |
+| `dashboard.tsx` | `port:deferredStorage(get)` | 1 | 保存先を取り出す関数を渡している | #350 |
+| `dashboard.tsx` | `port:loadLatestResult(storage)` | 1 | 保存先を渡して呼んでいる | #350 |
+| `dashboard.tsx` | `port:saveResult(storage)` | 1 | 保存先を渡して呼んでいる | #350 |
+| `dashboard.tsx` | `port:hasStoredData(storage)` | 3 | 保存先を渡して呼んでいる | #350 |
+| `dashboard.tsx` | `port:clearResults(storage)` | 1 | 保存先を渡して呼んでいる | #350 |
+| `dashboard.tsx` | `global:fetch` | 1 | 通信の関数を自分で取り出している | #351 |
+| `dashboard.tsx` | `port:submitCsv(fetcher)` | 1 | 通信の関数を渡して呼んでいる | #351 |
+| `render-failed.tsx` | `global:window.location.reload` | 1 | 再読み込みを自分で呼んでいる | #352 |
+| `dashboard.tsx` | `element:a` | 2 | フッターの `<a>` を書いている | #352、#353 |
+| `dashboard.tsx` | `attribute:href` | 2 | フッターの `<a>` の `href` | #352、#353 |
+| `app/not-found.tsx` | `element:a` | 1 | `<a>` を書いている | #352 |
+| `app/not-found.tsx` | `attribute:href` | 1 | `<a>` の `href` | #352 |
+| `dashboard.tsx` | `global:Intl.DateTimeFormat` | 1 | 日付の整形を自分でしている | #354 |
+| `sector-charts.tsx` | `import:./messages` | 1 | 文言を自分で読み込んでいる（誰が渡すかは #349 で決める） | #349、#355 |
+| `sector-charts.tsx` | `import:./sectors` | 1 | 数字の側の関数と色を自分で読み込んでいる | #354、#355 |
+| `sector-charts.tsx` | `react:useState` | 1 | 折りたたみと軸の切り替えの状態（許すかは #349 で決める） | #349 |
+| `dashboard.tsx` | `element:noscript` | 1 | `<noscript>`（置き場所は #349 で決める） | #349 |
+
+「消す Issue」は Issue の題名から当てたもので、どの PR で消えるかは移す作業で決まります。
+
+**テストが落ちたとき。** 実ファイルのテストは、違う点を「ファイル: 種類:名前」の行で出します。
+「(×2)」は、そのファイルに 2 回出るという意味です。種類ごとの直し方は次のとおりです。テストは承認の対象なので、
+テストの一覧を直す PR には本人の承認が要ります。
+
+- `global`、`property`、`import`、`react`、`next/server`、`element`、`attribute`、`port`、`directive`、`syntax`、
+  `test-only`、`biome-ignore`：一覧に無い違反。コードを地図に合わせて直す
+- `(listed as a known exception, but not found)`：既知の例外の一覧にあるのに、違反が無い。コードを移した結果なら、
+  テストの `KNOWN_EXCEPTIONS` と上の表から、同じ行を消す
+- `(found N times, listed with M)`：数が一覧と違う。減ったのなら、テストの一覧と上の表の数を直す。増えたのなら、
+  コードを直す
+- `unmapped`：地図に無いファイル。テストの `MAP` と 2.1 節の表に行を足す。git が追っていないファイル
+  （`.DS_Store`、エディタの一時ファイル）が `src/client/` か `app/` にあるだけでも出るので、先に消す
+- `port-table`：`storage.ts` か `submit.ts` の関数の形が、テストの `PORTS` と違う。`PORTS` を関数に合わせる
+- `parse`：構文として読めない。コードを直す
+
+次の違いは、名前では分からないので、テストでは見えません。移す作業の中で、人が確かめます。
+
 - リンク先の `SOURCE_URL` が `messages.ts` にある
 - 保存する形への写しが `screen-state.ts` にある
 - 省いた所見の件数の引き算が `screen-state.ts` にある（134 行）
 - `dashboard.tsx` の部品（`Yen`、`Figures` など）が、数字の整形と判定の関数を自分で呼んでいる
-- `sector-charts.tsx` が `messages` と `sectors` を読み込んでいる
+- `app/layout.tsx` の `metadata` と `viewport` の中身（外の URL を書いていないこと）
 
 表のうち、`app/page.tsx`・`app/layout.tsx`・`app/not-found.tsx` は `"use client"` の無い、サーバー側で動く部品です。
-2 節の終わりの段落（この見出しのすぐ前）の「画面側のコード」と、`import-boundary.test.ts` の入口には、今は入っていません。地図には
-画面を組み立てるファイルとして入れ、テストの入口に足すのは #328 の子の Issue で行います。
+ブラウザへは配りませんが、画面を組み立てるファイルとして地図に入れ、`client-boundary.test.ts` と
+`import-boundary.test.ts` の両方の入口に入れています（#348）。2 節の終わりのほうの「画面側のコード」
+（ブラウザへ配るもの）には入りません。
 
 地図の外に置いているファイルは、`app/globals.css`、フォントの CSS（`src/fonts/noto-sans-jp/`）、`app/icon.svg`、
 リンク先の `public/third-party-notices.txt` です。TypeScript ではないので、表に入れていません。
 
-次の行は、まだ置き場所が決まっていません。#328 の子の Issue で決め、決まったらこの表に書きます。行番号は
-main `64a0a89` 時点です。
+次の行は、まだ置き場所が決まっていません。#328 の子の Issue（#349）で決め、決まったらこの表に書きます。行番号は
+main `64a0a89` 時点です（`77c6f6e` でも同じ）。このうちテストが名前で見つけられるのは、`sector-charts.tsx` の
+状態（`react:useState`）と文言（`import:./messages`）、`<noscript>`（`element:noscript`）の 3 つで、上の既知の例外の
+表に入れています。ほかの 4 つは、表の決まりには反していないか、名前では分からないので、テストでは見えません。
 
 - **ファイルの入口**：`dashboard.tsx` の 151-157 行と 189-196 行。選ばれた `File` を受け取り、名前と大きさを読む。
   表では「名前と大きさだけ、中身は `submit.ts` へ渡すだけ」としたが、部品が `file.text()` や `FileReader` で

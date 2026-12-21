@@ -115,7 +115,17 @@ function readFromDisk(path: string): string | null {
   return existsSync(path) && statSync(path).isFile() ? readFileSync(path, "utf8") : null;
 }
 
-/** Files that run in the browser: everything in `src/client/`, and `"use client"` files in `app/`. */
+/**
+ * The parts in `app/` that run on the server and put the screen together (docs/design.md
+ * section 2.1). They are not shipped to the browser, but they must not reach the server side or
+ * the core either, so they are entries too.
+ */
+const SERVER_PARTS = ["app/page.tsx", "app/layout.tsx", "app/not-found.tsx"];
+
+/**
+ * Files of the screen: everything in `src/client/`, the `"use client"` files in `app/`, and the
+ * parts in `app/` that run on the server.
+ */
 function screenEntries(): string[] {
   const client = filesUnder(join(WEB_ROOT, "src", "client")).filter(
     (path) => /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path),
@@ -124,7 +134,7 @@ function screenEntries(): string[] {
     (path) =>
       /\.tsx?$/.test(path) &&
       !placeOf(path).web.startsWith("app/api/") &&
-      mentionsUseClient(readFileSync(path, "utf8")),
+      (mentionsUseClient(readFileSync(path, "utf8")) || SERVER_PARTS.includes(placeOf(path).web)),
   );
   return [...client, ...app];
 }
@@ -134,6 +144,9 @@ test("画面側のコードは、サーバー側と core を読み込まない",
   // The check is meaningful only if it actually found the screen's files.
   expect(entries.some((path) => path.endsWith("dashboard.tsx"))).toBe(true);
   expect(entries.some((path) => path.endsWith("global-error.tsx"))).toBe(true);
+  for (const part of SERVER_PARTS) {
+    expect(entries.map((path) => placeOf(path).web)).toContain(part);
+  }
   expect(forbiddenImports(entries, readFromDisk)).toEqual([]);
 });
 
