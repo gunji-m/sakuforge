@@ -20,6 +20,7 @@ pnpm-workspace.yaml
 .devcontainer/**
 .github/**
 biome.json
+biome.jsonc
 
 # 配備物に入るコードと build の設定（公開の後。#250、#261）
 apps/web/**
@@ -31,3 +32,14 @@ tsconfig.base.json
 !**/*.test.ts
 !apps/web/src/client/test-data.ts
 !apps/web/src/server/test-stock-master.ts
+
+# テストや Biome を飛ばせる設定（ADR 0007、#348）。`.gitignore` と `.ignore` は、Biome と検索が読むファイルを減らせる
+# 下の階層に置いたものも効くので、スラッシュを付けずに書く（どの階層でも当たる）
+vitest.config.*
+vite.config.*
+.gitignore
+.ignore
+
+# 境界のテストは承認の対象に戻す（ADR 0007、#348）。上の `!**/*.test.ts` より後ろに書く（後の行が勝つ）
+apps/web/src/client-boundary.test.ts
+apps/web/src/import-boundary.test.ts
