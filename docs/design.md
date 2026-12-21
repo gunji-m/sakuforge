@@ -61,6 +61,72 @@ core の外（`apps/web` のサーバー関数）に残るもの:
 このテストは見逃さないことを優先し、画面側のファイルが禁止先を指す文字（`@sakuforge/core`、`src/server` など）を
 含むだけで、コメントの中でも失敗します。
 
+### 2.1 画面側のファイルの地図
+
+画面側のファイルは、6 種類（保存、通信、移動・リンク、数字、免責・文言、見た目だけ）と、それらをつなぐ役に
+分けます。分け方と守り方の判断と理由は [ADR 0007](decisions/0007-client-boundary-map.md) にあり、ここには
+ファイルごとの表だけを置きます。表は目指す形です。今はまだ移している途中で、移す作業は #328 の子の Issue で
+行います。
+
+「ファイル」の列は、`app/` と書いたもの以外は `apps/web/src/client/` のファイルです。「import してよいもの」の
+列でコードの書体にした名前は、`next/server` と `next` と `react` を除いて、`src/client/` のファイルの名前から
+拡張子を除いたものです。react、`next/server`、`next` はパッケージで、CSS は CSS のファイルです。表に書いていない
+API と読み込み先は、使えないものとして扱います。
+
+| 種類 | ファイル | 使ってよいブラウザの API | import してよいもの |
+| --- | --- | --- | --- |
+| 保存 | `storage.ts` | `window.localStorage`、`window.confirm`、`Date` | `api-response`、`messages` |
+| 通信 | `submit.ts` | `fetch`、`AbortController`、タイマー | `api-response` |
+| 通信 | `api-response.ts`、`precheck.ts` | なし | なし |
+| 移動・リンク | `navigation.tsx`（これから作る） | `window.location.reload`、`<a>` 要素 | `messages`、react |
+| 数字 | `format.ts`、`sectors.ts`、`result-view.ts`（これから作る） | `Intl`、`Date`（整形だけ） | `api-response` の型、数字の側どうし |
+| 免責・文言 | `messages.ts`、`screen-state.ts`、`footer.tsx`（これから作る） | なし | 型、`messages`、`navigation`（`footer.tsx` だけ）、数字の側 |
+| つなぎ役 | `dashboard.tsx` | DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない） | 上の全部と、見た目の部品 |
+| つなぎ役（ブラウザ側） | `render-failed.tsx`、`app/error.tsx`、`app/global-error.tsx` | なし | `navigation`、`messages`、`render-failed`、CSS |
+| つなぎ役（サーバー側の部品） | `app/page.tsx`、`app/layout.tsx`、`app/not-found.tsx` | なし。サーバー側の出口（`process.env`、`next/headers`、Node の `fetch`、`fs`）も使わない | `navigation`、`messages`、`dashboard`、`next/server`、`next` と `react` の型、CSS |
+| 見た目だけ | `sector-charts.tsx`、`figures.tsx`（これから作る）、`notice-band.tsx`（これから作る） | なし。`<a>` も書かない | react と型だけ |
+| テスト専用 | `test-data.ts` | なし | なし。テスト以外から import しない |
+
+これから作るファイルの中身は次のとおりです。名前は案で、作るときに変わることがあります。
+
+- `navigation.tsx`：行き先の一覧、リンクの部品、再読み込み
+- `result-view.ts`：結果を、整形の済んだ文字の束に直す。配当を 1 値か範囲かで選ぶ判定と、所見のまとめもここに置く
+- `footer.tsx`：今の `dashboard.tsx` のフッター
+- `figures.tsx`、`notice-band.tsx`：`dashboard.tsx` から切り出す部品
+
+今のコードと表の主な違いは、次のとおりです（main `64a0a89` 時点）。
+
+- `dashboard.tsx` が、`window.localStorage`、`fetch`、`window.confirm`、保存の時刻の `Date`、日付の整形の `Intl` を
+  自分で使い、フッターの `<a>` も書いている
+- `render-failed.tsx` が `window.location.reload` を呼び、`app/not-found.tsx` が `<a>` を書いている
+- リンク先の `SOURCE_URL` が `messages.ts` にある
+- 保存する形への写しが `screen-state.ts` にある
+- 省いた所見の件数の引き算が `screen-state.ts` にある（134 行）
+- `dashboard.tsx` の部品（`Yen`、`Figures` など）が、数字の整形と判定の関数を自分で呼んでいる
+- `sector-charts.tsx` が `messages` と `sectors` を読み込んでいる
+
+表のうち、`app/page.tsx`・`app/layout.tsx`・`app/not-found.tsx` は `"use client"` の無い、サーバー側で動く部品です。
+2 節の終わりの段落（この見出しのすぐ前）の「画面側のコード」と、`import-boundary.test.ts` の入口には、今は入っていません。地図には
+画面を組み立てるファイルとして入れ、テストの入口に足すのは #328 の子の Issue で行います。
+
+地図の外に置いているファイルは、`app/globals.css`、フォントの CSS（`src/fonts/noto-sans-jp/`）、`app/icon.svg`、
+リンク先の `public/third-party-notices.txt` です。TypeScript ではないので、表に入れていません。
+
+次の行は、まだ置き場所が決まっていません。#328 の子の Issue で決め、決まったらこの表に書きます。行番号は
+main `64a0a89` 時点です。
+
+- **ファイルの入口**：`dashboard.tsx` の 151-157 行と 189-196 行。選ばれた `File` を受け取り、名前と大きさを読む。
+  表では「名前と大きさだけ、中身は `submit.ts` へ渡すだけ」としたが、部品が `file.text()` や `FileReader` で
+  中身を読む道を、テストでどう見るかは決めていない
+- **`sector-charts.tsx` の状態**：102 行（折りたたみ）と 153-154 行（軸の切り替え）の `useState`。表示の切り替えの
+  状態を「見た目だけ」に許すかを決めていない
+- **`sector-charts.tsx` が使う文言**：`MESSAGES.notComputable` と `unknownIncluded`（5・162・186 行）。「見た目だけ」は
+  `messages` を import できないので、誰が文言を渡すかを決めていない。「—」「その他」「%」も同じ
+- **`app/layout.tsx` の 6-13 行**：`metadata`（題名、説明、`robots`）と `viewport`
+- **`app/page.tsx` の 6 行と `app/not-found.tsx` の 6 行**：`connection()`。CSP の nonce のための行
+- **`dashboard.tsx` の 226-228 行**：`<noscript>`
+- **`sectors.ts` の 4-13 行**：色の定数
+
 ## 3. パッケージ構成
 
 pnpm workspace は次の2つのパッケージで構成します。
