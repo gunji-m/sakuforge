@@ -1,0 +1,126 @@
+<div class="page">
+<header class="header">
+<div class="header-title">
+<h1 class="brand">SakuForge</h1>
+<span class="meta">2026年11月13日 0:30 取り込み ・ 出典：合成データ（2026年10月末時点）</span>
+</div>
+<div class="actions">
+<button type="button" class="button">保存した結果を消す</button>
+<input id="_R_0_" class="file-input" type="file" accept=".csv,text/csv"/>
+<label for="_R_0_" class="button button-primary" aria-disabled="false">CSV を取り込む</label>
+</div>
+</header>
+<main class="main">
+<noscript>
+<p class="notice notice-title">この画面を使うには、ブラウザで JavaScript を有効にしてください。</p>
+</noscript>
+<section class="notice" role="alert">
+<div class="notice-body">
+<p class="notice-title">結果をこのブラウザに保存できませんでした。表示している結果は、ページを閉じると消えます。</p>
+</div>
+<button type="button" class="notice-close" aria-label="閉じる">×</button>
+</section>
+<section class="figures" aria-label="集計結果">
+<div class="card">
+<h2>評価額の合計</h2>
+<p class="figure-value">128,100<span class="figure-unit">円</span>
+</p>
+<p class="figure-note">保有株数 × 現在値の合計（3 行）</p>
+</div>
+<div class="card">
+<h2>年間配当見込み（税引前）</h2>
+<p class="figure-value">4,011<span class="figure-unit">円</span> 〜 5,011<span class="figure-unit">円</span>
+</p>
+<p class="figure-note">保有株数 × 予想1株配当の合計</p>
+</div>
+</section>
+<section class="charts" aria-label="業種の構成">
+<div class="card donut">
+<h2>業種構成</h2>
+<svg class="donut-figure" viewBox="0 0 320 320" role="img" aria-label="合成業種1 93.68%、未分類 6.32%">
+<circle cx="160" cy="160" r="112" fill="none" stroke="#d9dee3" stroke-width="44">
+</circle>
+<circle cx="160" cy="160" r="112" fill="none" stroke="#2a5db0" stroke-width="44" stroke-dasharray="659.2418555257736 703.7167544041137" stroke-dashoffset="0" transform="rotate(-90 160 160)">
+</circle>
+<circle cx="160" cy="160" r="112" fill="none" stroke="#2e8b57" stroke-width="44" stroke-dasharray="44.474898878339985 703.7167544041137" stroke-dashoffset="-659.2418555257736" transform="rotate(-90 160 160)">
+</circle>
+<text x="160" y="160" text-anchor="middle" class="donut-count">1</text>
+<text x="160" y="188" text-anchor="middle" class="donut-total">業種 / 2</text>
+</svg>
+<ul class="legend">
+<li>
+<span class="legend-label">
+<svg class="swatch" viewBox="0 0 10 10" aria-hidden="true">
+<rect width="10" height="10" fill="#2a5db0">
+</rect>
+</svg>合成業種1</span>
+<span>93.68%</span>
+</li>
+<li>
+<span class="legend-label">
+<svg class="swatch" viewBox="0 0 10 10" aria-hidden="true">
+<rect width="10" height="10" fill="#2e8b57">
+</rect>
+</svg>未分類</span>
+<span>6.32%</span>
+</li>
+</ul>
+</div>
+<div class="card-outline bars-card">
+<div class="bars-head">
+<h2>業種別の構成比、%</h2>
+<div class="bars-tools">
+<span class="figure-note bars-note">持っていない業種は点線</span>
+<div class="toggle">
+<button type="button" class="toggle-option" aria-pressed="true">17 業種</button>
+<button type="button" class="toggle-option" aria-pressed="false">33 業種</button>
+</div>
+</div>
+</div>
+<ul class="bars">
+<li class="bar-row">
+<span class="bar-label">合成業種1</span>
+<svg class="bar-track" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+<rect width="100" height="10" class="bar-ground">
+</rect>
+<rect width="100" height="10" class="bar-fill">
+</rect>
+</svg>
+<span class="bar-value">93.68</span>
+</li>
+<li class="bar-row">
+<span class="bar-label">未分類</span>
+<svg class="bar-track" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+<rect width="100" height="10" class="bar-ground">
+</rect>
+<rect width="6.7" height="10" class="bar-fill">
+</rect>
+</svg>
+<span class="bar-value">6.32</span>
+</li>
+<li class="bar-unheld-head">
+<button type="button" class="bar-unheld-toggle" aria-expanded="false">保有の無い業種（1 件）</button>
+</li>
+<li class="bar-row bar-row-unheld">
+<span class="bar-label">合成業種2</span>
+<svg class="bar-track" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+<line x1="0" y1="5" x2="100" y2="5" class="bar-unheld">
+</line>
+</svg>
+<span class="bar-value">—</span>
+</li>
+</ul>
+</div>
+</section>
+</main>
+<footer class="footer">
+<p>結果はこのブラウザにだけ保存します。別の端末や別のブラウザでは表示されません。しばらくこのページを開かないと、ブラウザが保存した結果を消すことがあります。</p>
+<p>SakuForge は投資助言を提供しません。計算結果の正確性・完全性は保証しません。 <a href="/third-party-notices.txt">ライセンス</a>
+</p>
+<p>CSVの中身と結果は、サーバーに保存も記録もしません。配信の基盤（Vercel）は、通信の記録（日時、アクセス先、応答の状態など）を残すことがあります。</p>
+<p>不具合や脆弱性は、GitHubの非公開の報告（Report a vulnerability）から連絡してください。</p>
+<p>
+<a href="https://github.com/gunji-m/sakuforge">ソースコード（GitHub）</a>
+</p>
+</footer>
+</div>

@@ -242,7 +242,7 @@ const WEB_TOP_LEVEL = [
   ...["next.config.ts", "proxy.ts", "package.json", "tsconfig.json", "vercel.json"],
   ...["next-env.d.ts", "node_modules", "data", "tsconfig.tsbuildinfo"],
 ];
-const SRC_TOP_LEVEL = ["client", "fonts", "server"];
+const SRC_TOP_LEVEL = ["__snapshots__", "client", "fonts", "server"];
 
 /** Elements every file of the map may write. `a` is added by the row that owns links. */
 const ELEMENTS = [
