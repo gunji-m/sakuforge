@@ -94,7 +94,7 @@ API と読み込み先は、使えないものとして扱います。
 - `footer.tsx`：今の `dashboard.tsx` のフッター
 - `figures.tsx`、`notice-band.tsx`：`dashboard.tsx` から切り出す部品
 
-今のコードと表の主な違いは、次のとおりです（main `64a0a89` 時点）。
+今のコードと表の主な違いは、次のとおりです（main `64a0a894235337fe609df97547989569128e0b81` 時点）。
 
 - `dashboard.tsx` が、`window.localStorage`、`fetch`、`window.confirm`、保存の時刻の `Date`、日付の整形の `Intl` を
   自分で使い、フッターの `<a>` も書いている

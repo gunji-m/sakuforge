@@ -64,7 +64,7 @@ ignore ファイルで、承認に掛からずに外せるためです。Biome �
 - 「biome-ignore」の文字は全部拾い、許すものを一覧に持つ
 - テスト以外のファイルが、テストとテスト専用のファイルを読み込んでいないことを見る
 
-境界のテストと、テストや Biome を飛ばせる設定ファイル（`vitest.config.*`、`vite.config.*`、`biome.jsonc`、
+境界のテストと、テストや Biome を飛ばせる設定ファイル（`vitest.config.*`、`vite.config.*`、`biome.jsonc`（Biome が `biome.json` の代わりに読む名前。`biome.json` は今も対象）、
 `.gitignore`、`.ignore`）は、承認の対象に置きます。この数行は、#326 の範囲のうち先に
 `.github/approval-paths` に入れます。入れない間は、テストを同じ PR の中で弱められるためです。
 
