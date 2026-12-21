@@ -1,15 +1,20 @@
 name: auto-merge
 
-# 本人のアカウントで出た PR（実装役のエージェントが本人の名前で出すものを含む）に、自動の merge を予約する。
+# 本人のアカウントで出た PR（実装役のエージェントが本人の名前で出すものを含む）と、
+# 本人の「実装」ラベルから implement.yml が動き、sakuforge-impl[bot] の名義で出した PR に、自動の merge を予約する。
+# ほかの人やほかのボットの PR には予約しない。
 # merge されるのは、ruleset の必須のチェック（validate、approval-gate、claude-review）がすべて通ったときだけ。
 
 on:
   pull_request:
     types: [opened, reopened, ready_for_review]
 
+# issues: write は、merge のときに PR の本文の Closes #番号 で Issue を閉じるため（#317）。
+# 自動の merge は予約したこのトークンで行われ、これが無いと Issue が閉じない見込み。
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 jobs:
   enable:
@@ -17,7 +22,8 @@ jobs:
     if: >-
       github.event.pull_request.draft == false &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login == 'gunji-m'
+      (github.event.pull_request.user.login == 'gunji-m' ||
+       github.event.pull_request.user.login == 'sakuforge-impl[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
