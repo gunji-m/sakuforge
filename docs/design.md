@@ -238,22 +238,26 @@ PR は、同じ PR で一覧と下の表から行を消すか、数を直しま�
 地図の外に置いているファイルは、`app/globals.css`、フォントの CSS（`src/fonts/noto-sans-jp/`）、`app/icon.svg`、
 リンク先の `public/third-party-notices.txt` です。TypeScript ではないので、表に入れていません。
 
-次の行は、まだ置き場所が決まっていません。#328 の子の Issue（#349）で決め、決まったらこの表に書きます。行番号は
-main `64a0a89` 時点です（`77c6f6e` でも同じ）。このうちテストが名前で見つけられるのは、`sector-charts.tsx` の
-状態（`react:useState`）と文言（`import:./messages`）、`<noscript>`（`element:noscript`）の 3 つで、上の既知の例外の
-表に入れています。ほかの 4 つは、表の決まりには反していないか、名前では分からないので、テストでは見えません。
+次の行は、置き場所を決めました（#349、2026-12-22）。上の表のセルは変えていません。セルと、境界のテストの許す一覧を
+合わせるのは、「直す Issue」の PR です。境界のテストは名前を見るだけなので、「決まり」のうち使い方の限定は、
+描画のテストの期待値と PR の差分で見ます。
 
-- **ファイルの入口**：`dashboard.tsx` の 151-157 行と 189-196 行。選ばれた `File` を受け取り、名前と大きさを読む。
-  表では「名前と大きさだけ、中身は `submit.ts` へ渡すだけ」としたが、部品が `file.text()` や `FileReader` で
-  中身を読む道を、テストでどう見るかは決めていない
-- **`sector-charts.tsx` の状態**：102 行（折りたたみ）と 153-154 行（軸の切り替え）の `useState`。表示の切り替えの
-  状態を「見た目だけ」に許すかを決めていない
-- **`sector-charts.tsx` が使う文言**：`MESSAGES.notComputable` と `unknownIncluded`（5・162・186 行）。「見た目だけ」は
-  `messages` を import できないので、誰が文言を渡すかを決めていない。「—」「その他」「%」も同じ
-- **`app/layout.tsx` の 6-13 行**：`metadata`（題名、説明、`robots`）と `viewport`
-- **`app/page.tsx` の 6 行と `app/not-found.tsx` の 6 行**：`connection()`。CSP の nonce のための行
-- **`dashboard.tsx` の 226-228 行**：`<noscript>`
-- **`sectors.ts` の 4-13 行**：色の定数
+| 行 | 置き場所 | 決まり | 直す Issue |
+| --- | --- | --- | --- |
+| ファイルの入口（`onFileChange`、`<input type="file">`） | `dashboard.tsx`（つなぎ役）。動かさない | 選ばれた `File` は、名前と大きさを読み、`submitCsv` へ渡すだけ。中身を読む呼び出し（`text`、`arrayBuffer`、`stream`、`bytes`）は境界のテストが止める | #355（テストの一覧だけ） |
+| 業種の軸（17／33）の切り替えの状態 | `dashboard.tsx`（つなぎ役）へ移す | 結果があるときだけ描かれる部品が状態を持ち、選んだ軸の構成だけを `sector-charts.tsx` へ渡す。結果を消すと 17 業種に戻る動きは変えない | #354、#355 |
+| 保有の無い業種の折りたたみの状態 | `sector-charts.tsx`（見た目だけ）に残す | 数字も文言も変えない表示の切り替えだけ。「見た目だけ」が読み込める hook は、`sector-charts.tsx` の `useState` だけ | #355 |
+| `sector-charts.tsx` が使う文言（`MESSAGES.notComputable`、`unknownIncluded`） | 免責・文言の側が文字にし、`dashboard.tsx` が渡す | 出すかどうかも免責・文言の側で決める（出さないときは `null`）。「見た目だけ」は `messages` を読み込まない | #355 |
+| 値に付く「—」「その他」「%」 | 数字の側が作る束に入れる | 出すかどうかの判定と文字を同じ側に置く。見出しとボタンの名前は、今のまま JSX に直に書く | #354、#355 |
+| `NoticeBand` が使う文言（`MESSAGES.inspectionFailed`、`omittedFindings`） | 免責・文言の側（`screen-state.ts`）が帯の文言の束にし、`dashboard.tsx` が渡す | `reduce` と `Notice` の形は変えない。「該当する証券コード」と「閉じる」は、見出しとして `notice-band.tsx` に直に書く | #355 |
+| ドーナツの弧の長さの計算（`CIRCUMFERENCE`、`arcs`） | `sector-charts.tsx`（見た目だけ）に残す | 受け取った整数から SVG の属性の値を出すだけで、結果を文字として出さない。数字の側の束には整数の `hundredths` を残す | #354 |
+| `metadata` と `viewport` | `app/layout.tsx` に残す | `robots` は外さない（`page-config.test.ts` が見る） | なし |
+| `connection()` | `app/page.tsx` と `app/not-found.tsx` に残す | CSP の nonce のための行で、外さない。`next/server` から読み込むのは `connection` だけ。2 つのファイルに行があることは `page-config.test.ts` で見る | なし（テストは描画のテストの Issue で足す） |
+| `<noscript>` | `dashboard.tsx`（つなぎ役）に残す | `noscript` 要素を書けるのは `dashboard.tsx` だけ。中は固定の文言 1 つ | #355（テストの一覧だけ） |
+| ドーナツの色の定数（`SECTOR_COLORS`、`OTHER_COLOR`） | `sectors.ts`（数字）に残す | 「見た目だけ」は色を値で受け取り、`sectors` を読み込まない | #355 |
+
+このうちテストが名前で見つけられるのは、`sector-charts.tsx` の状態（`react:useState`）と文言（`import:./messages`）、
+`<noscript>`（`element:noscript`）の 3 つで、上の既知の例外の表に入れています。「直す Issue」の PR で消します。
 
 ## 3. パッケージ構成
 
