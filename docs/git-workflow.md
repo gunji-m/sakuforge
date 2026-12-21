@@ -23,7 +23,7 @@ GitHub の branch protection／ruleset で`main`を守ります。
 - `main`への直接push禁止
 - force push禁止
 - PR必須
-- 必須checkはCIの`validate`。merge前にbranchが最新の`main`を含むことも求める（[4](#4-merge-commitとmain確認)の手順で追いつかせる）
+- 必須checkはCIの`validate`、`approval-gate`、`claude-review`（[`docs/layer-operations.md`](layer-operations.md) の開発体制）。merge前にbranchが最新の`main`を含むことも求める（[4](#4-merge-commitとmain確認)の手順で追いつかせる）
 - rulesetを回避できる相手（bypass list）を置かない
 - 許すmergeの方法はMerge commitだけ
 
@@ -51,6 +51,8 @@ GitHub の次の設定で守ります。無効にするときは、代わりの�
 
 Interaction limits を掛けたまま、外部のアカウントから非公開の報告（Private vulnerability reporting）を出せるかは、2026-12-07 に GitHub の公式資料で確かめました（#297）。Interaction limits が止める操作（コメント、Issue を開く、PR を作る、リアクション、コメントの編集、Issue・PR のタイトルの編集）に、非公開の報告は入っていません。ただし資料に明記は無く一覧からの推測で、外部のアカウントから実際に出しては試していません。
 
+実装役の名義には GitHub App `sakuforge-impl` を使います（#325）。入れた先はこのリポジトリだけで、権限は Contents・Issues・Pull requests の Read and write と Metadata の Read-only です（Workflows は付けない）。鍵は Actions の Environment `implement`（Deployment branches は `main` だけ）のシークレット `SAKUFORGE_IMPL_APP_PRIVATE_KEY` に、App ID は同じ Environment の変数 `SAKUFORGE_IMPL_APP_ID` に置きます。
+
 ## Branch命名
 
 branch名は`<type>/<issue-number>-<short-description>`とします。
@@ -73,7 +75,11 @@ branchに限るため、定期実行はその名前をそのまま使います�
 - PRの題名の末尾に、扱うIssueの番号を`(#番号)`の形で付ける
 - 1 branchで出すPRは1本だけにする。merge後はbranchを消す（`MERGED`以外の扱いは[Branchのlifecycleとcleanup](#branchのlifecycleとcleanup)に従う）
 
-定期実行以外の作業（開発者の直接の依頼で動くagentを含む）は、上の規則の名前を使います。
+`implement.yml` の実装役（`sakuforge-impl[bot]`、[`docs/layer-operations.md`](layer-operations.md) の開発体制）も、上の規則の名前で branch を作り、PR の本文に`Closes #番号`を書きます。
+
+Issue から作業するほかの実装役のサービス（ボット）は、branch 名をサービスが付けるため、その名前をそのまま使います。PR の本文に`Closes #番号`を書きます。
+
+定期実行と、branch 名をサービスが付ける実装役のサービス以外の作業（開発者の直接の依頼で動くagentを含む）は、上の規則の名前を使います。
 
 原則として1 branch／1 PRは1 Issueだけを扱います。進行Issueを直接実装単位にせず、実際の変更を追跡する
 Issue番号を使用します。無関係な修正を同じbranchへ混ぜません。
@@ -117,7 +123,8 @@ PRのbaseは`main`とし、[PR template](../.github/pull_request_template.md)に
 レビューのポイント、確認したこと（pass／fail／skip／未実行）、作業中に決めて進めたこと、関連Issueを書きます。
 
 self-reviewではIssue scope、意図しない差分、秘密情報、実データ、東証の個別回答の内容、個人を特定できる
-情報が無いことを確認します。対象head SHAに紐付く全workflow runの成功を確認するまでmergeしません。
+情報が無いことを確認します。agentは手でmergeしません。必須のチェック（`validate`、`approval-gate`、`claude-review`）が
+すべて通ったときに、GitHubの自動のmergeで入ります（[開発体制](layer-operations.md)）。
 
 ### 4. Merge commitとmain確認
 
@@ -144,7 +151,11 @@ merge commitも`main`上の新しいcommitなので、merge後の`main`を確認
 
 ### 5. Cleanup
 
-remote branchは、GitHubがmerge時に削除します（repository settingsの`delete_branch_on_merge`）。local
+remote branchは、GitHubがmerge時に削除します（repository settingsの`delete_branch_on_merge`）。ただし自動の
+merge（`github-actions[bot]`の名義）ではこの設定が効かず、`Closes #番号`でもIssueが閉じないことがあるので、
+定時のワークフロー`.github/workflows/cleanup.yml`が1時間に1回、直近にmergeされたPRのbranchを消し、
+閉じるはずだったIssueを閉じます（#334）。消すのは、本人か実装役のボットのPRで、mergeされ、branchの先頭がPRの
+headと同じで、同じbranchを使うOpenのPRが無いものだけです。閉じるのは本人が書いたIssueだけです。local
 branchは、PRが`MERGED`であり、merge後の`main`を確認してから`git branch -d`で削除します。手順と、worktreeや
 `MERGED`以外のbranchの扱いは[Branchのlifecycleとcleanup](#branchのlifecycleとcleanup)に従います。
 
@@ -177,7 +188,7 @@ git fetch --prune origin                # remote-tracking refも整理する
 git merge --ff-only origin/main
 git worktree list
 git worktree remove <path>              # cleanで自分の作業のworktreeだけ
-git push origin --delete <branch-name>  # GitHubがmerge時に削除していない場合だけ
+git push origin --delete <branch-name>  # GitHubと定時の片付け（cleanup.yml）が削除していない場合だけ
 git branch -d <branch-name>
 ```
 
@@ -190,16 +201,16 @@ Agentが自分で判断して削除してよいのは、`MERGED`済みで`main`�
 detached HEADのcommit、`git branch -d`が拒否したbranchは、削除前に本人へ確認します。
 branch削除自体も、ユーザーが指定した作業境界に従います。
 
-## Codex／agentによる作業
+## agentによる作業
 
-Codex等のagentもこのworkflowに従います。
+agentもこのworkflowに従います。
 
 - 作業前にIssue、`main`、working tree、関連文書を確認する
 - 最新`main`からIssue番号付きshort-lived branchを作成する
 - 通常変更を`main`へ直接commit／pushしない
 - 要件を満たす最小変更とし、無関係なrefactor、rename、依存更新を混ぜない
 - 必要なローカル検証、PR、self-reviewを経てMerge commitで統合する
-- commit、push、PR、merge、branch削除はユーザーが指定した作業境界に従う。境界の指定が無いときは、β層は`docs/layer-operations.md`の開発体制の節の条件を満たすPRだけをmergeし、merge後の確認とcleanupまで行う
+- commit、push、PR、branch削除はユーザーが指定した作業境界に従う。agentは手でmergeしない。mergeは、必須checkがすべて通ったときにGitHubの自動mergeで行う（`docs/layer-operations.md`の開発体制）
 - 完了時に変更、検証結果、skip／未実行、互換性、残存リスクを報告する
 
 詳細な開発規則は[`AGENTS.md`](../AGENTS.md)を併せて適用します。

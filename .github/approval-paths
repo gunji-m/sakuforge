@@ -1,0 +1,33 @@
+# 本人の承認なしに merge しないパス（AGENTS.md の Human approval を機械で判定できる形にしたもの）。
+# gitignore と同じ書き方で、後の行が勝つ。`!` で始まる行は除外。
+# 判定には PR の base（main）のこのファイルを使うので、PR の中でこのファイルを変えても、その PR の判定は変わらない。
+
+# 設計判断と規則の正本
+docs/decisions/**
+docs/domain-rules.md
+docs/input-trust-principles.md
+docs/external-data-policy.md
+docs/git-workflow.md
+docs/layer-operations.md
+AGENTS.md
+
+# 依存、CI と .github、開発環境
+package.json
+**/package.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
+.node-version
+.devcontainer/**
+.github/**
+biome.json
+
+# 配備物に入るコードと build の設定（公開の後。#250、#261）
+apps/web/**
+packages/core/**
+tsconfig.base.json
+**/tsconfig.json
+
+# テストと、テストだけが読む補助のファイルは除く
+!**/*.test.ts
+!apps/web/src/client/test-data.ts
+!apps/web/src/server/test-stock-master.ts
