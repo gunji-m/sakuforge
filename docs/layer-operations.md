@@ -53,7 +53,7 @@ Issue運用と開発体制の手続き。人間の承認が必要な範囲は [`
 
 ## 開発体制
 
-正本は agent-workflows の `templates/development-system.md`（同期日：2026-12-13）。担当するツールの名前は正本にだけ書き、ここには役割を書く。2026-12-13 から試行中で、試した結果で直す。
+正本は agent-workflows の `templates/development-system.md`（同期日：2026-12-18）。担当するツールの名前は正本にだけ書き、ここには役割を書く。2026-12-13 から試行中で、試した結果で直す。
 
 - **計画**：本人と計画役が Issue を書く。実装役は Issue と `AGENTS.md` しか読まないので、目的・変える範囲・触らない範囲・完了条件を Issue に書く。
 - **着手**：本人が、着手してよい Issue に `実装` ラベルを付ける。`.github/workflows/implement.yml` が動き、GitHub App `sakuforge-impl` の名義（`sakuforge-impl[bot]`）で実装役が commit と PR を出す（#325・#327）。
