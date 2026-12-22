@@ -2,7 +2,7 @@ name: auto-merge
 
 # 本人のアカウントで出た PR（実装役のエージェントが本人の名前で出すものを含む）と、
 # 本人の「実装」ラベルから implement.yml が動き、sakuforge-impl[bot] の名義で出した PR に、自動の merge を予約する。
-# ほかの人やほかのボットの PR には予約しない。
+# ほかの人やほかのボットの PR には予約しない。main に向けていない PR にも予約しない。
 # merge されるのは、ruleset の必須のチェック（validate、approval-gate、claude-review）がすべて通ったときだけ。
 
 on:
@@ -21,6 +21,7 @@ jobs:
     name: enable auto-merge
     if: >-
       github.event.pull_request.draft == false &&
+      github.event.pull_request.base.ref == 'main' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       (github.event.pull_request.user.login == 'gunji-m' ||
        github.event.pull_request.user.login == 'sakuforge-impl[bot]')

@@ -2,10 +2,12 @@ name: approval-gate
 
 # 承認が要るパス（.github/approval-paths）に触れる PR を、本人が「本人承認」ラベルを付けるまで止める。
 # 新しい commit が来たら、前の承認を外す。
+# 必須のチェックは、main に向けた PR でだけ動かす。
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+    branches: [main]
 
 permissions:
   contents: read

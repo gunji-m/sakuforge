@@ -40,6 +40,29 @@ vite.config.*
 .gitignore
 .ignore
 
+# install や配備の挙動を変えられる設定（#344 の 4）。pnpm が読む設定とフック、Vercel が読む設定
+# 上の `!**/*.test.ts` より後ろに書く（後の行が勝つ）
+.npmrc
+.pnpmfile.cjs
+.pnpmfile.mjs
+vercel.json
+.vercelignore
+
+# エージェントが読む設定と指示（AGENTS.md と同じ扱い）。下の階層に置いたものも当たる
+# `.claude` と `.husky` は、その名前そのもののパスも対象にする
+**/.claude/**
+.claude
+.claude.json
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+
+# 作業ディレクトリに置くと、エージェントや git が使う道具の挙動を変えられるファイル
+.ripgreprc
+.gitmodules
+**/.husky/**
+.husky
+
 # 境界のテストは承認の対象に戻す（ADR 0007、#348）。上の `!**/*.test.ts` より後ろに書く（後の行が勝つ）
 apps/web/src/client-boundary.test.ts
 apps/web/src/import-boundary.test.ts
