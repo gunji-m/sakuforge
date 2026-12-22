@@ -1,5 +1,7 @@
 """approval_gate.py のテスト。パスの判定（#348）は、実物の `.github/approval-paths` を読んで確かめる。
 
+main() の流れ（#344 の 6）は、gh の応答を合成のデータに差し替えて確かめる。外への通信はしない。
+
 CI の validate で `python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'` として走る。
 """
 
@@ -7,6 +9,9 @@ import contextlib
 import io
 import json
 import os
+import re
+import runpy
+import subprocess
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -161,6 +166,46 @@ class RulesTest(unittest.TestCase):
     def test_comments_and_blank_lines_are_not_rules(self) -> None:
         self.assertEqual(g.load_rules("# x\n\n   \n"), [])
 
+    def test_a_star_stays_inside_one_path_segment(self) -> None:
+        rules = g.load_rules("docs/*.md\n")
+        self.assertTrue(g.needs_approval("docs/a.md", rules))
+        self.assertFalse(g.needs_approval("docs/deep/a.md", rules))
+
+    def test_a_question_mark_is_one_character_inside_a_path_segment(self) -> None:
+        rules = g.load_rules("docs/a?c.md\n")
+        self.assertTrue(g.needs_approval("docs/abc.md", rules))
+        self.assertFalse(g.needs_approval("docs/ac.md", rules))
+        self.assertFalse(g.needs_approval("docs/abbc.md", rules))
+        self.assertFalse(g.needs_approval("docs/a/c.md", rules))
+        self.assertFalse(g.needs_approval("docs/a?c.md.bak", rules))
+
+    def test_other_characters_match_only_themselves(self) -> None:
+        rules = g.load_rules("biome.json\ndocs/a+b(1).md\n")
+        self.assertTrue(g.needs_approval("biome.json", rules))
+        self.assertFalse(g.needs_approval("biomexjson", rules))
+        self.assertTrue(g.needs_approval("docs/a+b(1).md", rules))
+        self.assertFalse(g.needs_approval("docs/aab1.md", rules))
+
+    def test_a_leading_slash_means_the_root(self) -> None:
+        rules = g.load_rules("/docs/x.md\n/top.md\n")
+        self.assertTrue(g.needs_approval("docs/x.md", rules))
+        self.assertFalse(g.needs_approval("other/docs/x.md", rules))
+        self.assertTrue(g.needs_approval("top.md", rules))
+
+    def test_a_name_in_another_letter_case_is_another_path(self) -> None:
+        rules = g.load_rules("apps/web/**\n!**/*.test.ts\nAGENTS.md\n")
+        self.assertTrue(g.needs_approval("apps/web/src/x.TEST.ts", rules))
+        self.assertTrue(g.needs_approval("apps/web/src/x.test.TS", rules))
+        self.assertFalse(g.needs_approval("apps/web/src/x.test.ts", rules))
+        self.assertFalse(g.needs_approval("agents.md", rules))
+
+    def test_spaces_and_a_carriage_return_around_a_line_are_ignored(self) -> None:
+        rules = g.load_rules("  docs/x.md  \r\n\tdocs/y.md\n!docs/z.md \r\n")
+        self.assertEqual(len(rules), 3)
+        self.assertTrue(g.needs_approval("docs/x.md", rules))
+        self.assertTrue(g.needs_approval("docs/y.md", rules))
+        self.assertFalse(g.needs_approval("docs/z.md", rules))
+
 
 class TargetBranchTest(unittest.TestCase):
     def test_only_a_pr_into_the_default_branch_passes(self) -> None:
@@ -171,6 +216,12 @@ class TargetBranchTest(unittest.TestCase):
         self.assertTrue(g.targets_default_branch(pr("trunk", "trunk")))
         self.assertFalse(g.targets_default_branch(pr("other", "main")))
         self.assertFalse(g.targets_default_branch(pr("main", "trunk")))
+
+    def test_a_branch_with_a_similar_name_is_not_the_default_branch(self) -> None:
+        for ref in ["main2", "main/x", "mai", "Main", "refs/heads/main", "x/main", " main"]:
+            with self.subTest(ref=ref):
+                pr = {"base": {"ref": ref, "repo": {"default_branch": "main"}}}
+                self.assertFalse(g.targets_default_branch(pr))
 
     def test_missing_information_does_not_pass(self) -> None:
         self.assertFalse(g.targets_default_branch({}))
@@ -205,54 +256,102 @@ class MainTest(unittest.TestCase):
 
     REPO = "o/r"
     RULES = "apps/web/**\n"
+    ENV = {"REPO": REPO, "PR_NUMBER": "7", "BASE_SHA": "base-sha"}
+    SAME_REPO = {"full_name": REPO}
 
-    def run_main(self, *, files: list[str], base_ref: str = "main", changed_files: int | None = None,
-                 labels: tuple[str, ...] = (), labeled_by: tuple[str, ...] = (),
-                 listed: int | None = None, renamed_from: dict[str, str] | None = None) -> tuple[int, str]:
-        """listed は、ファイル一覧の API が返す件数の上限（読み切れない場合を作る）。
+    def fake_gh(self, *, files: list[str], base_ref: str = "main", changed_files: int | None = None,
+                labels: tuple[str, ...] = (), labeled_by: tuple[str, ...] = (),
+                listed: int | None = None, renamed_from: dict[str, str] | None = None,
+                head_repo: object = SAME_REPO, events: list[dict] | None = None,
+                without_changed_files: bool = False, status: str = "modified"):
+        """gh の代わりに、合成の応答を返す関数を作る。呼び出しの引数は self.gh_args に残す。
 
+        listed は、ファイル一覧の API が返す件数の上限（読み切れない場合を作る）。
         renamed_from は、改名した項目の「今の名前: 前の名前」。
+        events を渡すと、labeled_by の代わりに、その履歴をそのまま返す。
+        status は、一覧の各項目の変更の種類。
+        一覧と履歴は、実物の API と同じく、URL の per_page の件数ずつ（無ければ 30、上限は 100）返す。
         """
         previous = renamed_from or {}
 
         def entry(name: str) -> dict:
-            item = {"filename": name}
+            item = {"filename": name, "status": status}
             if name in previous:
                 item["previous_filename"] = previous[name]
             return item
 
+        def page_of(items: list, path: str) -> list:
+            per_page = re.search(r"[?&]per_page=(\d+)", path)
+            size = min(int(per_page.group(1)), 100) if per_page else 30
+            page = re.search(r"[?&]page=(\d+)", path)
+            number = int(page.group(1)) if page else 1
+            return items[(number - 1) * size:number * size]
+
         pr = {
-            "head": {"repo": {"full_name": self.REPO}},
+            "head": {"repo": head_repo},
             "base": {"ref": base_ref, "repo": {"default_branch": "main"}},
             "labels": [{"name": name} for name in labels],
             "changed_files": len(files) if changed_files is None else changed_files,
         }
+        if without_changed_files:
+            del pr["changed_files"]
         served = files if listed is None else files[:listed]
-        events = [{"event": "labeled", "label": {"name": g.APPROVAL_LABEL}, "actor": {"login": who}}
-                  for who in labeled_by]
-        calls: list[str] = []
+        if events is None:
+            events = [self.labeled(who) for who in labeled_by]
+        self.gh_args: list[tuple[str, ...]] = []
 
-        def fake_gh(*args: str) -> str:
+        def respond(*args: str) -> str:
+            if args in self.gh_args:
+                raise AssertionError(f"同じ呼び出しを繰り返した：{args[1]}")
+            self.gh_args.append(args)
             path = args[1]
-            calls.append(path)
             if path == f"repos/{self.REPO}/pulls/7":
                 return json.dumps(pr)
             if path.startswith(f"repos/{self.REPO}/contents/.github/approval-paths?ref=base-sha"):
                 return self.RULES
             if path.startswith(f"repos/{self.REPO}/pulls/7/files?"):
-                page = int(path.rsplit("page=", 1)[1])
-                return json.dumps([entry(name) for name in served[(page - 1) * 100:page * 100]])
+                return json.dumps([entry(name) for name in page_of(served, path)])
             if path.startswith(f"repos/{self.REPO}/issues/7/events"):
-                return json.dumps(events)
+                return json.dumps(page_of(events, path))
             raise AssertionError(path)
 
-        env = {"REPO": self.REPO, "PR_NUMBER": "7", "BASE_SHA": "base-sha"}
+        return respond
+
+    @staticmethod
+    def labeled(who: str, name: str = "本人承認", event: str = "labeled") -> dict:
+        return {"event": event, "label": {"name": name}, "actor": {"login": who}}
+
+    @property
+    def calls(self) -> list[str]:
+        return [args[1] for args in self.gh_args]
+
+    def run_main(self, **scenario) -> tuple[int, str]:
         out = io.StringIO()
-        with mock.patch.object(g, "gh", fake_gh), mock.patch.dict(os.environ, env), \
+        with mock.patch.object(g, "gh", self.fake_gh(**scenario)), mock.patch.dict(os.environ, self.ENV), \
                 contextlib.redirect_stdout(out):
             code = g.main()
-        self.calls = calls
         return code, out.getvalue()
+
+    def run_as_script(self, respond, *, failing: str | None = None) -> tuple[object, str]:
+        """approval_gate.py を、ワークフローと同じく直接走らせる。gh の実行（subprocess.run）だけを差し替える。
+
+        failing は、失敗で終わらせる gh の呼び出し先（URL の前方一致）。
+        """
+        def fake_run(cmd, *, check=False, capture_output=False, text=False, **_):
+            self.assertEqual(cmd[0], "gh")
+            self.assertTrue(capture_output and text)
+            if failing is not None and cmd[2].startswith(failing):
+                if check:
+                    raise subprocess.CalledProcessError(1, cmd, output="", stderr="synthetic failure")
+                return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="synthetic failure")
+            return subprocess.CompletedProcess(cmd, 0, stdout=respond(*cmd[1:]), stderr="not the answer")
+
+        out = io.StringIO()
+        with mock.patch.object(subprocess, "run", fake_run), mock.patch.dict(os.environ, self.ENV), \
+                contextlib.redirect_stdout(out):
+            with self.assertRaises(SystemExit) as raised:
+                runpy.run_path(g.__file__, run_name="__main__")
+        return raised.exception.code, out.getvalue()
 
     def test_a_pr_outside_the_approval_paths_passes(self) -> None:
         code, out = self.run_main(files=["docs/design.md"])
@@ -308,6 +407,221 @@ class MainTest(unittest.TestCase):
                                   labels=(g.APPROVAL_LABEL,), labeled_by=(g.OWNER,))
         self.assertEqual(code, 0)
         self.assertIn("本人の承認がある", out)
+
+    # ここから下は #344 の 6（main() の流れ）。本人の名前とラベルの名前は、定数ではなく実物の値で書く。
+
+    def test_the_owner_and_the_label_are_the_ones_the_documents_name(self) -> None:
+        self.assertEqual(self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), labeled_by=("gunji-m",)),
+                         (0, "承認が要るパスに触れている：\n  apps/web/x.ts\n本人の承認がある。\n"))
+
+    def test_a_pr_from_another_repository_stops_before_the_judgement(self) -> None:
+        for head_repo in [None, {"full_name": "someone/r"}, {"full_name": "o/r2"}, {"full_name": ""}]:
+            with self.subTest(head_repo=head_repo):
+                code, out = self.run_main(files=["docs/design.md"], head_repo=head_repo,
+                                          labels=("本人承認",), labeled_by=("gunji-m",))
+                self.assertEqual(code, 1)
+                self.assertEqual(out, "fork からの PR は自動では通さない。本人がこのリポジトリの branch に移してから扱う。\n")
+                self.assertEqual(self.calls, [f"repos/{self.REPO}/pulls/7"])
+
+    def test_a_pr_into_another_branch_says_why_it_stops(self) -> None:
+        code, out = self.run_main(files=["docs/design.md"], base_ref="other")
+        self.assertEqual((code, out), (1, "向き先が既定の branch でない PR は通さない。\n"))
+
+    def test_the_rules_are_read_from_the_base_commit_as_raw_text(self) -> None:
+        self.run_main(files=["docs/design.md"])
+        self.assertEqual(self.gh_args[1], (
+            "api", f"repos/{self.REPO}/contents/.github/approval-paths?ref=base-sha",
+            "-H", "Accept: application/vnd.github.raw",
+        ))
+
+    def test_the_gate_reads_only_the_pr_the_rules_and_the_file_list_when_no_approval_is_needed(self) -> None:
+        self.run_main(files=["docs/design.md"])
+        self.assertEqual(self.calls, [
+            f"repos/{self.REPO}/pulls/7",
+            f"repos/{self.REPO}/contents/.github/approval-paths?ref=base-sha",
+            f"repos/{self.REPO}/pulls/7/files?per_page=100&page=1",
+        ])
+
+    def test_a_missing_input_fails_instead_of_judging(self) -> None:
+        for name in self.ENV:
+            with self.subTest(name=name):
+                env = {key: value for key, value in self.ENV.items() if key != name}
+                with mock.patch.object(g, "gh", self.fake_gh(files=["docs/design.md"])), \
+                        mock.patch.dict(os.environ, env), contextlib.redirect_stdout(io.StringIO()):
+                    os.environ.pop(name, None)
+                    with self.assertRaises(KeyError):
+                        g.main()
+
+    def test_a_long_file_list_is_read_to_the_end(self) -> None:
+        def pages(count: int) -> list[str]:
+            return [f"repos/{self.REPO}/pulls/7/files?per_page=100&page={page}"
+                    for page in range(1, count + 1)]
+
+        for count, expected in [(99, 1), (100, 2), (101, 2), (150, 2), (200, 3), (250, 3)]:
+            with self.subTest(count=count):
+                code, out = self.run_main(files=[f"docs/{i:03}.md" for i in range(count)])
+                self.assertEqual((code, out), (0, "承認が要るパスに触れていない。\n"))
+                self.assertEqual(self.calls[2:], pages(expected))
+
+    def test_an_approval_path_on_any_page_of_the_file_list_needs_approval(self) -> None:
+        for position in [0, 99, 100, 149, 249]:
+            with self.subTest(position=position):
+                files = [f"docs/{i:03}.md" for i in range(250)]
+                files[position] = "apps/web/x.ts"
+                code, out = self.run_main(files=files)
+                self.assertEqual(code, 1)
+                self.assertEqual(out, "承認が要るパスに触れている：\n  apps/web/x.ts\n"
+                                      "本人が「本人承認」ラベルを付けるまで止める。\n")
+
+    def test_a_rename_on_a_later_page_out_of_the_approval_paths_needs_approval(self) -> None:
+        files = [f"docs/{i:03}.md" for i in range(150)]
+        code, out = self.run_main(files=files, renamed_from={"docs/120.md": "apps/web/x.ts"})
+        self.assertEqual(code, 1)
+        self.assertIn("  apps/web/x.ts\n", out)
+        self.assertNotIn("読み切れなかった", out)
+
+    def test_a_pr_without_a_file_count_needs_approval(self) -> None:
+        code, out = self.run_main(files=["docs/design.md"], without_changed_files=True)
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "PR のファイル一覧を読み切れなかったので、承認が要るものとして扱う。\n"
+                              "本人が「本人承認」ラベルを付けるまで止める。\n")
+
+    def test_the_output_lists_each_approval_path_once_in_order(self) -> None:
+        code, out = self.run_main(
+            files=["apps/web/c.ts", "docs/design.md", "apps/web/a.ts", "apps/web/b.ts"],
+            renamed_from={"apps/web/b.ts": "apps/web/a.ts", "apps/web/c.ts": "apps/web/a.ts"},
+        )
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "承認が要るパスに触れている：\n  apps/web/a.ts\n  apps/web/b.ts\n  apps/web/c.ts\n"
+                              "本人が「本人承認」ラベルを付けるまで止める。\n")
+
+    def test_the_output_gives_both_reasons_for_an_incomplete_list_with_an_approval_path(self) -> None:
+        code, out = self.run_main(files=["apps/web/x.ts"], changed_files=2)
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "PR のファイル一覧を読み切れなかったので、承認が要るものとして扱う。\n"
+                              "承認が要るパスに触れている：\n  apps/web/x.ts\n"
+                              "本人が「本人承認」ラベルを付けるまで止める。\n")
+
+    def test_without_the_label_now_the_gate_stops_whatever_the_history_says(self) -> None:
+        for labels in [(), ("実装",), ("本人承認待ち", "x本人承認"), ("本人", "承認")]:
+            with self.subTest(labels=labels):
+                code, out = self.run_main(files=["apps/web/x.ts"], labels=labels, labeled_by=("gunji-m",))
+                self.assertEqual(code, 1)
+                self.assertEqual(out, "承認が要るパスに触れている：\n  apps/web/x.ts\n"
+                                      "本人が「本人承認」ラベルを付けるまで止める。\n")
+                self.assertNotIn(f"repos/{self.REPO}/issues/7/events?per_page=100", self.calls)
+
+    def test_the_label_history_is_read_for_this_pr(self) -> None:
+        self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), labeled_by=("gunji-m",))
+        self.assertEqual(self.gh_args[-1], ("api", f"repos/{self.REPO}/issues/7/events?per_page=100"))
+
+    def test_the_last_one_who_added_the_label_must_be_the_owner(self) -> None:
+        stopped = "承認が要るパスに触れている：\n  apps/web/x.ts\n「本人承認」ラベルを最後に付けたのが本人ではないので止める。\n"
+        for labeled_by, expected in [
+            (("gunji-m", "someone"), 1),
+            (("someone", "gunji-m"), 0),
+            (("gunji-m", "gunji-m", "someone"), 1),
+            (("gunji-m", "someone", "gunji-m"), 0),
+            (("someone", "gunji-m", "someone", "someone"), 1),
+        ]:
+            with self.subTest(labeled_by=labeled_by):
+                code, out = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), labeled_by=labeled_by)
+                self.assertEqual(code, expected)
+                if expected:
+                    self.assertEqual(out, stopped)
+
+    def test_a_similar_account_name_is_not_the_owner(self) -> None:
+        for who in ["gunji-m2", "x-gunji-m", "gunji-m[bot]", "Gunji-M", "gunji", ""]:
+            with self.subTest(who=who):
+                code, _ = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), labeled_by=(who,))
+                self.assertEqual(code, 1)
+
+    def test_only_adding_the_approval_label_counts_as_approval(self) -> None:
+        other_label = self.labeled("gunji-m", name="実装")
+        removed = self.labeled("gunji-m", event="unlabeled")
+        closed = {"event": "closed", "actor": {"login": "gunji-m"}}
+        someones_other_label = self.labeled("someone", name="実装")
+        for name, events, expected in [
+            ("another label by the owner", [self.labeled("someone"), other_label], 1),
+            ("removal by the owner", [self.labeled("someone"), removed], 1),
+            ("another event by the owner", [self.labeled("someone"), closed], 1),
+            ("other events around the owner's label",
+             [closed, self.labeled("gunji-m"), other_label, closed], 0),
+            ("someone's other label after the owner's", [self.labeled("gunji-m"), someones_other_label], 0),
+        ]:
+            with self.subTest(name=name):
+                code, _ = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual(code, expected)
+
+    def test_a_label_without_a_record_of_who_added_it_stops(self) -> None:
+        for events in [[], [{"event": "closed", "actor": {"login": "gunji-m"}}],
+                       [self.labeled("gunji-m", name="実装")]]:
+            with self.subTest(events=events):
+                code, out = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual(code, 1)
+                self.assertTrue(out.endswith("「本人承認」ラベルを最後に付けたのが本人ではないので止める。\n"))
+
+    def test_a_label_with_a_similar_name_in_the_history_is_not_the_approval(self) -> None:
+        for name in ["本人承認待ち", "x本人承認", "本人", "承認", ""]:
+            with self.subTest(name=name):
+                events = [self.labeled("someone"), self.labeled("gunji-m", name=name)]
+                code, _ = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual(code, 1)
+                events = [self.labeled("gunji-m"), self.labeled("someone", name=name)]
+                code, _ = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual(code, 0)
+
+    def test_the_whole_first_page_of_the_label_history_is_read(self) -> None:
+        closed = {"event": "closed", "actor": {"login": "gunji-m"}}
+        for first, last, expected in [("gunji-m", "someone", 1), ("someone", "gunji-m", 0)]:
+            with self.subTest(last=last):
+                events = [self.labeled(first)] + [closed] * 98 + [self.labeled(last)]
+                code, _ = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual(code, expected)
+
+    def test_the_approval_label_counts_among_other_labels(self) -> None:
+        for labels in [("本人承認", "実装"), ("実装", "本人承認"), ("実装", "本人承認", "bug")]:
+            with self.subTest(labels=labels):
+                code, _ = self.run_main(files=["apps/web/x.ts"], labels=labels, labeled_by=("gunji-m",))
+                self.assertEqual(code, 0)
+
+    def test_a_file_list_just_under_the_api_limit_is_read_to_the_end(self) -> None:
+        count = g.FILES_API_LIMIT - 1
+        code, out = self.run_main(files=[f"docs/{i:05}.md" for i in range(count)])
+        self.assertEqual((code, out), (0, "承認が要るパスに触れていない。\n"))
+        self.assertEqual(len(self.calls), 2 + 30)
+
+    def test_a_removed_file_in_the_approval_paths_needs_approval(self) -> None:
+        code, out = self.run_main(files=["apps/web/x.ts"], status="removed")
+        self.assertEqual(code, 1)
+        self.assertIn("  apps/web/x.ts\n", out)
+
+    def test_run_as_a_script_the_exit_code_is_the_judgement(self) -> None:
+        self.assertEqual(self.run_as_script(self.fake_gh(files=["docs/design.md"])),
+                         (0, "承認が要るパスに触れていない。\n"))
+        self.assertEqual(self.run_as_script(self.fake_gh(files=["apps/web/x.ts"]))[0], 1)
+        self.assertEqual(self.run_as_script(self.fake_gh(files=["docs/design.md"], base_ref="other"))[0], 1)
+        self.assertEqual(self.run_as_script(self.fake_gh(files=["docs/design.md"], head_repo=None))[0], 1)
+        self.assertEqual(self.run_as_script(self.fake_gh(files=["apps/web/x.ts"], labels=("本人承認",),
+                                                         labeled_by=("gunji-m",)))[0], 0)
+
+    def test_run_as_a_script_gh_gets_every_argument(self) -> None:
+        self.run_as_script(self.fake_gh(files=["apps/web/x.ts"], labels=("本人承認",), labeled_by=("gunji-m",)))
+        self.assertEqual(self.gh_args, [
+            ("api", f"repos/{self.REPO}/pulls/7"),
+            ("api", f"repos/{self.REPO}/contents/.github/approval-paths?ref=base-sha",
+             "-H", "Accept: application/vnd.github.raw"),
+            ("api", f"repos/{self.REPO}/pulls/7/files?per_page=100&page=1"),
+            ("api", f"repos/{self.REPO}/issues/7/events?per_page=100"),
+        ])
+
+    def test_run_as_a_script_a_failed_read_fails_the_gate(self) -> None:
+        for failing in [f"repos/{self.REPO}/pulls/7", f"repos/{self.REPO}/contents/",
+                        f"repos/{self.REPO}/pulls/7/files", f"repos/{self.REPO}/issues/7/events"]:
+            with self.subTest(failing=failing):
+                respond = self.fake_gh(files=["apps/web/x.ts"], labels=("本人承認",), labeled_by=("gunji-m",))
+                with self.assertRaises(subprocess.CalledProcessError):
+                    self.run_as_script(respond, failing=failing)
 
 
 if __name__ == "__main__":
