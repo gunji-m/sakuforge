@@ -1,0 +1,39 @@
+<div class="page">
+<header class="header">
+<div class="header-title">
+<h1 class="brand">SakuForge</h1>
+</div>
+</header>
+<main class="main">
+<noscript>
+<p class="notice notice-title">この画面を使うには、ブラウザで JavaScript を有効にしてください。</p>
+</noscript>
+<section class="notice" role="alert">
+<div class="notice-body">
+<p class="notice-title">今回のCSVは取り込めませんでした。次の点を直して、もう一度選んでください。</p>
+<ul class="notice-list">
+<li>保有株数を読み取れません。0以上の数値が必要です。<span class="notice-rows">（2 行目）</span>
+</li>
+</ul>
+</div>
+<button type="button" class="notice-close" aria-label="閉じる">×</button>
+</section>
+<section class="card empty">
+<h2>保有資産のCSVを選んでください</h2>
+<p>証券会社から書き出した国内株式（現物）の保有資産CSVを選ぶと、評価額の合計、年間配当見込み、業種の構成を表示します。CSVと結果はサーバーに保存しません。</p>
+<p class="figure-note">使えるのは、国内株式（現物）の保有資産を、証券会社の画面から既定の設定のまま書き出したCSVです（先頭に「銘柄」の見出しが7つ並ぶ形）。書き出す項目を変えたCSVや、形の違うCSVは取り込めないことがあります。</p>
+<p class="figure-note">結果はこのブラウザにだけ保存します。別の端末や別のブラウザでは表示されません。しばらくこのページを開かないと、ブラウザが保存した結果を消すことがあります。</p>
+<input id="_R_0_" class="file-input" type="file" accept=".csv,text/csv"/>
+<label for="_R_0_" class="button button-primary" aria-disabled="false">CSV を選ぶ</label>
+</section>
+</main>
+<footer class="footer">
+<p>SakuForge は投資助言を提供しません。計算結果の正確性・完全性は保証しません。 <a href="/third-party-notices.txt">ライセンス</a>
+</p>
+<p>CSVの中身と結果は、サーバーに保存も記録もしません。配信の基盤（Vercel）は、通信の記録（日時、アクセス先、応答の状態など）を残すことがあります。</p>
+<p>不具合や脆弱性は、GitHubの非公開の報告（Report a vulnerability）から連絡してください。</p>
+<p>
+<a href="https://github.com/gunji-m/sakuforge">ソースコード（GitHub）</a>
+</p>
+</footer>
+</div>

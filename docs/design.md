@@ -67,6 +67,14 @@ core の外（`apps/web` のサーバー関数）に残るもの:
 画面側のファイルが、種類ごとに決めたブラウザの API・import・要素だけを使っていることは、
 `apps/web/src/client-boundary.test.ts` が確かめます（[2.1](#21-画面側のファイルの地図)、#348）。
 
+画面側のコードを移しても画面の出力が変わらないことは、`apps/web/src/dashboard-render.test.ts` が確かめます（#359）。
+Dashboard 全体を状態ごとに描き、HTML を期待値のファイル（`apps/web/src/__snapshots__/`。承認の対象）と比べます。
+守るのは出力する HTML（文言、数字、属性、弧の値、色）と、免責などの 4 行がどの状態でも noscript の外にあることです。
+クリックの後、effect の中の動き（保存の読み書き、読めない保存分の案内）、CSS の見た目、Dashboard の外の画面
+（`render-failed.tsx` と `app/not-found.tsx` の出力）は守りません。
+`app/page.tsx` と `app/not-found.tsx` が `await connection()` で要求を待つことは、
+`apps/web/src/server/page-config.test.ts` が確かめます（[7.1](#71-応答ヘッダー)）。
+
 ### 2.1 画面側のファイルの地図
 
 画面側のファイルは、6 種類（保存、通信、移動・リンク、数字、免責・文言、見た目だけ）と、それらをつなぐ役に
