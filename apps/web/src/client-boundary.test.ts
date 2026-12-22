@@ -108,7 +108,6 @@ const ROWS_ABOVE_DASHBOARD: readonly MapRow[] = [
   {
     kind: "移動・リンク",
     files: ["navigation.tsx"],
-    planned: ["navigation.tsx"],
     apisCell: "`window.location.reload`、`<a>` 要素",
     importsCell: "`messages`、react",
     globals: ["window.location.reload"],
@@ -349,12 +348,6 @@ interface KnownException {
  * in docs/design.md section 2.1, and a test below compares the two.
  */
 const KNOWN_EXCEPTIONS: readonly KnownException[] = [
-  // Reload and links, to move to navigation.tsx (#352, #353).
-  { file: "src/client/render-failed.tsx", rule: "global:window.location.reload", count: 1 },
-  { file: "src/client/dashboard.tsx", rule: "element:a", count: 2 },
-  { file: "src/client/dashboard.tsx", rule: "attribute:href", count: 2 },
-  { file: "app/not-found.tsx", rule: "element:a", count: 1 },
-  { file: "app/not-found.tsx", rule: "attribute:href", count: 1 },
   // Date formatting, to move to the number files (#354).
   { file: "src/client/dashboard.tsx", rule: "global:Date", count: 1 },
   { file: "src/client/dashboard.tsx", rule: "global:Intl.DateTimeFormat", count: 1 },

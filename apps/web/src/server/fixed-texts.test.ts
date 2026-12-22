@@ -9,7 +9,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FINDING_MESSAGES } from "@sakuforge/core";
 import { expect, test } from "vitest";
-import { MESSAGES, omittedFindings, SOURCE_URL, unknownIncluded } from "../client/messages";
+import { MESSAGES, omittedFindings, unknownIncluded } from "../client/messages";
+import { SOURCE_URL } from "../client/navigation";
 import { TSE_STOCK_MASTER_SOURCE } from "./current-stock-master";
 import { ERRORS } from "./errors";
 

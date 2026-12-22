@@ -33,9 +33,6 @@ export const MESSAGES = {
   clearConfirm: "このブラウザに保存した結果をすべて消します。元に戻せません。",
 } as const;
 
-/** Where the source is published; the footer links to it under the disclaimer (docs/design.md 6.5). */
-export const SOURCE_URL = "https://github.com/gunji-m/sakuforge";
-
 /** The line under a findings list when the API returned only part of the findings. */
 export function omittedFindings(count: number): string {
   return `ほかに ${count} 件あります。`;
