@@ -3,7 +3,8 @@
 import { type ChangeEvent, useEffect, useId, useReducer, useRef, useState } from "react";
 import type { Finding } from "./api-response";
 import { formatYen, isSameFormattedYen } from "./format";
-import { MESSAGES, omittedFindings, SOURCE_URL } from "./messages";
+import { MESSAGES, omittedFindings } from "./messages";
+import { NavLink } from "./navigation";
 import { precheckFile } from "./precheck";
 import { INITIAL_STATE, type Notice, reduce, type ShownResult } from "./screen-state";
 import { SectorCharts } from "./sector-charts";
@@ -249,12 +250,12 @@ export function Dashboard() {
       <footer className="footer">
         {result !== null && <p>{MESSAGES.storageNote}</p>}
         <p>
-          {MESSAGES.disclaimer} <a href="/third-party-notices.txt">{MESSAGES.licenses}</a>
+          {MESSAGES.disclaimer} <NavLink to="licenses">{MESSAGES.licenses}</NavLink>
         </p>
         <p>{MESSAGES.serverLogs}</p>
         <p>{MESSAGES.contact}</p>
         <p>
-          <a href={SOURCE_URL}>{MESSAGES.sourceCode}</a>
+          <NavLink to="source">{MESSAGES.sourceCode}</NavLink>
         </p>
       </footer>
     </div>
