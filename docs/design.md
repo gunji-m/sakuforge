@@ -683,6 +683,7 @@ stateDiagram-v2
 | ページへの `GET`・`HEAD` 以外の要求（存在しない path と、検査 API 以外の `/api/` の下の path を含む） | `Content-Security-Policy`、`Allow` | 405 を返し、検査 API と同じ CSP と `Allow: GET, HEAD` を付ける。Next.js まで通さないので、Server Action の形の `POST` で要求のヘッダーの文字とスタックトレースが関数のログに書かれることはない（`apps/web/proxy.ts`、#257） |
 
 - ページには `robots` の meta（`noindex, nofollow`）も入れる
+- `robots.txt` は置かない。`Disallow` にするとクローラーがページを読まず、`noindex` を読めないため（#237）
 - nonce を応答ごとに変えるため、ページは要求のたびに描画する（静的に生成しない）
 - 開発のときだけ、React が使う `eval` と、編集中に差し込まれる style を許す
 - 画像の最適化（`next/image`）は使わないので、`next.config.ts` の `images.unoptimized` で入口 `/_next/image` を閉じる。

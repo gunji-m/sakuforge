@@ -3,9 +3,8 @@ import { createFinding } from "./findings";
 import {
   checkHoldingsValues,
   checkStockCode,
-  isDividendPerShare,
-  isHoldingNumber,
   parseDividendPerShare,
+  parseHoldingNumber,
 } from "./values";
 
 test.each(["9A9A", "9C9C", "9D9D", "1A0Y"])("stock code %j is accepted verbatim", (code) => {
@@ -100,10 +99,10 @@ const invalidNumbers = [
 ];
 
 test.each(validNumbers)("holding decimal %j is accepted without numeric conversion", (value) => {
-  expect(isHoldingNumber(value)).toBe(true);
+  expect(parseHoldingNumber(value)).not.toBeNull();
 });
 test.each(invalidNumbers)("holding decimal %j is invalid", (value) => {
-  expect(isHoldingNumber(value)).toBe(false);
+  expect(parseHoldingNumber(value)).toBeNull();
 });
 
 test.each([
@@ -129,7 +128,7 @@ test.each([
   "1.0099~1.01",
   "999999.9999~999999.9999000",
 ])("dividend %j is accepted with exact string comparison", (value) => {
-  expect(isDividendPerShare(value)).toBe(true);
+  expect(parseDividendPerShare(value)).not.toBeNull();
 });
 test.each(["--", " -- ", "  --  "])("dividend %j is read as the single value 0", (value) => {
   expect(parseDividendPerShare(value)).toEqual({ lower: "0", upper: null });
@@ -163,7 +162,7 @@ test.each([
   "40~\n50",
   "40~1.00001",
 ])("dividend %j is invalid", (value) => {
-  expect(isDividendPerShare(value)).toBe(false);
+  expect(parseDividendPerShare(value)).toBeNull();
 });
 
 function cells(code = "9A9A", custody = "NISA"): string[] {
@@ -213,10 +212,10 @@ test("independent value errors all retain their positions without mutating recor
 test("large generated cells are bounded before repeated comma groups", () => {
   const size = 10 * 1024 * 1024;
   expect(checkStockCode(`9A9A${" ".repeat(size)}`)).toBe("stock_code_invalid");
-  expect(isHoldingNumber(`1${",000".repeat(size / 4)}`)).toBe(false);
-  expect(isHoldingNumber("0".repeat(size))).toBe(false);
-  expect(isHoldingNumber(`1.${"0".repeat(size)}`)).toBe(true);
-  expect(isHoldingNumber(`1.${"0".repeat(size)}1`)).toBe(false);
-  expect(isHoldingNumber(`1${" ".repeat(size)}x`)).toBe(false);
-  expect(isDividendPerShare(`1.${"0".repeat(size)}~1`)).toBe(true);
+  expect(parseHoldingNumber(`1${",000".repeat(size / 4)}`)).toBeNull();
+  expect(parseHoldingNumber("0".repeat(size))).toBeNull();
+  expect(parseHoldingNumber(`1.${"0".repeat(size)}`)).not.toBeNull();
+  expect(parseHoldingNumber(`1.${"0".repeat(size)}1`)).toBeNull();
+  expect(parseHoldingNumber(`1${" ".repeat(size)}x`)).toBeNull();
+  expect(parseDividendPerShare(`1.${"0".repeat(size)}~1`)).not.toBeNull();
 });
