@@ -128,7 +128,6 @@ const ROWS_ABOVE_DASHBOARD: readonly MapRow[] = [
   {
     kind: "免責・文言",
     files: ["messages.ts", "screen-state.ts", "footer.tsx"],
-    planned: ["footer.tsx"],
     apisCell: "なし",
     importsCell: "型、`messages`、`navigation`（`footer.tsx` だけ）、数字の側",
     globals: [],
