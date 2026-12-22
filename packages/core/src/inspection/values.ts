@@ -75,14 +75,6 @@ export function parseDividendPerShare(
   return ordered ? { lower: decimalText(lower), upper: decimalText(upper) } : null;
 }
 
-export function isHoldingNumber(text: string): boolean {
-  return parseHoldingNumber(text) !== null;
-}
-
-export function isDividendPerShare(text: string): boolean {
-  return parseDividendPerShare(text) !== null;
-}
-
 /** Only complete records reach value checks. No raw values leave this result. */
 export function checkHoldingsValues(
   records: readonly CsvRecord[],
@@ -101,11 +93,11 @@ export function checkHoldingsValues(
       ["current_price", "current_price_invalid"],
     ] as const) {
       const column = columns[field] + 1;
-      if (!isHoldingNumber(cells[column - 1] ?? "")) {
+      if (parseHoldingNumber(cells[column - 1] ?? "") === null) {
         findings.push(createFinding(findingCode, { row, column, field }));
       }
     }
-    if (!isDividendPerShare(cells[columns.dividend_per_share] ?? "")) {
+    if (parseDividendPerShare(cells[columns.dividend_per_share] ?? "") === null) {
       findings.push(
         createFinding("dividend_per_share_invalid", {
           row,
