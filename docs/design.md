@@ -92,7 +92,7 @@ API と読み込み先は、使えないものとして扱います。
 | 保存 | `storage.ts` | `window.localStorage`、`window.confirm`、`Date` | `api-response`、`messages` |
 | 通信 | `submit.ts` | `fetch`、`AbortController`、タイマー | `api-response` |
 | 通信 | `api-response.ts`、`precheck.ts` | なし | なし |
-| 移動・リンク | `navigation.tsx`（これから作る） | `window.location.reload`、`<a>` 要素 | `messages`、react |
+| 移動・リンク | `navigation.tsx` | `window.location.reload`、`<a>` 要素 | `messages`、react |
 | 数字 | `format.ts`、`sectors.ts`、`result-view.ts`（これから作る） | `Intl`、`Date`（整形だけ） | `api-response` の型、数字の側どうし |
 | 免責・文言 | `messages.ts`、`screen-state.ts`、`footer.tsx`（これから作る） | なし | 型、`messages`、`navigation`（`footer.tsx` だけ）、数字の側 |
 | つなぎ役 | `dashboard.tsx` | DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない） | 上の全部と、見た目の部品 |
@@ -101,9 +101,11 @@ API と読み込み先は、使えないものとして扱います。
 | 見た目だけ | `sector-charts.tsx`、`figures.tsx`（これから作る）、`notice-band.tsx`（これから作る） | なし。`<a>` も書かない | react と型だけ |
 | テスト専用 | `test-data.ts` | なし | なし。テスト以外から import しない |
 
+`navigation.tsx` は作りました（#352）。中身は、行き先の一覧（トップ、ライセンスの表示、ソースの場所の 3 つ）、
+行き先を一覧のキーで選ぶリンクの部品、再読み込みの関数です。
+
 これから作るファイルの中身は次のとおりです。名前は案で、作るときに変わることがあります。
 
-- `navigation.tsx`：行き先の一覧、リンクの部品、再読み込み
 - `result-view.ts`：結果を、整形の済んだ文字の束に直す。配当を 1 値か範囲かで選ぶ判定と、所見のまとめもここに置く
 - `footer.tsx`：今の `dashboard.tsx` のフッター
 - `figures.tsx`、`notice-band.tsx`：`dashboard.tsx` から切り出す部品
@@ -182,7 +184,7 @@ API と読み込み先は、使えないものとして扱います。
 - 地図の外のファイル（CSS、フォントの CSS、アイコン、リンク先の固定のファイル）
 
 **既知の例外。** 今のコードは、移している途中なので、表と違う点があります（main
-`77c6f6ea5d56708f79a05fbddb5177357f026350` 時点の違反から、#350 と #351 で消えた分を除いたもの）。テストは、今の違反を「ファイルと違反の種類の組」と、その組が
+`77c6f6ea5d56708f79a05fbddb5177357f026350` 時点の違反から、#350、#351、#352 で消えた分を除いたもの）。テストは、今の違反を「ファイルと違反の種類の組」と、その組が
 ファイルの中に出る数で、既知の例外の一覧に持ちます。一覧に無い違反があっても、一覧にあるのに違反が無くても、
 数が増えても減っても落ちます。一覧に載っているファイルに、同じ違反をもう 1 つ足すことはできません。コードを移す
 PR は、同じ PR で一覧と下の表から行を消すか、数を直します。
@@ -193,11 +195,6 @@ PR は、同じ PR で一覧と下の表から行を消すか、数を直しま�
 | ファイル | 一覧での名前 | 数 | 中身 | 消す Issue |
 | --- | --- | --- | --- | --- |
 | `dashboard.tsx` | `global:Date` | 1 | 日付の整形で使っている | #354 |
-| `render-failed.tsx` | `global:window.location.reload` | 1 | 再読み込みを自分で呼んでいる | #352 |
-| `dashboard.tsx` | `element:a` | 2 | フッターの `<a>` を書いている | #352、#353 |
-| `dashboard.tsx` | `attribute:href` | 2 | フッターの `<a>` の `href` | #352、#353 |
-| `app/not-found.tsx` | `element:a` | 1 | `<a>` を書いている | #352 |
-| `app/not-found.tsx` | `attribute:href` | 1 | `<a>` の `href` | #352 |
 | `dashboard.tsx` | `global:Intl.DateTimeFormat` | 1 | 日付の整形を自分でしている | #354 |
 | `sector-charts.tsx` | `import:./messages` | 1 | 文言を自分で読み込んでいる（誰が渡すかは #349 で決める） | #349、#355 |
 | `sector-charts.tsx` | `import:./sectors` | 1 | 数字の側の関数と色を自分で読み込んでいる | #354、#355 |
@@ -223,7 +220,6 @@ PR は、同じ PR で一覧と下の表から行を消すか、数を直しま�
 
 次の違いは、名前では分からないので、テストでは見えません。移す作業の中で、人が確かめます。
 
-- リンク先の `SOURCE_URL` が `messages.ts` にある
 - 省いた所見の件数の引き算（`reduce` の中の `totalCount - returnedCount`）が `screen-state.ts` にある
 - `dashboard.tsx` の部品（`Yen`、`Figures` など）が、数字の整形と判定の関数を自分で呼んでいる
 - `app/layout.tsx` の `metadata` と `viewport` の中身（外の URL を書いていないこと）

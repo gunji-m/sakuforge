@@ -23,7 +23,8 @@ import { createElement, type ReactElement } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { type InspectResponse, parseInspectResponse } from "./client/api-response";
 import { Dashboard } from "./client/dashboard";
-import { MESSAGES, SOURCE_URL } from "./client/messages";
+import { MESSAGES } from "./client/messages";
+import { SOURCE_URL } from "./client/navigation";
 import { INITIAL_STATE, reduce, type State } from "./client/screen-state";
 import { saveResult } from "./client/storage";
 import {
