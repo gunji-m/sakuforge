@@ -1,9 +1,9 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import type { Aggregation, SectorComposition } from "./api-response";
 import { MESSAGES, unknownIncluded } from "./messages";
-import { barRows, formatPercent, OTHER_COLOR, summarizeDonut } from "./sectors";
+import type { BarsView, DonutView, SectorsView } from "./result-view";
+import { OTHER_COLOR } from "./sectors";
 
 type Axis = "sector17" | "sector33";
 
@@ -24,31 +24,21 @@ function Swatch({ color }: { readonly color: string }) {
   );
 }
 
-function Donut({ composition }: { readonly composition: SectorComposition }) {
-  const summary = summarizeDonut(composition);
+function Donut({ donut }: { readonly donut: DonutView }) {
   let offset = 0;
-  const arcs = summary.segments.map((segment) => {
+  const arcs = donut.segments.map((segment) => {
     const length = (segment.hundredths / 10000) * CIRCUMFERENCE;
     const arc = { ...segment, length, offset };
     offset += length;
     return arc;
   });
   const legend = [
-    ...summary.segments,
-    ...(summary.otherHundredths > 0
-      ? [
-          {
-            key: "other",
-            label: "その他",
-            hundredths: summary.otherHundredths,
-            color: OTHER_COLOR,
-          },
-        ]
+    ...donut.segments,
+    ...(donut.other !== null
+      ? [{ key: "other", label: "その他", percent: donut.other.percent, color: OTHER_COLOR }]
       : []),
   ];
-  const description = legend
-    .map(({ label, hundredths }) => `${label} ${formatPercent(hundredths)}%`)
-    .join("、");
+  const description = legend.map(({ label, percent }) => `${label} ${percent}%`).join("、");
   return (
     <div className="card donut">
       <h2>業種構成</h2>
@@ -69,20 +59,20 @@ function Donut({ composition }: { readonly composition: SectorComposition }) {
           />
         ))}
         <text x="160" y="160" textAnchor="middle" className="donut-count">
-          {summary.heldCount}
+          {donut.heldCount}
         </text>
         <text x="160" y="188" textAnchor="middle" className="donut-total">
-          業種 / {summary.totalCount}
+          業種 / {donut.totalCount}
         </text>
       </svg>
       <ul className="legend">
-        {legend.map(({ key, label, hundredths, color }) => (
+        {legend.map(({ key, label, percent, color }) => (
           <li key={key}>
             <span className="legend-label">
               <Swatch color={color} />
               {label}
             </span>
-            <span>{formatPercent(hundredths)}%</span>
+            <span>{percent}%</span>
           </li>
         ))}
       </ul>
@@ -90,15 +80,8 @@ function Donut({ composition }: { readonly composition: SectorComposition }) {
   );
 }
 
-function Bars({
-  composition,
-  twoColumns,
-}: {
-  readonly composition: SectorComposition;
-  readonly twoColumns: boolean;
-}) {
-  const rows = barRows(composition);
-  const firstUnheld = rows.findIndex((row) => !row.held);
+function Bars({ bars, twoColumns }: { readonly bars: BarsView; readonly twoColumns: boolean }) {
+  const { rows, firstUnheld, unheldCount } = bars;
   const [open, setOpen] = useState(false);
   return (
     <ul className={`bars${twoColumns ? " bars-two" : ""}${open ? " bars-open" : ""}`}>
@@ -113,7 +96,7 @@ function Bars({
                 aria-expanded={open}
                 onClick={() => setOpen(!open)}
               >
-                保有の無い業種（{rows.length - firstUnheld} 件）
+                保有の無い業種（{unheldCount} 件）
               </button>
             </li>
           )}
@@ -134,7 +117,7 @@ function Bars({
                 <line x1="0" y1="5" x2="100" y2="5" className="bar-unheld" />
               )}
             </svg>
-            <span className="bar-value">{held ? percent : "—"}</span>
+            <span className="bar-value">{percent ?? "—"}</span>
           </li>
         </Fragment>
       ))}
@@ -143,19 +126,20 @@ function Bars({
 }
 
 export function SectorCharts({
-  aggregation,
+  sectors,
   unknownCount,
 }: {
-  readonly aggregation: Aggregation;
+  /** Both axes, already formatted (`result-view.ts`). The axis to show is chosen here. */
+  readonly sectors: SectorsView;
   /** Stock codes the stock master did not know; they are counted as unclassified (#160). */
   readonly unknownCount: number;
 }) {
   const [axis, setAxis] = useState<Axis>("sector17");
-  const composition = aggregation[axis];
+  const composition = sectors[axis];
   return (
     <section className="charts" aria-label="業種の構成">
       {composition.status === "computed" ? (
-        <Donut composition={composition} />
+        <Donut donut={composition.donut} />
       ) : (
         <div className="card donut">
           <h2>業種構成</h2>
@@ -186,7 +170,7 @@ export function SectorCharts({
           <p className="figure-note">{unknownIncluded(unknownCount)}</p>
         )}
         {composition.status === "computed" && (
-          <Bars composition={composition} twoColumns={axis === "sector33"} />
+          <Bars bars={composition.bars} twoColumns={axis === "sector33"} />
         )}
       </div>
     </section>

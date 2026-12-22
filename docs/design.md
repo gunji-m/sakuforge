@@ -93,7 +93,7 @@ API と読み込み先は、使えないものとして扱います。
 | 通信 | `submit.ts` | `fetch`、`AbortController`、タイマー | `api-response` |
 | 通信 | `api-response.ts`、`precheck.ts` | なし | なし |
 | 移動・リンク | `navigation.tsx` | `window.location.reload`、`<a>` 要素 | `messages`、react |
-| 数字 | `format.ts`、`sectors.ts`、`result-view.ts`（これから作る） | `Intl`、`Date`（整形だけ） | `api-response` の型、数字の側どうし |
+| 数字 | `format.ts`、`sectors.ts`、`result-view.ts` | `Intl`、`Date`（整形だけ） | `api-response` の型、数字の側どうし |
 | 免責・文言 | `messages.ts`、`screen-state.ts`、`footer.tsx` | なし | 型、`messages`、`navigation`（`footer.tsx` だけ）、数字の側 |
 | つなぎ役 | `dashboard.tsx` | DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない） | 上の全部と、見た目の部品 |
 | つなぎ役（ブラウザ側） | `render-failed.tsx`、`app/error.tsx`、`app/global-error.tsx` | なし | `navigation`、`messages`、`render-failed`、CSS |
@@ -111,9 +111,24 @@ API と読み込み先は、使えないものとして扱います。
 1 つにつなぐと、文字は同じでも、ブラウザが描く行の幅が 1 画素に満たない分だけ変わるためです。
 画面の期待値のファイルにはこの違いが出ないので、`footer.test.ts` が文字のつなぎ目の数と位置を見ます。
 
+`result-view.ts` も作りました（#354）。中身は、結果を、整形の済んだ文字の束に直す関数です。金額の整形、配当を
+1 値か範囲かで選ぶ判定、取り込み日時の整形、基準日を年と月に分ける処理、所見を code ごとにまとめる処理、
+省いた所見の件数、未知コードの件数、業種の構成（17 業種と 33 業種の両方）の束を置いています。構成の束は、
+「その他」を出すか、保有の無い業種の件数、構成比を出さない行かどうかを、値で持ちます。`dashboard.tsx` と
+`sector-charts.tsx` は、`format.ts` と `sectors.ts` の関数を呼びません。`dashboard.tsx` の `Figures` と
+`sector-charts.tsx` は、この束を受け取って並べます。`dashboard.tsx` の `FindingsList` と `NoticeBand` は、束を
+受け取らず、`result-view.ts` の関数（`groupFindings`、`unknownCodeCount`、`asOfParts`）を自分で呼びます。#355 で
+`notice-band.tsx` に切り出すときに、値で受け取る形にします。数字の側は `messages` を読み込めないので、
+基準日の文（「…年…月末時点」）は、分けた年と月を `dashboard.tsx` が `messages.ts` の関数に渡して組みます。
+
+値に付く文字（「—」「その他」「%」）は、下の置き場所の表では、数字の側の束に入れると決めています。#354 では
+動かしていません。束が持つのは、出すかどうかの値（`null` かどうか）までです。`sector-charts.tsx` の「—」
+「その他」「%」は #355 で束に入れます。金額の「—」（`dashboard.tsx` の `Yen`）は、#355 の本文の範囲に書かれて
+いないので、#355 で一緒に入れるかを、着手の前に本人に確かめます。軸の切り替えと弧の長さの計算は、
+`sector-charts.tsx` に残しています（軸の状態は #355 で `dashboard.tsx` へ移します）。
+
 これから作るファイルの中身は次のとおりです。名前は案で、作るときに変わることがあります。
 
-- `result-view.ts`：結果を、整形の済んだ文字の束に直す。配当を 1 値か範囲かで選ぶ判定と、所見のまとめもここに置く
 - `figures.tsx`、`notice-band.tsx`：`dashboard.tsx` から切り出す部品
 
 **地図を守るテスト。** 地図は `apps/web/src/client-boundary.test.ts` が守ります（#348）。上の表は、テストの中にもデータとして持っています。
@@ -190,7 +205,7 @@ API と読み込み先は、使えないものとして扱います。
 - 地図の外のファイル（CSS、フォントの CSS、アイコン、リンク先の固定のファイル）
 
 **既知の例外。** 今のコードは、移している途中なので、表と違う点があります（main
-`77c6f6ea5d56708f79a05fbddb5177357f026350` 時点の違反から、#350、#351、#352 で消えた分を除いたもの）。テストは、今の違反を「ファイルと違反の種類の組」と、その組が
+`77c6f6ea5d56708f79a05fbddb5177357f026350` 時点の違反から、#350、#351、#352、#354 で消えた分を除いたもの）。テストは、今の違反を「ファイルと違反の種類の組」と、その組が
 ファイルの中に出る数で、既知の例外の一覧に持ちます。一覧に無い違反があっても、一覧にあるのに違反が無くても、
 数が増えても減っても落ちます。一覧に載っているファイルに、同じ違反をもう 1 つ足すことはできません。コードを移す
 PR は、同じ PR で一覧と下の表から行を消すか、数を直します。
@@ -200,10 +215,8 @@ PR は、同じ PR で一覧と下の表から行を消すか、数を直しま�
 
 | ファイル | 一覧での名前 | 数 | 中身 | 消す Issue |
 | --- | --- | --- | --- | --- |
-| `dashboard.tsx` | `global:Date` | 1 | 日付の整形で使っている | #354 |
-| `dashboard.tsx` | `global:Intl.DateTimeFormat` | 1 | 日付の整形を自分でしている | #354 |
 | `sector-charts.tsx` | `import:./messages` | 1 | 文言を自分で読み込んでいる（誰が渡すかは #349 で決める） | #349、#355 |
-| `sector-charts.tsx` | `import:./sectors` | 1 | 数字の側の関数と色を自分で読み込んでいる | #354、#355 |
+| `sector-charts.tsx` | `import:./sectors` | 1 | 色（`OTHER_COLOR`）を自分で読み込んでいる。関数の読み込みは #354 で消えた | #355 |
 | `sector-charts.tsx` | `react:useState` | 1 | 折りたたみと軸の切り替えの状態（許すかは #349 で決める） | #349 |
 | `dashboard.tsx` | `element:noscript` | 1 | `<noscript>`（置き場所は #349 で決める） | #349 |
 
@@ -226,8 +239,12 @@ PR は、同じ PR で一覧と下の表から行を消すか、数を直しま�
 
 次の違いは、名前では分からないので、テストでは見えません。移す作業の中で、人が確かめます。
 
-- 省いた所見の件数の引き算（`reduce` の中の `totalCount - returnedCount`）が `screen-state.ts` にある
-- `dashboard.tsx` の部品（`Yen`、`Figures` など）が、数字の整形と判定の関数を自分で呼んでいる
+- 値に付く文字が、数字の側の束ではなく、部品にある。`sector-charts.tsx` の構成比の「—」、「その他」、「%」は
+  #355 で束に入れる。`dashboard.tsx` の `Yen` の金額の「—」は、#355 の範囲に入れるかを本人に確かめる
+- `dashboard.tsx` の `FindingsList` と `NoticeBand` が、`result-view.ts` の関数（`groupFindings`、
+  `unknownCodeCount`、`asOfParts`）を自分で呼んでいる（#355 で切り出すときに、値で受け取る形にする）
+- 部品が、受け取った値からもう一度数えたり選んだりしていないこと（`codes.length`、`held ? … : …`、
+  `toLocaleString` など）。境界のテストは名前を見るだけなので、PR の差分で見る
 - `app/layout.tsx` の `metadata` と `viewport` の中身（外の URL を書いていないこと）
 
 表のうち、`app/page.tsx`・`app/layout.tsx`・`app/not-found.tsx` は `"use client"` の無い、サーバー側で動く部品です。
