@@ -8,8 +8,10 @@ import { API_CONTENT_SECURITY_POLICY } from "./security-headers";
 const nextConfig = configFor(PHASE_PRODUCTION_SERVER);
 const matches = (url: string) => unstable_doesMiddlewareMatch({ config, url, nextConfig });
 
-test("画像の最適化の入口（/_next/image）は閉じ、存在しない path と同じ 404 のページにする", () => {
+// docs/design.md 7.1: the 404 page is what the local `next start` answers; on Vercel the platform answers 400.
+test("画像の最適化の入口（/_next/image）は閉じ、ページの path を元の画像として許さない（手元の next start では 404 のページ、Vercel の上では基盤の 400）", () => {
   expect(nextConfig.images?.unoptimized).toBe(true);
+  expect(nextConfig.images?.localPatterns).toEqual([]);
 });
 
 test.each([
