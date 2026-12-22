@@ -2,10 +2,12 @@ name: claude-review
 
 # すべての PR を、実装役と別の会社のモデル（Claude Sonnet）がレビューする。
 # 直すべき指摘があれば、このジョブを失敗にして merge を止める。
+# 必須のチェックは、main に向けた PR でだけ動かす。
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
 
 permissions:
   contents: read
@@ -20,10 +22,16 @@ concurrency:
 jobs:
   claude-review:
     name: claude-review
-    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # 必須のチェックは、飛ばさずに成功か失敗で終える。draft はレビューせず、失敗にする（ready_for_review で走り直す）。
+      - name: Stop on draft
+        if: github.event.pull_request.draft
+        run: |
+          echo "draft の PR はレビューしない。レビューできる状態にすると走り直す。"
+          exit 1
+
       - name: Check out PR
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
