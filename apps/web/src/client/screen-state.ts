@@ -1,6 +1,6 @@
 import type { Aggregation, Finding, InspectResponse, StockMasterAttribution } from "./api-response";
 import { MESSAGES } from "./messages";
-import type { StoredResult } from "./storage";
+import type { SavedResult, StoredResult } from "./storage";
 import type { FailureReason, SubmitOutcome } from "./submit";
 
 export interface ShownResult {
@@ -40,7 +40,7 @@ export type Action =
       readonly type: "finished";
       readonly outcome: SubmitOutcome;
       /** The entry written for an aggregated response, and whether the browser kept it. */
-      readonly saved?: { readonly entry: StoredResult; readonly ok: boolean };
+      readonly saved?: SavedResult;
     }
   | { readonly type: "cleared"; readonly ok: boolean }
   | { readonly type: "notice_closed"; readonly index: number };
@@ -67,24 +67,6 @@ function shown(stored: StoredResult): ShownResult {
     rowsScanned: stored.summary.rowsScanned,
     unknownCount: stored.summary.unknownCount,
     savedAt: stored.savedAt,
-  };
-}
-
-/** The entry to store for an aggregated response (docs/design.md 8.5). */
-export function toStoredResult(
-  response: Extract<InspectResponse, { result: "aggregated" }>,
-  savedAt: string,
-): StoredResult {
-  const { stockCodeMatch } = response.inspection;
-  return {
-    schemaVersion: 1,
-    savedAt,
-    aggregation: response.aggregation,
-    stockMaster: response.stockMaster,
-    summary: {
-      rowsScanned: response.inspection.rowsScanned,
-      unknownCount: stockCodeMatch.status === "checked" ? stockCodeMatch.unknownCount : 0,
-    },
   };
 }
 

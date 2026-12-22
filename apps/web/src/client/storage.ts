@@ -1,10 +1,12 @@
 import {
   type Aggregation,
+  type InspectResponse,
   parseAggregation,
   parseStockMaster,
   type StockMasterAttribution,
   SUPPORTED_SCHEMA_VERSION,
 } from "./api-response";
+import { MESSAGES } from "./messages";
 
 /** One imported result as the browser keeps it (docs/design.md 8.5). Aggregates only. */
 export interface StoredResult {
@@ -15,6 +17,18 @@ export interface StoredResult {
   readonly stockMaster: StockMasterAttribution;
   readonly summary: { readonly rowsScanned: number; readonly unknownCount: number };
 }
+
+/** The response that is stored: one that carries an aggregation. */
+type AggregatedResponse = Extract<InspectResponse, { result: "aggregated" }>;
+
+/** What `saveResult` hands back: the entry it made, and whether the browser kept it. */
+export interface SavedResult {
+  readonly entry: StoredResult;
+  readonly ok: boolean;
+}
+
+/** How `clearResults` ended. */
+export type ClearOutcome = "cleared" | "failed" | "cancelled";
 
 export const STORAGE_KEY = "sakuforge.results";
 export const MAX_STORED_RESULTS = 200;
@@ -27,13 +41,24 @@ export type ResultStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
  * when the browser denies storage access), so that the failure happens inside the calls
  * below and is handled like any other storage failure.
  */
-export function deferredStorage(get: () => ResultStorage): ResultStorage {
+function deferredStorage(get: () => ResultStorage): ResultStorage {
   return {
     getItem: (key) => get().getItem(key),
     setItem: (key, value) => get().setItem(key, value),
     removeItem: (key) => get().removeItem(key),
   };
 }
+
+/**
+ * The browser's storage, and the only place that names it. Some browser settings make
+ * `window.localStorage` itself throw, and on the server there is no `window`, so it is obtained
+ * per call and never when this module is loaded.
+ *
+ * Every function below takes the storage as its last parameter with this as the default. The
+ * parameter exists so that tests can pass a fake (ADR 0007); no other file fills it, which
+ * `client-boundary.test.ts` checks.
+ */
+const browserStorage = deferredStorage(() => window.localStorage);
 
 function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
@@ -88,7 +113,7 @@ function readList(storage: ResultStorage): unknown[] | null {
  * The newest stored result that this version understands. Entries of an unknown version or shape
  * are skipped, never deleted (docs/design.md 8.6).
  */
-export function loadLatestResult(storage: ResultStorage): StoredResult | null {
+export function loadLatestResult(storage: ResultStorage = browserStorage): StoredResult | null {
   try {
     for (const entry of readList(storage) ?? []) {
       const parsed = parseStored(entry);
@@ -101,14 +126,32 @@ export function loadLatestResult(storage: ResultStorage): StoredResult | null {
 }
 
 /**
- * Adds one result in front and keeps the newest MAX_STORED_RESULTS entries. Returns false when
+ * The entry to store for an aggregated response (docs/design.md 8.5). Not exported: the time of
+ * an import is made in `saveResult` only, so no other file can choose it.
+ */
+function toStoredResult(response: AggregatedResponse, savedAt: string): StoredResult {
+  const { stockCodeMatch } = response.inspection;
+  return {
+    schemaVersion: 1,
+    savedAt,
+    aggregation: response.aggregation,
+    stockMaster: response.stockMaster,
+    summary: {
+      rowsScanned: response.inspection.rowsScanned,
+      unknownCount: stockCodeMatch.status === "checked" ? stockCodeMatch.unknownCount : 0,
+    },
+  };
+}
+
+/**
+ * Adds one entry in front and keeps the newest MAX_STORED_RESULTS entries. Returns false when
  * nothing was written; stored data that is not a list is left untouched rather than replaced.
  */
-export function saveResult(storage: ResultStorage, result: StoredResult): boolean {
+function writeEntry(storage: ResultStorage, entry: StoredResult): boolean {
   try {
     const list = readList(storage);
     if (list === null) return false;
-    storage.setItem(STORAGE_KEY, JSON.stringify([result, ...list].slice(0, MAX_STORED_RESULTS)));
+    storage.setItem(STORAGE_KEY, JSON.stringify([entry, ...list].slice(0, MAX_STORED_RESULTS)));
     return true;
   } catch {
     // Quota, private mode, storage disabled, unreadable stored text.
@@ -117,10 +160,22 @@ export function saveResult(storage: ResultStorage, result: StoredResult): boolea
 }
 
 /**
+ * Stores an aggregated response as imported now. Returns the entry, which the screen shows even
+ * when the browser could not keep it, and whether it was written.
+ */
+export function saveResult(
+  response: AggregatedResponse,
+  storage: ResultStorage = browserStorage,
+): SavedResult {
+  const entry = toStoredResult(response, new Date().toISOString());
+  return { entry, ok: writeEntry(storage, entry) };
+}
+
+/**
  * Tells whether anything is kept under the storage key, including text this version
  * cannot show (unreadable text, unknown versions). Such data can still be cleared.
  */
-export function hasStoredData(storage: ResultStorage): boolean {
+export function hasStoredData(storage: ResultStorage = browserStorage): boolean {
   try {
     return storage.getItem(STORAGE_KEY) !== null;
   } catch {
@@ -128,12 +183,17 @@ export function hasStoredData(storage: ResultStorage): boolean {
   }
 }
 
-/** Removes every stored result. Returns false when the browser refuses. */
-export function clearResults(storage: ResultStorage): boolean {
+/**
+ * Asks the user, then removes every stored result. There is no way to clear without asking.
+ * `cancelled` when the user declined, and nothing was touched; `failed` when the browser refused
+ * to remove.
+ */
+export function clearResults(storage: ResultStorage = browserStorage): ClearOutcome {
+  if (!window.confirm(MESSAGES.clearConfirm)) return "cancelled";
   try {
     storage.removeItem(STORAGE_KEY);
-    return true;
+    return "cleared";
   } catch {
-    return false;
+    return "failed";
   }
 }

@@ -24,7 +24,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import { type InspectResponse, parseInspectResponse } from "./client/api-response";
 import { Dashboard } from "./client/dashboard";
 import { MESSAGES, SOURCE_URL } from "./client/messages";
-import { INITIAL_STATE, reduce, type State, toStoredResult } from "./client/screen-state";
+import { INITIAL_STATE, reduce, type State } from "./client/screen-state";
+import { saveResult } from "./client/storage";
 import {
   aggregated,
   aggregatedNotComputable,
@@ -81,7 +82,20 @@ function response(body: unknown): InspectResponse {
 function finished(state: State, answer: InspectResponse, saveOk = true): State {
   const outcome = { kind: "response", response: answer } as const;
   if (answer.result !== "aggregated") return reduce(state, { type: "finished", outcome });
-  const saved = { entry: toStoredResult(answer, SAVED_AT), ok: saveOk };
+  // The time of an import is not a parameter of storage.ts (#350): the clock is set for the call.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  let entry: ReturnType<typeof saveResult>["entry"];
+  try {
+    vi.setSystemTime(new Date(SAVED_AT));
+    entry = saveResult(answer, {
+      getItem: () => null,
+      setItem: () => {},
+      removeItem: () => {},
+    }).entry;
+  } finally {
+    vi.useRealTimers();
+  }
+  const saved = { entry, ok: saveOk };
   return reduce(state, { type: "finished", outcome, saved });
 }
 

@@ -324,9 +324,8 @@ const PORTS: Readonly<
   >
 > = {
   "src/client/storage.ts": {
-    deferredStorage: { params: ["get"], ports: ["get"] },
     loadLatestResult: { params: ["storage"], ports: ["storage"] },
-    saveResult: { params: ["storage", "result"], ports: ["storage"] },
+    saveResult: { params: ["response", "storage"], ports: ["storage"] },
     hasStoredData: { params: ["storage"], ports: ["storage"] },
     clearResults: { params: ["storage"], ports: ["storage"] },
   },
@@ -350,15 +349,6 @@ interface KnownException {
  * in docs/design.md section 2.1, and a test below compares the two.
  */
 const KNOWN_EXCEPTIONS: readonly KnownException[] = [
-  // Storage, to be closed into storage.ts (#350).
-  { file: "src/client/dashboard.tsx", rule: "global:window.localStorage", count: 1 },
-  { file: "src/client/dashboard.tsx", rule: "global:window.confirm", count: 1 },
-  { file: "src/client/dashboard.tsx", rule: "global:Date", count: 2 },
-  { file: "src/client/dashboard.tsx", rule: "port:deferredStorage(get)", count: 1 },
-  { file: "src/client/dashboard.tsx", rule: "port:loadLatestResult(storage)", count: 1 },
-  { file: "src/client/dashboard.tsx", rule: "port:saveResult(storage)", count: 1 },
-  { file: "src/client/dashboard.tsx", rule: "port:hasStoredData(storage)", count: 3 },
-  { file: "src/client/dashboard.tsx", rule: "port:clearResults(storage)", count: 1 },
   // Network, to be closed into submit.ts (#351).
   { file: "src/client/dashboard.tsx", rule: "global:fetch", count: 1 },
   { file: "src/client/dashboard.tsx", rule: "port:submitCsv(fetcher)", count: 1 },
@@ -369,6 +359,7 @@ const KNOWN_EXCEPTIONS: readonly KnownException[] = [
   { file: "app/not-found.tsx", rule: "element:a", count: 1 },
   { file: "app/not-found.tsx", rule: "attribute:href", count: 1 },
   // Date formatting, to move to the number files (#354).
+  { file: "src/client/dashboard.tsx", rule: "global:Date", count: 1 },
   { file: "src/client/dashboard.tsx", rule: "global:Intl.DateTimeFormat", count: 1 },
   // What the part that only draws reads (#349, #354, #355).
   { file: "src/client/sector-charts.tsx", rule: "import:./messages", count: 1 },
@@ -1269,11 +1260,10 @@ function check(files: Record<string, string>): string[] {
 /** `storage.ts` and `submit.ts` with the signatures `PORTS` lists and nothing else. */
 const PORT_FILES = {
   "src/client/storage.ts": [
-    "export function deferredStorage(get) { return get; }",
-    "export function loadLatestResult(storage) { return storage; }",
-    "export function saveResult(storage, result) { return [storage, result]; }",
-    "export function hasStoredData(storage) { return storage; }",
-    "export function clearResults(storage) { return storage; }",
+    "export function loadLatestResult(storage = null) { return storage; }",
+    "export function saveResult(response, storage = null) { return [response, storage]; }",
+    "export function hasStoredData(storage = null) { return storage; }",
+    "export function clearResults(storage = null) { return storage; }",
   ].join("\n"),
   "src/client/submit.ts":
     "export async function submitCsv(body, fetcher, timeoutMs = 1) { return [body, fetcher, timeoutMs]; }\n",
@@ -1670,8 +1660,11 @@ test("テスト以外のファイルが、保存先や通信の関数を渡し�
   expect(
     dashboard("export const f = (file: File) => submitCsv(file, (url, init) => fetch(url, init));"),
   ).toEqual([at("global:fetch"), at("port:submitCsv(fetcher)")]);
+  expect(dashboard("export const f = (answer: never) => [saveResult(answer), clear()];")).toEqual(
+    [],
+  );
   expect(
-    dashboard("export const f = (fake: never, entry: never) => saveResult(fake, entry);"),
+    dashboard("export const f = (answer: never, fake: never) => saveResult(answer, fake);"),
   ).toEqual([at("port:saveResult(storage)")]);
   expect(dashboard("export const f = (fake: never) => clear(fake);")).toEqual([
     at("port:clearResults(storage)"),

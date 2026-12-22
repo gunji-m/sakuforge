@@ -182,7 +182,7 @@ API と読み込み先は、使えないものとして扱います。
 - 地図の外のファイル（CSS、フォントの CSS、アイコン、リンク先の固定のファイル）
 
 **既知の例外。** 今のコードは、移している途中なので、表と違う点があります（main
-`77c6f6ea5d56708f79a05fbddb5177357f026350` 時点）。テストは、今の違反を「ファイルと違反の種類の組」と、その組が
+`77c6f6ea5d56708f79a05fbddb5177357f026350` 時点の違反から、#350 で消えた分を除いたもの）。テストは、今の違反を「ファイルと違反の種類の組」と、その組が
 ファイルの中に出る数で、既知の例外の一覧に持ちます。一覧に無い違反があっても、一覧にあるのに違反が無くても、
 数が増えても減っても落ちます。一覧に載っているファイルに、同じ違反をもう 1 つ足すことはできません。コードを移す
 PR は、同じ PR で一覧と下の表から行を消すか、数を直します。
@@ -192,14 +192,7 @@ PR は、同じ PR で一覧と下の表から行を消すか、数を直しま�
 
 | ファイル | 一覧での名前 | 数 | 中身 | 消す Issue |
 | --- | --- | --- | --- | --- |
-| `dashboard.tsx` | `global:window.localStorage` | 1 | 保存先を自分で取り出している | #350 |
-| `dashboard.tsx` | `global:window.confirm` | 1 | 消す前の確認を自分で出している | #350 |
-| `dashboard.tsx` | `global:Date` | 2 | 保存の時刻を作り、日付の整形でも使っている | #350、#354 |
-| `dashboard.tsx` | `port:deferredStorage(get)` | 1 | 保存先を取り出す関数を渡している | #350 |
-| `dashboard.tsx` | `port:loadLatestResult(storage)` | 1 | 保存先を渡して呼んでいる | #350 |
-| `dashboard.tsx` | `port:saveResult(storage)` | 1 | 保存先を渡して呼んでいる | #350 |
-| `dashboard.tsx` | `port:hasStoredData(storage)` | 3 | 保存先を渡して呼んでいる | #350 |
-| `dashboard.tsx` | `port:clearResults(storage)` | 1 | 保存先を渡して呼んでいる | #350 |
+| `dashboard.tsx` | `global:Date` | 1 | 日付の整形で使っている | #354 |
 | `dashboard.tsx` | `global:fetch` | 1 | 通信の関数を自分で取り出している | #351 |
 | `dashboard.tsx` | `port:submitCsv(fetcher)` | 1 | 通信の関数を渡して呼んでいる | #351 |
 | `render-failed.tsx` | `global:window.location.reload` | 1 | 再読み込みを自分で呼んでいる | #352 |
@@ -233,8 +226,7 @@ PR は、同じ PR で一覧と下の表から行を消すか、数を直しま�
 次の違いは、名前では分からないので、テストでは見えません。移す作業の中で、人が確かめます。
 
 - リンク先の `SOURCE_URL` が `messages.ts` にある
-- 保存する形への写しが `screen-state.ts` にある
-- 省いた所見の件数の引き算が `screen-state.ts` にある（134 行）
+- 省いた所見の件数の引き算（`reduce` の中の `totalCount - returnedCount`）が `screen-state.ts` にある
 - `dashboard.tsx` の部品（`Yen`、`Figures` など）が、数字の整形と判定の関数を自分で呼んでいる
 - `app/layout.tsx` の `metadata` と `viewport` の中身（外の URL を書いていないこと）
 
