@@ -659,12 +659,22 @@ stateDiagram-v2
 | すべての応答 | `Referrer-Policy` | `no-referrer` |
 | すべての応答 | `X-Frame-Options` | `DENY` |
 | すべての応答 | `X-Robots-Tag` | `noindex, nofollow` |
+| すべての応答 | `Permissions-Policy` | `accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()` |
+| すべての応答 | `Cross-Origin-Opener-Policy` | `same-origin` |
+| すべての応答 | `Cross-Origin-Resource-Policy` | `same-origin` |
 | ページ（存在しない path の 404 と、手元の `next start` の `/_next/image` の 404 を含む） | `Content-Security-Policy` | 応答ごとの nonce を付けた script と style、同じ出所の読み込みと通信だけを許す。inline のコードと `eval` は許さない |
 | 検査 API と、`/api/` の下の存在しない path の 404 | `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'` |
 | 静的なアイコン（`/icon.svg`） | `Content-Security-Policy` | 検査 API と同じ値。ページ用の nonce 付きの値は付けない（#139） |
 | 第三者のライセンスの表示（`/third-party-notices.txt`） | `Content-Security-Policy` | 検査 API と同じ値。ページ用の nonce 付きの値は付けない（#73） |
 | ページへの `GET`・`HEAD` 以外の要求（存在しない path と、検査 API 以外の `/api/` の下の path を含む） | `Content-Security-Policy`、`Allow` | 405 を返し、検査 API と同じ CSP と `Allow: GET, HEAD` を付ける。Next.js まで通さないので、Server Action の形の `POST` で要求のヘッダーの文字とスタックトレースが関数のログに書かれることはない（`apps/web/proxy.ts`、#257） |
 
+- `Permissions-Policy`・`Cross-Origin-Opener-Policy`・`Cross-Origin-Resource-Policy` は採る（#218 の案 B、2026-11-27）。画面はカメラ・マイク・位置情報などを使わず、
+  別の出所と何もやり取りしないので、足しても動きは変わらない。画面に別のコードが入り込んだときに使える機能を減らし（6 の安全網の上乗せ）、
+  別のサイトが開いた窓からの参照と、別のサイトへの応答の埋め込みを止める。
+  `Permissions-Policy` で止める機能の一覧は Issue に記録が無く、実装のときに選んだ（#340）。画面が使わないものだけを並べている。
+  `bluetooth` は、Chrome が知らない名前としてコンソールに警告を出すので入れていない
+- `Strict-Transport-Security` は、配備先で基盤が付けていればコードには足さない（#218、2026-11-27）。
+  配備先での確かめはまだで、採否は確かめてから決める（#340）
 - ページには `robots` の meta（`noindex, nofollow`）も入れる
 - `robots.txt` は置かない。`Disallow` にするとクローラーがページを読まず、`noindex` を読めないため（#237）
 - nonce を応答ごとに変えるため、ページは要求のたびに描画する（静的に生成しない）

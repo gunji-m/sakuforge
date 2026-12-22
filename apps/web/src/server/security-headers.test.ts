@@ -56,3 +56,48 @@ test("every response is kept out of search engines and out of frames", () => {
   expect(headers.get("X-Content-Type-Options")).toBe("nosniff");
   expect(headers.get("Referrer-Policy")).toBe("no-referrer");
 });
+
+test("every response turns off the browser features the service never uses", () => {
+  const headers = new Map(COMMON_HEADERS.map((header) => [header.key, header.value]));
+  const policy = headers.get("Permissions-Policy") ?? "";
+  const features = new Map(
+    policy.split(", ").map((entry) => {
+      const [name = "", allowlist = ""] = entry.split("=");
+      return [name, allowlist];
+    }),
+  );
+  expect([...features.keys()]).toEqual([
+    "accelerometer",
+    "camera",
+    "display-capture",
+    "geolocation",
+    "gyroscope",
+    "hid",
+    "magnetometer",
+    "microphone",
+    "midi",
+    "payment",
+    "serial",
+    "usb",
+  ]);
+  // An empty allowlist turns the feature off for this origin and for every frame.
+  for (const allowlist of features.values()) expect(allowlist).toBe("()");
+});
+
+test("every response is kept apart from other origins", () => {
+  const headers = new Map(COMMON_HEADERS.map((header) => [header.key, header.value]));
+  expect(headers.get("Cross-Origin-Opener-Policy")).toBe("same-origin");
+  expect(headers.get("Cross-Origin-Resource-Policy")).toBe("same-origin");
+});
+
+test("the common headers are exactly these seven, each named once", () => {
+  expect(COMMON_HEADERS.map((header) => header.key)).toEqual([
+    "X-Content-Type-Options",
+    "Referrer-Policy",
+    "X-Frame-Options",
+    "X-Robots-Tag",
+    "Permissions-Policy",
+    "Cross-Origin-Opener-Policy",
+    "Cross-Origin-Resource-Policy",
+  ]);
+});

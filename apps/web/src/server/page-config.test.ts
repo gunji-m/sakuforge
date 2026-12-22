@@ -24,7 +24,7 @@ vi.mock("next/server", () => ({
 
 const nextConfig = configFor(PHASE_PRODUCTION_SERVER);
 
-test("すべての応答に、共通の 4 つのヘッダー（X-Robots-Tag を含む）を付ける", async () => {
+test("すべての応答に、共通のヘッダー（X-Robots-Tag を含む）を付ける", async () => {
   const rules = (await nextConfig.headers?.()) ?? [];
   const all = rules.find((rule) => rule.source === "/:path*");
   expect(all?.headers).toEqual([...COMMON_HEADERS]);
