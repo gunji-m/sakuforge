@@ -51,7 +51,7 @@ Dependabot（月 1 回）が見るのは npm の依存と GitHub Actions だけ�
 | [docs/input-trust-principles.md](docs/input-trust-principles.md) | 入力を信用しない原則 |
 | [docs/external-data-policy.md](docs/external-data-policy.md) | 外部データ（東証の銘柄一覧）との約束 |
 | [docs/git-workflow.md](docs/git-workflow.md) | branch、PR、merge の規則 |
-| [docs/operations.md](docs/operations.md) | Vercel の配備を確かめる・公開する・止める・戻す・使用量を見る・やめる・秘密を入れ替える手順、公開した後に気づく経路、月次の銘柄マスターの更新を確かめる手順 |
+| [docs/operations.md](docs/operations.md) | Vercel の配備を確かめる・公開する・止める・戻す・使用量を見る・やめる・秘密を入れ替える手順、公開した後に気づく経路、月次の銘柄マスターの更新を確かめる手順、本人が定期的に行う作業の一覧、アカウントを守る設定の確かめ |
 | [docs/layer-operations.md](docs/layer-operations.md) | Issue運用と開発体制（計画・実装・レビュー・自動 merge）の手続き |
 | [AGENTS.md](AGENTS.md) | agent 向けの作業規則 |
 | [SECURITY.md](SECURITY.md) | 脆弱性の連絡方法 |
