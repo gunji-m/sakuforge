@@ -62,7 +62,7 @@ Issue運用と開発体制の手続き。人間の承認が必要な範囲は [`
   - App の鍵は Environment `implement`（`main` だけ）のシークレットに置き、実行のたびに 1 時間で切れるトークンを作る。実装役（モデル）には鍵を渡さない
   - ボットは `.github/workflows/` を変える push ができないので、ワークフローを変える Issue は実装役に渡さない
   - 同じ `実装` ラベルを合図にする定期実行「sakuforge Issue消化（実装ラベル）」は止めたままにする（同じ Issue を 2 つの実装役が拾わないため）
-- **関門**：PR ごとに、必須のチェック 3 つが自動で動く。必須のチェックは `main` に向けた PR でだけ動き、向き先が `main` でない PR にはチェックも自動の merge の予約も付かない（PR の base は `main`。[`docs/git-workflow.md`](git-workflow.md)）。向き先を後から `main` に変えた PR は、新しい commit を積むか、閉じて開き直すとチェックが動く。この絞り込みは、ruleset の「merge の前に最新の `main` を取り込む」設定と組で効くので、この設定を外さない。
+- **関門**：PR ごとに、必須のチェック 3 つが自動で動く。必須のチェックは `main` に向けた PR でだけ動き、向き先が `main` でない PR にはチェックも自動の merge の予約も付かない（PR の base は `main`。[`docs/git-workflow.md`](git-workflow.md)）。向き先を後から `main` に変えた PR は、閉じて開き直すと、チェックが動き、自動の merge の予約も付く（新しい commit を積むだけでは、チェックは動くが予約は付かない）。この絞り込みは、ruleset の「merge の前に最新の `main` を取り込む」設定と組で効くので、この設定を外さない。
   - `validate`：CI（lint・typecheck・test・build）
   - `claude-review`：実装役と別のモデルのレビュー。直すべき指摘があれば失敗にする。draft の PR はレビューせずに失敗にし、レビューできる状態にすると走り直す。action はワークフローのファイルが main と同じときだけ動くので、`claude-review.yml` 自体を変える PR では動かず通過し、`approval-gate` で本人の承認を待つ
   - `approval-gate`：`.github/approval-paths` のパスに触れる PR は、本人が `本人承認` ラベルを付けるまで失敗にする。新しい commit が来たらラベルを外す。PR のファイル一覧を読み切れないときは、承認が要るものとして扱う。承認のパスには、install と配備の挙動を変えられる設定（`.npmrc`、`.pnpmfile.cjs`・`.pnpmfile.mjs`、`vercel.json`、`.vercelignore`）と、エージェントが読む設定と指示（`.claude`、`.claude.json`、`CLAUDE.md`、`CLAUDE.local.md`、`.mcp.json`）、作業ディレクトリに置くと道具の挙動を変えられるファイル（`.ripgreprc`、`.gitmodules`、`.husky`）も入る
