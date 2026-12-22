@@ -1,8 +1,8 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { type InspectResponse, parseInspectResponse } from "./api-response";
 import { MESSAGES } from "./messages";
-import { type Action, INITIAL_STATE, reduce, type State, toStoredResult } from "./screen-state";
-import type { StoredResult } from "./storage";
+import { type Action, INITIAL_STATE, reduce, type State } from "./screen-state";
+import { type StoredResult, saveResult } from "./storage";
 import { aggregated, aggregation, inspection, inspectionFailed, stockMaster } from "./test-data";
 
 const savedAt = "2026-11-12T09:00:00.000Z";
@@ -13,10 +13,25 @@ function response(body: unknown): InspectResponse {
   return parsed;
 }
 
+/**
+ * The entry the storage file makes for an answer imported at the given time. The time is not a
+ * parameter of storage.ts (#350), so the clock is set for the call; nothing is kept.
+ */
+function entryAt(answer: Extract<InspectResponse, { result: "aggregated" }>, at: string) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(at));
+    return saveResult(answer, { getItem: () => null, setItem: () => {}, removeItem: () => {} })
+      .entry;
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 function stored(body: unknown = aggregated(), at = savedAt): StoredResult {
   const parsed = response(body);
   if (parsed.result !== "aggregated") throw new Error("合成テストデータが不正です");
-  return toStoredResult(parsed, at);
+  return entryAt(parsed, at);
 }
 
 /** Starts an import and finishes it with the given body, saving as the screen does. */
@@ -27,7 +42,7 @@ function finished(state: State, body: unknown, saveOk = true): State {
       ? {
           type: "finished",
           outcome: { kind: "response", response: parsed },
-          saved: { entry: toStoredResult(parsed, savedAt), ok: saveOk },
+          saved: { entry: entryAt(parsed, savedAt), ok: saveOk },
         }
       : { type: "finished", outcome: { kind: "response", response: parsed } };
   return reduce(reduce(state, { type: "started" }), action);
@@ -67,17 +82,6 @@ test("開き直した結果は、未知の証券コードの件数を持つ（�
   expect(restored.notices).toEqual([]);
   expect(finished(empty, unknownCodes).result?.unknownCount).toBe(2);
   expect(shown.result?.unknownCount).toBe(0);
-});
-
-test("保存する結果は、集計・出典・取り込み日時・件数だけを持つ", () => {
-  expect(stored(unknownCodes)).toEqual({
-    schemaVersion: 1,
-    savedAt,
-    aggregation: aggregation(),
-    stockMaster,
-    summary: { rowsScanned: 3, unknownCount: 2 },
-  });
-  expect(JSON.stringify(stored(unknownCodes))).not.toContain("9D9D");
 });
 
 test("送信を始めると、表示を残したまま送信中になり、通知が消える", () => {

@@ -5,25 +5,9 @@ import type { Finding } from "./api-response";
 import { formatYen, isSameFormattedYen } from "./format";
 import { MESSAGES, omittedFindings, SOURCE_URL } from "./messages";
 import { precheckFile } from "./precheck";
-import {
-  INITIAL_STATE,
-  type Notice,
-  reduce,
-  type ShownResult,
-  toStoredResult,
-} from "./screen-state";
+import { INITIAL_STATE, type Notice, reduce, type ShownResult } from "./screen-state";
 import { SectorCharts } from "./sector-charts";
-import {
-  clearResults,
-  deferredStorage,
-  hasStoredData,
-  loadLatestResult,
-  saveResult,
-} from "./storage";
-
-// Some browser settings make `window.localStorage` itself throw, so it is obtained per call.
-const browserStorage = deferredStorage(() => window.localStorage);
-
+import { clearResults, hasStoredData, loadLatestResult, saveResult } from "./storage";
 import { submitCsv } from "./submit";
 
 function formatAsOf(asOf: string): string {
@@ -144,8 +128,8 @@ export function Dashboard() {
 
   // Stored results exist only in the browser, so they are read after the first render.
   useEffect(() => {
-    dispatch({ type: "restored", stored: loadLatestResult(browserStorage) });
-    setStored(hasStoredData(browserStorage));
+    dispatch({ type: "restored", stored: loadLatestResult() });
+    setStored(hasStoredData());
   }, []);
 
   async function onFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -165,10 +149,8 @@ export function Dashboard() {
     try {
       const outcome = await submitCsv(file, (url, init) => fetch(url, init));
       if (outcome.kind === "response" && outcome.response.result === "aggregated") {
-        const entry = toStoredResult(outcome.response, new Date().toISOString());
-        const ok = saveResult(browserStorage, entry);
-        dispatch({ type: "finished", outcome, saved: { entry, ok } });
-        setStored(hasStoredData(browserStorage));
+        dispatch({ type: "finished", outcome, saved: saveResult(outcome.response) });
+        setStored(hasStoredData());
       } else {
         dispatch({ type: "finished", outcome });
       }
@@ -178,9 +160,10 @@ export function Dashboard() {
   }
 
   function onClear() {
-    if (!window.confirm(MESSAGES.clearConfirm)) return;
-    dispatch({ type: "cleared", ok: clearResults(browserStorage) });
-    setStored(hasStoredData(browserStorage));
+    const outcome = clearResults();
+    if (outcome === "cancelled") return;
+    dispatch({ type: "cleared", ok: outcome === "cleared" });
+    setStored(hasStoredData());
   }
 
   const { loaded, result, sending, notices } = state;
