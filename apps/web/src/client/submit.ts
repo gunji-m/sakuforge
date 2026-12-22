@@ -29,6 +29,19 @@ export type FailureReason =
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
 /**
+ * The browser's `fetch`, and the only place in the screen's code (`src/client/`, `app/`) outside
+ * tests that names it. The global is looked up per call and never when this module is loaded, so
+ * the module can be imported on the server, and a missing `fetch` becomes a `network` failure
+ * instead of an exception. It is called as a bare `fetch(...)`, never as a method of another
+ * object, which browsers reject (Illegal invocation).
+ *
+ * `submitCsv` takes the fetch function as a parameter with this as the default. The parameter
+ * exists so that tests can pass a fake (ADR 0007); no other file fills it, which
+ * `client-boundary.test.ts` checks.
+ */
+const browserFetch: Fetch = (url, init) => fetch(url, init);
+
+/**
  * The screen's own time limit for one submission, from sending the first byte
  * to reading the whole response (docs/design.md 6.5). The platform waits for
  * the whole body before calling the function, so the upload is not covered by
@@ -43,7 +56,7 @@ export const SUBMIT_TIMEOUT_MS = 60_000;
  */
 export async function submitCsv(
   body: Blob,
-  fetcher: Fetch,
+  fetcher: Fetch = browserFetch,
   timeoutMs: number = SUBMIT_TIMEOUT_MS,
 ): Promise<SubmitOutcome> {
   const controller = new AbortController();
