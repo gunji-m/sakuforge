@@ -147,7 +147,7 @@ export function Dashboard() {
     sendingRef.current = true;
     dispatch({ type: "started" });
     try {
-      const outcome = await submitCsv(file, (url, init) => fetch(url, init));
+      const outcome = await submitCsv(file);
       if (outcome.kind === "response" && outcome.response.result === "aggregated") {
         dispatch({ type: "finished", outcome, saved: saveResult(outcome.response) });
         setStored(hasStoredData());

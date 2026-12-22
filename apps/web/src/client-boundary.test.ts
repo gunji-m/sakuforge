@@ -349,9 +349,6 @@ interface KnownException {
  * in docs/design.md section 2.1, and a test below compares the two.
  */
 const KNOWN_EXCEPTIONS: readonly KnownException[] = [
-  // Network, to be closed into submit.ts (#351).
-  { file: "src/client/dashboard.tsx", rule: "global:fetch", count: 1 },
-  { file: "src/client/dashboard.tsx", rule: "port:submitCsv(fetcher)", count: 1 },
   // Reload and links, to move to navigation.tsx (#352, #353).
   { file: "src/client/render-failed.tsx", rule: "global:window.location.reload", count: 1 },
   { file: "src/client/dashboard.tsx", rule: "element:a", count: 2 },
@@ -1266,7 +1263,7 @@ const PORT_FILES = {
     "export function clearResults(storage = null) { return storage; }",
   ].join("\n"),
   "src/client/submit.ts":
-    "export async function submitCsv(body, fetcher, timeoutMs = 1) { return [body, fetcher, timeoutMs]; }\n",
+    "export async function submitCsv(body, fetcher = null, timeoutMs = 1) { return [body, fetcher, timeoutMs]; }\n",
 };
 
 test("地図のとおりのファイルは通る", () => {
