@@ -12,16 +12,16 @@ on:
 
 permissions: {}
 
-# concurrency は job（check と implement）に置く（#346）。最上位に置くと「実装」以外のラベルの実行も同じ組に入り、
-# 待っている「実装」の実行が打ち切られうる。if で飛ばされる job は組に入らない想定（merge の後に実行の一覧で確かめる）。
+# 組の名前に、付いたラベルが「実装」かどうかを入れる（#346）。入れないと、ほかのラベルの実行も同じ組に入り、
+# 待っている「実装」の実行が打ち切られうる。「実装」の実行どうしは、今までどおり 1 つずつ順に走る。
+concurrency:
+  group: implement-${{ github.event.issue.number }}-${{ github.event.label.name == '実装' }}
+  cancel-in-progress: false
 
 jobs:
   check:
     name: check
     if: github.event.label.name == '実装'
-    concurrency:
-      group: implement-${{ github.event.issue.number }}
-      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -66,9 +66,6 @@ jobs:
     name: implement
     needs: check
     if: needs.check.outputs.result == 'run'
-    concurrency:
-      group: implement-${{ github.event.issue.number }}
-      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 55
     environment: implement
