@@ -679,6 +679,7 @@ stateDiagram-v2
 - `/api/` の下の存在しない path（`/api/nope` など）の 404 は、ページ用の 404 の HTML を返すが、ヘッダーは検査 API と同じ値になる。`apps/web/proxy.ts` は検査 API 以外の `/api/` の下の path でも動くが、`GET`・`HEAD` 以外を 405 にするだけで nonce を付けず、`next.config.ts` が `/api/:path*` に検査 API 用の値を付けるため（#260）。スタイルとスクリプトが読めず文字だけの画面になるが、安全な側の動きなので、このままにする（#176）
 - ページと `/api/` の下の path への `TRACE` は、上の表の 405 の行に当たらない。Vercel の上では基盤の入口が 405（`text/plain` の `NOT_ALLOWED`）で答え、関数まで届かない。基盤の応答なので、共通のヘッダー・CSP・`Allow` は付かない（コードでは付けられない）。手元の `next start` では Next.js が `proxy.ts` を呼ぶ前に例外にして 500 になるが、手元だけの動き（#276、#223）
 - 配備した先でヘッダーが付いていることは、[運用手順](operations.md)の 2 節の手順で確かめる（#114）
+- build した物を起動して確かめる検査が CI にある（`apps/web/scripts/check-built-page.mjs`、#116）。`next start` で起動し、ページ（`/`）と存在しない path の 404 を 2 回ずつ取得して、状態、上の表の共通のヘッダー、CSP に応答ごとの nonce があり `'unsafe-eval'` と `'unsafe-inline'` が無いこと、HTML の中のすべての `script` にその nonce が付くこと、nonce が応答ごとに変わることを見る。`not-found.tsx` の `await connection()` が外れて 404 のページが要求の前に描かれるようになったことは、404 の取得の側で分かる（`page.tsx` の側だけが外れても `/` は要求ごとの描画のままで、検査は通る。行があることは `apps/web/src/server/page-config.test.ts` が見る）。ブラウザでの表示と、Vercel の上の応答は見ない
 
 ## 8. 要求・応答・保存する JSON の形
 

@@ -14,6 +14,7 @@
 
 1. VS Code の Dev Containers 拡張などで、リポジトリをコンテナで開く。作成時に Corepack を入れて（`npm install -g corepack@0.36.0`）、`corepack pnpm install --frozen-lockfile` が走る
 2. コンテナの中で `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build` を実行する
+3. `pnpm build` の後に `node apps/web/scripts/check-built-page.mjs` を実行すると、build した物を手元の空いている port で起動し、ページの応答ヘッダーと `script` の nonce を確かめて止める（CI と同じ検査。[docs/design.md](docs/design.md) の 7.1）。`built page check passed` が出れば通っている
 
 `node_modules` はコンテナ専用の volume に置くので、手元の `node_modules` とは混ざらない。Next.js の開発サーバーの port 3000 は手元へ転送し、Next.js の匿名テレメトリーは止めてある（`NEXT_TELEMETRY_DISABLED=1`）。Node の版を上げるときは、`.node-version` とイメージのタグ・digest を一緒に直す。Node 25 からは Corepack が Node に同梱されないので、Dev Container の `postCreateCommand` と CI（`.github/workflows/ci.yml`）で版を固定して入れている。Corepack は Dependabot が上げないので、Node の版を上げるときに一緒に見直す。`.node-version`、イメージのタグ、ルートと `apps/web` の `package.json` の `engines.node`（メジャー版）が一致することは、`apps/web/src/node-version.test.ts` が確かめる。
 
