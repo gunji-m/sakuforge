@@ -688,8 +688,7 @@ stateDiagram-v2
 ### 8.1 要求
 
 - `POST /api/inspect`。本文は CSV のバイト列だけにする。multipart にしない
-- `Content-Type` は `text/csv`（`application/vnd.ms-excel` も受ける）。画面が固定で付ける。ブラウザが
-  ファイルに付ける種類は端末に依るので、使わない
+- `Content-Type` は `text/csv`。画面が固定で付ける。ブラウザがファイルに付ける種類は端末に依るので、使わない
 - ファイル名は送らない（[7](#7-層ごとの守りの分担)の 3 行目）。ファイル名の規則（[ドメイン規則](domain-rules.md)の1節）は、
   画面がファイルを選ばせるときに確かめる
 
