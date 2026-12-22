@@ -26,7 +26,6 @@ function readSector(
   if (
     typeof code !== "string" ||
     !(axis === "sector17" ? /^(?:[1-9]|1[0-7])$/ : /^[1-9][0-9]{0,3}$/).test(code) ||
-    code.trim() !== code ||
     typeof name !== "string"
   )
     return undefined;
