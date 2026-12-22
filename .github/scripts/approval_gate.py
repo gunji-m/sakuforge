@@ -11,6 +11,8 @@ import sys
 
 OWNER = "gunji-m"
 APPROVAL_LABEL = "本人承認"
+# PR のファイル一覧の API が返す件数の上限。ここに届いたら、一覧を読み切れていないものとして扱う。
+FILES_API_LIMIT = 3000
 
 
 def gh(*args: str) -> str:
@@ -59,6 +61,18 @@ def needs_approval(path: str, rules: list[tuple[bool, re.Pattern[str]]]) -> bool
     return hit
 
 
+def targets_default_branch(pr: dict) -> bool:
+    """PR の向き先が、リポジトリの既定の branch か。分からないときは False。"""
+    base = pr.get("base") or {}
+    default_branch = (base.get("repo") or {}).get("default_branch")
+    return bool(default_branch) and base.get("ref") == default_branch
+
+
+def file_list_is_complete(read_count: int, changed_files: object) -> bool:
+    """PR のファイル一覧を読み切れたか。件数が PR の changed_files と合い、API の上限に届いていないこと。"""
+    return type(changed_files) is int and read_count == changed_files and read_count < FILES_API_LIMIT
+
+
 def main() -> int:
     repo = os.environ["REPO"]
     number = os.environ["PR_NUMBER"]
@@ -69,14 +83,20 @@ def main() -> int:
         print("fork からの PR は自動では通さない。本人がこのリポジトリの branch に移してから扱う。")
         return 1
 
+    if not targets_default_branch(pr):
+        print("向き先が既定の branch でない PR は通さない。")
+        return 1
+
     rules_text = gh("api", f"repos/{repo}/contents/.github/approval-paths?ref={base_sha}",
                     "-H", "Accept: application/vnd.github.raw")
     rules = load_rules(rules_text)
 
     files: list[str] = []
+    read_count = 0
     page = 1
     while True:
         batch = json.loads(gh("api", f"repos/{repo}/pulls/{number}/files?per_page=100&page={page}"))
+        read_count += len(batch)
         for f in batch:
             files.append(f["filename"])
             if f.get("previous_filename"):
@@ -86,13 +106,17 @@ def main() -> int:
         page += 1
 
     hits = sorted({p for p in files if needs_approval(p, rules)})
-    if not hits:
+    complete = file_list_is_complete(read_count, pr.get("changed_files"))
+    if not hits and complete:
         print("承認が要るパスに触れていない。")
         return 0
 
-    print("承認が要るパスに触れている：")
-    for p in hits:
-        print(f"  {p}")
+    if not complete:
+        print("PR のファイル一覧を読み切れなかったので、承認が要るものとして扱う。")
+    if hits:
+        print("承認が要るパスに触れている：")
+        for p in hits:
+            print(f"  {p}")
 
     labels = [label["name"] for label in pr["labels"]]
     if APPROVAL_LABEL not in labels:

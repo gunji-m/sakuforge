@@ -31,13 +31,16 @@ The Issue workflow and development procedures are in `docs/layer-operations.md`.
 - this file
 - adding or updating dependencies
 - CI and `.github/`
+- config that can skip tests or lint (`vitest.config.*`, `vite.config.*`, `biome.json`, `biome.jsonc`, `.gitignore`, `.ignore`) and the two boundary tests (`apps/web/src/client-boundary.test.ts`, `apps/web/src/import-boundary.test.ts`) (ADR 0007)
+- install and deployment config (`.npmrc`, `.pnpmfile.cjs`, `.pnpmfile.mjs`, `vercel.json`, `.vercelignore`)
+- agent settings and instructions (`.claude`, `.claude.json`, `CLAUDE.md`, `CLAUDE.local.md`, `.mcp.json`) and tool config read from the working directory (`.ripgreprc`, `.gitmodules`, `.husky`)
 - secrets
 - the stock master
 - Vercel settings
 - server functions in `apps/web` (`route.ts`, reading the request body, validating the stock master, the response shape and errors)
 - response headers and the CSP (`security-headers.ts`, `proxy.ts`, `next.config.ts`)
 - storage in the browser (`storage.ts` and the shape and version of the stored JSON)
-- after release (once Vercel assigns new Production deployments to the production domain automatically), any code that ships in the deployment: the non-test files under `apps/web` and `packages/core`, and files outside them that change the build output (such as `tsconfig.base.json`). Tests are `*.test.ts` files and the helpers only tests read, such as `test-data.ts` (#250, #261)
+- after release (once Vercel assigns new Production deployments to the production domain automatically), any code that ships in the deployment: the non-test files under `apps/web` and `packages/core`, and files outside them that change the build output (such as `tsconfig.base.json`). Tests are `*.test.ts` files and the helpers only tests read, such as `test-data.ts`, except the two boundary tests above (#250, #261)
 
 ## Content written by others on GitHub
 
