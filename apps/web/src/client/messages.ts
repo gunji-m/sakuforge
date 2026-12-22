@@ -42,3 +42,31 @@ export function omittedFindings(count: number): string {
 export function unknownIncluded(count: number): string {
   return `未分類には、銘柄マスターに無い証券コードの銘柄（${count} 件）を含みます。`;
 }
+
+/**
+ * The date of the stock master as the screen writes it: the end of a month. It takes the year as
+ * written and the month as a number, and does not pad the month ("9月", not "09月"; #293).
+ */
+export function asOfMonthEnd(year: string, month: number): string {
+  return `${year}年${month}月末時点`;
+}
+
+/**
+ * Where the stock master comes from, with its date already put into words (`asOfMonthEnd`).
+ *
+ * The pieces are returned apart and the caller puts the list into an element as it is. Joined
+ * into one string the letters would be the same, but the browser would draw one piece of text
+ * where it drew five, and the line comes out a fraction of a pixel narrower (#353).
+ */
+export function sourceLine(source: string, asOf: string): readonly string[] {
+  return ["出典：", source, "（", asOf, "）"];
+}
+
+/**
+ * The line in the header of a shown result: when it was imported, then the source line. In pieces
+ * for the same reason as `sourceLine`; the words before the source are one piece with its head.
+ */
+export function importedLine(savedAt: string, source: string, asOf: string): readonly string[] {
+  const [head = "", ...rest] = sourceLine(source, asOf);
+  return [savedAt, ` 取り込み ・ ${head}`, ...rest];
+}

@@ -94,7 +94,7 @@ API と読み込み先は、使えないものとして扱います。
 | 通信 | `api-response.ts`、`precheck.ts` | なし | なし |
 | 移動・リンク | `navigation.tsx` | `window.location.reload`、`<a>` 要素 | `messages`、react |
 | 数字 | `format.ts`、`sectors.ts`、`result-view.ts`（これから作る） | `Intl`、`Date`（整形だけ） | `api-response` の型、数字の側どうし |
-| 免責・文言 | `messages.ts`、`screen-state.ts`、`footer.tsx`（これから作る） | なし | 型、`messages`、`navigation`（`footer.tsx` だけ）、数字の側 |
+| 免責・文言 | `messages.ts`、`screen-state.ts`、`footer.tsx` | なし | 型、`messages`、`navigation`（`footer.tsx` だけ）、数字の側 |
 | つなぎ役 | `dashboard.tsx` | DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない） | 上の全部と、見た目の部品 |
 | つなぎ役（ブラウザ側） | `render-failed.tsx`、`app/error.tsx`、`app/global-error.tsx` | なし | `navigation`、`messages`、`render-failed`、CSS |
 | つなぎ役（サーバー側の部品） | `app/page.tsx`、`app/layout.tsx`、`app/not-found.tsx` | なし。サーバー側の出口（`process.env`、`next/headers`、Node の `fetch`、`fs`）も使わない | `navigation`、`messages`、`dashboard`、`next/server`、`next` と `react` の型、CSS |
@@ -104,10 +104,16 @@ API と読み込み先は、使えないものとして扱います。
 `navigation.tsx` は作りました（#352）。中身は、行き先の一覧（トップ、ライセンスの表示、ソースの場所の 3 つ）、
 行き先を一覧のキーで選ぶリンクの部品、再読み込みの関数です。
 
+`footer.tsx` も作りました（#353）。中身は `dashboard.tsx` にあったフッターで、受け取るのは、保存の説明を出すか
+どうかだけです。免責、基盤の記録、連絡の方法、ソースの場所へのリンクの 4 つは、条件を付けずに書いています。
+出典の行と基準日の文の形（「出典：…（…）」「…年…月末時点」）は、`messages.ts` の関数に置きました。
+出典の行の関数は、文を 1 つの文字列にせず、文字の並び（「出典：」、出典、「（」、基準日、「）」）で返します。
+1 つにつなぐと、文字は同じでも、ブラウザが描く行の幅が 1 画素に満たない分だけ変わるためです。
+画面の期待値のファイルにはこの違いが出ないので、`footer.test.ts` が文字のつなぎ目の数と位置を見ます。
+
 これから作るファイルの中身は次のとおりです。名前は案で、作るときに変わることがあります。
 
 - `result-view.ts`：結果を、整形の済んだ文字の束に直す。配当を 1 値か範囲かで選ぶ判定と、所見のまとめもここに置く
-- `footer.tsx`：今の `dashboard.tsx` のフッター
 - `figures.tsx`、`notice-band.tsx`：`dashboard.tsx` から切り出す部品
 
 **地図を守るテスト。** 地図は `apps/web/src/client-boundary.test.ts` が守ります（#348）。上の表は、テストの中にもデータとして持っています。

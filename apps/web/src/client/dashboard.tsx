@@ -2,9 +2,9 @@
 
 import { type ChangeEvent, useEffect, useId, useReducer, useRef, useState } from "react";
 import type { Finding } from "./api-response";
+import { Footer } from "./footer";
 import { formatYen, isSameFormattedYen } from "./format";
-import { MESSAGES, omittedFindings } from "./messages";
-import { NavLink } from "./navigation";
+import { asOfMonthEnd, importedLine, MESSAGES, omittedFindings, sourceLine } from "./messages";
 import { precheckFile } from "./precheck";
 import { INITIAL_STATE, type Notice, reduce, type ShownResult } from "./screen-state";
 import { SectorCharts } from "./sector-charts";
@@ -13,7 +13,7 @@ import { submitCsv } from "./submit";
 
 function formatAsOf(asOf: string): string {
   const [year = "", month = ""] = asOf.split("-");
-  return `${year}年${Number(month)}月末時点`;
+  return asOfMonthEnd(year, Number(month));
 }
 
 function formatSavedAt(savedAt: string): string {
@@ -69,7 +69,7 @@ function NoticeBand({
             {notice.omitted > 0 && <p className="notice-rows">{omittedFindings(notice.omitted)}</p>}
             {notice.stockMaster !== null && (
               <p className="notice-rows">
-                出典：{notice.stockMaster.source}（{formatAsOf(notice.stockMaster.asOf)}）
+                {sourceLine(notice.stockMaster.source, formatAsOf(notice.stockMaster.asOf))}
               </p>
             )}
           </>
@@ -191,8 +191,11 @@ export function Dashboard() {
           <h1 className="brand">SakuForge</h1>
           {result !== null && (
             <span className="meta">
-              {formatSavedAt(result.savedAt)} 取り込み ・ 出典：{result.stockMaster.source}（
-              {formatAsOf(result.stockMaster.asOf)}）
+              {importedLine(
+                formatSavedAt(result.savedAt),
+                result.stockMaster.source,
+                formatAsOf(result.stockMaster.asOf),
+              )}
             </span>
           )}
         </div>
@@ -247,17 +250,7 @@ export function Dashboard() {
           </>
         )}
       </main>
-      <footer className="footer">
-        {result !== null && <p>{MESSAGES.storageNote}</p>}
-        <p>
-          {MESSAGES.disclaimer} <NavLink to="licenses">{MESSAGES.licenses}</NavLink>
-        </p>
-        <p>{MESSAGES.serverLogs}</p>
-        <p>{MESSAGES.contact}</p>
-        <p>
-          <NavLink to="source">{MESSAGES.sourceCode}</NavLink>
-        </p>
-      </footer>
+      <Footer showStorageNote={result !== null} />
     </div>
   );
 }
