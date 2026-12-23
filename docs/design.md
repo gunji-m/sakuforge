@@ -95,7 +95,7 @@ API と読み込み先は、使えないものとして扱います。
 | 移動・リンク | `navigation.tsx` | `window.location.reload`、`<a>` 要素 | `messages`、react |
 | 数字 | `format.ts`、`sectors.ts`、`result-view.ts` | `Intl`、`Date`（整形だけ） | `api-response` の型、数字の側どうし |
 | 免責・文言 | `messages.ts`、`screen-state.ts`、`footer.tsx` | なし | 型、`messages`、`navigation`（`footer.tsx` だけ）、数字の側 |
-| つなぎ役 | `dashboard.tsx` | DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない）、`<noscript>` 要素、`<input>` 要素 | 上の全部と、見た目の部品 |
+| つなぎ役 | `dashboard.tsx` | DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない）、取り込みの `<input>` のフォーカスを見て移すこと（`matches`・`closest`・`querySelector`・`focus`）、`<noscript>` 要素、`<input>` 要素 | 上の全部と、見た目の部品 |
 | つなぎ役（ブラウザ側） | `render-failed.tsx`、`app/error.tsx`、`app/global-error.tsx` | なし | `navigation`、`messages`、`render-failed`、CSS |
 | つなぎ役（サーバー側の部品） | `app/page.tsx`、`app/layout.tsx`、`app/not-found.tsx` | なし。サーバー側の出口（`process.env`、`next/headers`、Node の `fetch`、`fs`）も使わない | `navigation`、`messages`、`dashboard`、`next/server`、`next` と `react` の型、CSS |
 | 見た目だけ | `sector-charts.tsx`、`figures.tsx`、`notice-band.tsx` | なし。`<a>` も書かない | react と型だけ（hook は `sector-charts.tsx` の `useState` だけ） |

@@ -161,7 +161,7 @@ const MAP: readonly MapRow[] = [
     kind: "つなぎ役",
     files: ["dashboard.tsx"],
     apisCell:
-      "DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない）、`<noscript>` 要素、`<input>` 要素",
+      "DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない）、取り込みの `<input>` のフォーカスを見て移すこと（`matches`・`closest`・`querySelector`・`focus`）、`<noscript>` 要素、`<input>` 要素",
     importsCell: "上の全部と、見た目の部品",
     // Events and the chosen file reach the component as arguments, not as global names.
     globals: [],
