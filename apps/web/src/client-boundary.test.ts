@@ -64,11 +64,10 @@ interface MapRow {
    * may import but that is missing here gives no values at all, only types.
    */
   readonly values?: Readonly<Record<string, readonly string[]>>;
-  /**
-   * Methods this row may not call on any value, in addition to `PROPERTY_EXITS`. Only calls are
-   * read (`file.text()`), because the same names are ordinary properties elsewhere (`notice.text`).
-   */
-  readonly deniedCalls?: readonly string[];
+  /** Values allowed for single files of the row only, in addition to `values`. */
+  readonly valuesOnly?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  /** Calls of `DENIED_CALLS` this row may make, written as in the source, once each. */
+  readonly calls?: readonly string[];
 }
 
 const NUMBER_FILES = ["format", "sectors", "result-view"] as const;
@@ -85,7 +84,7 @@ const ROWS_ABOVE_DASHBOARD: readonly MapRow[] = [
   {
     kind: "通信",
     files: ["submit.ts"],
-    apisCell: "`fetch`、`AbortController`、タイマー",
+    apisCell: "`fetch`、`AbortController`、タイマー、応答を読む `text()`",
     importsCell: "`api-response`",
     globals: [
       "fetch",
@@ -96,6 +95,9 @@ const ROWS_ABOVE_DASHBOARD: readonly MapRow[] = [
       "clearInterval",
     ],
     imports: ["api-response"],
+    // The answer of the server function is read as text before it is checked. Nothing else here
+    // may be read: the chosen file goes through this file too.
+    calls: ["response.text"],
   },
   {
     kind: "通信",
@@ -138,13 +140,15 @@ const ROWS_ABOVE_DASHBOARD: readonly MapRow[] = [
 const VIEW_ROW: MapRow = {
   kind: "見た目だけ",
   files: ["sector-charts.tsx", "figures.tsx", "notice-band.tsx"],
-  planned: ["figures.tsx", "notice-band.tsx"],
   apisCell: "なし。`<a>` も書かない",
-  importsCell: "react と型だけ",
+  importsCell: "react と型だけ（hook は `sector-charts.tsx` の `useState` だけ）",
   globals: [],
   imports: ["react", "type:*"],
-  // No hooks, and nothing that builds an element without JSX (`createElement`, `cloneElement`).
+  // Nothing that builds an element without JSX (`createElement`, `cloneElement`), and no hooks:
   values: { react: ["Fragment"] },
+  // but the one that folds the list of sectors without holdings, which changes neither a figure
+  // nor a text (#349).
+  valuesOnly: { "sector-charts.tsx": { react: ["useState"] } },
 };
 
 function moduleNames(rows: readonly MapRow[]): string[] {
@@ -156,14 +160,15 @@ const MAP: readonly MapRow[] = [
   {
     kind: "つなぎ役",
     files: ["dashboard.tsx"],
-    apisCell: "DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない）",
+    apisCell:
+      "DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない）、`<noscript>` 要素、`<input>` 要素",
     importsCell: "上の全部と、見た目の部品",
     // Events and the chosen file reach the component as arguments, not as global names.
     globals: [],
     imports: [...moduleNames(ROWS_ABOVE_DASHBOARD), "react", "type:*", ...moduleNames([VIEW_ROW])],
     values: { react: ["Fragment", "useEffect", "useId", "useReducer", "useRef", "useState"] },
-    // The chosen file is handed to `submitCsv`; the component does not read what is in it.
-    deniedCalls: ["text", "arrayBuffer", "stream", "bytes"],
+    // The way a file comes in, and the text for when JavaScript does not run (#349).
+    elements: ["noscript", "input"],
   },
   {
     kind: "つなぎ役（ブラウザ側）",
@@ -241,11 +246,14 @@ const WEB_TOP_LEVEL = [
 ];
 const SRC_TOP_LEVEL = ["__snapshots__", "client", "fonts", "server"];
 
-/** Elements every file of the map may write. `a` is added by the row that owns links. */
+/**
+ * Elements every file of the map may write. `a` is added by the row that owns links, and `input`
+ * and `noscript` by the row of `dashboard.tsx`.
+ */
 const ELEMENTS = [
   ...["html", "body", "title", "div", "header", "main", "footer", "section"],
   ...["h1", "h2", "p", "span", "ul", "li", "details", "summary"],
-  ...["button", "input", "label"],
+  ...["button", "label"],
   ...["svg", "rect", "circle", "line", "text"],
 ];
 
@@ -299,6 +307,14 @@ const PROPERTY_EXITS = new Set([
   "contentDocument",
 ]);
 
+/**
+ * Methods that read what is in a file (or in any other body). No file of the map may call them on
+ * any value: the chosen file is handed to `submitCsv` and nothing of the screen reads it. Only
+ * calls are read (`file.text()`), because the same names are ordinary properties elsewhere
+ * (`notice.text`). A row gets one back as it is written, once (`MapRow.calls`).
+ */
+const DENIED_CALLS = ["text", "arrayBuffer", "stream", "bytes"];
+
 /** Suppression comments that are allowed, with how many times each may appear in the file. */
 const BIOME_IGNORE_ALLOWED: readonly {
   readonly file: string;
@@ -339,20 +355,13 @@ interface KnownException {
 }
 
 /**
- * Where today's code still differs from the map, as pairs of file and violation with the number
- * of occurrences. Each pair is removed by the child Issue of #328 that moves the code. A pair
- * that occurs more often, less often or not at all fails the test, so a listed file cannot
- * collect more of the same violation and the list cannot outlive it. The same pairs are listed
- * in docs/design.md section 2.1, and a test below compares the two.
+ * Where the code differs from the map, as pairs of file and violation with the number of
+ * occurrences. The list is empty since #355: the child Issues of #328 moved the code, and every
+ * violation fails. A pair that occurs more often, less often or not at all fails the test, so a
+ * listed file cannot collect more of the same violation and the list cannot outlive it. The same
+ * pairs are listed in docs/design.md section 2.1, and a test below compares the two.
  */
-const KNOWN_EXCEPTIONS: readonly KnownException[] = [
-  // What the part that only draws reads (#349, #355).
-  { file: "src/client/sector-charts.tsx", rule: "import:./messages", count: 1 },
-  { file: "src/client/sector-charts.tsx", rule: "import:./sectors", count: 1 },
-  // Lines whose place is not decided yet (#349).
-  { file: "src/client/sector-charts.tsx", rule: "react:useState", count: 1 },
-  { file: "src/client/dashboard.tsx", rule: "element:noscript", count: 1 },
-];
+const KNOWN_EXCEPTIONS: readonly KnownException[] = [];
 
 // ---------------------------------------------------------------------------------------------
 // Places
@@ -588,6 +597,8 @@ interface PropertyRead {
   readonly root: AstNode | null;
   /** `value.name(...)`. */
   readonly called: boolean;
+  /** The whole path as written (`a.b.name`), or `null` when it does not start at a plain name. */
+  readonly path: string | null;
 }
 
 interface Facts {
@@ -687,12 +698,15 @@ function collectFacts(program: AstNode): Facts {
           facts.uses.push({ path: found.path, node: found.root, parent: null });
           found.path.slice(1).forEach((name, index) => {
             const last = index === found.path.length - 2;
-            facts.properties.push({ name, root: found.root, called: called && last });
+            const path = found.path.slice(0, index + 2).join(".");
+            facts.properties.push({ name, root: found.root, called: called && last, path });
           });
           return;
         }
         const name = keyName(child(node, "property"), node.computed);
-        if (name !== null) facts.properties.push({ name, root: rootIdentifier(node), called });
+        if (name !== null) {
+          facts.properties.push({ name, root: rootIdentifier(node), called, path: null });
+        }
         walkAll([child(node, "object"), node.computed ? child(node, "property") : null], node);
         return;
       }
@@ -700,7 +714,7 @@ function collectFacts(program: AstNode): Facts {
         // `const { view } = event` reads the property like `event.view` does.
         if (parent?.type === "ObjectPattern") {
           const name = keyName(child(node, "key"), node.computed);
-          if (name !== null) facts.properties.push({ name, root: null, called: false });
+          if (name !== null) facts.properties.push({ name, root: null, called: false, path: null });
         }
         walkAll([node.computed ? child(node, "key") : null, child(node, "value")], node);
         return;
@@ -922,10 +936,14 @@ function checkMappedFile(
     return GLOBAL_EXITS.has(name) && !isLocal(name, node.start);
   };
 
+  const callsLeft = new Set(row.calls ?? []);
   for (const property of facts.properties) {
     // A path from a global name is judged as a whole by the loop below.
     if (property.root !== null && isGlobalExit(property.root)) continue;
-    const deniedCall = property.called && (row.deniedCalls ?? []).includes(property.name);
+    const deniedCall =
+      property.called &&
+      DENIED_CALLS.includes(property.name) &&
+      !callsLeft.delete(property.path ?? "");
     if (PROPERTY_EXITS.has(property.name) || deniedCall) found.push(`property:${property.name}`);
   }
 
@@ -1072,7 +1090,10 @@ export function boundaryViolations(walked: readonly string[], read: ReadSource):
       if (!importAllowed(rules, target, typeOnly, relative)) {
         add(`import:${specifier}`);
       } else if (NAMED_PACKAGES.includes(target) && !typeOnly) {
-        const values = row.row.values?.[target] ?? [];
+        const values = [
+          ...(row.row.values?.[target] ?? []),
+          ...(row.row.valuesOnly?.[row.tableName]?.[target] ?? []),
+        ];
         for (const name of importedValues(node)) {
           if (!values.includes(name)) add(`${target}:${name}`);
         }
@@ -1275,16 +1296,25 @@ test("地図のとおりのファイルは通る", () => {
         '  return <Fragment><p className="figure">{finding.code}</p></Fragment>;',
         "}",
       ].join("\n"),
+      "src/client/sector-charts.tsx": [
+        '"use client";',
+        'import { Fragment, useState } from "react";',
+        "export function SectorCharts({ rows }: { readonly rows: readonly string[] }) {",
+        "  const [open, setOpen] = useState(false);",
+        '  return <Fragment><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{rows}</button></Fragment>;',
+        "}",
+      ].join("\n"),
       "src/client/dashboard.tsx": [
         '"use client";',
         'import { useState } from "react";',
         'import { Figures } from "./figures";',
         'import { Link } from "./navigation";',
+        'import { SectorCharts } from "./sector-charts";',
         'import { submitCsv } from "./submit";',
         "export function Dashboard() {",
         '  const [code] = useState("a");',
         "  const onChange = (file: File) => submitCsv(file);",
-        '  return <main><input type="file" onChange={() => onChange} /><Figures finding={{ code }} /><Link>x</Link></main>;',
+        '  return <main><noscript><p>x</p></noscript><input type="file" onChange={() => onChange} /><Figures finding={{ code }} /><SectorCharts rows={[code]} /><Link>x</Link></main>;',
         "}",
       ].join("\n"),
       "app/page.tsx": [
@@ -1441,6 +1471,66 @@ test("つなぎ役が、選ばれたファイルの中身を読む呼び出し�
   ).toEqual([]);
 });
 
+test("ファイルの中身を読む呼び出しは、どのファイルでも見つける（submit.ts の response.text() を 1 回だけ通す）", () => {
+  // Every file of the map; the two files of `PORTS` need their functions and come further down.
+  const files = [...ROW_OF.keys()].filter((path) => !(path in PORTS));
+  for (const file of ["src/client/dashboard.tsx", "src/client/figures.tsx", "app/page.tsx"]) {
+    expect(files).toContain(file);
+  }
+  expect(files).toHaveLength(ROW_OF.size - 2);
+  for (const file of files) {
+    for (const method of DENIED_CALLS) {
+      const source = `export const f = (file: File) => file.${method}();\n`;
+      expect(check({ [file]: source }), `${file} ${method}`).toEqual([
+        `${file}: property:${method}`,
+      ]);
+    }
+    // A property that only shares the name is no call.
+    const source = "export const f = (notice: { text: string }) => notice.text;\n";
+    expect(check({ [file]: source }), file).toEqual([]);
+  }
+  const read = (method: string) =>
+    `const g = (answer: { ${method}: () => unknown }) => answer.${method}();\nvoid g;\n`;
+  for (const method of DENIED_CALLS) {
+    expect(
+      check({
+        ...PORT_FILES,
+        "src/client/storage.ts": `${PORT_FILES["src/client/storage.ts"]}\n${read(method)}`,
+      }),
+      method,
+    ).toEqual([`src/client/storage.ts: property:${method}`]);
+    // The submission file may not read any other value, the chosen file (`body`) included.
+    expect(
+      check({
+        ...PORT_FILES,
+        "src/client/submit.ts": `${PORT_FILES["src/client/submit.ts"]}${read(method)}`,
+      }),
+      method,
+    ).toEqual([`src/client/submit.ts: property:${method}`]);
+  }
+
+  // What it may do is read the answer of the server function as text, once.
+  const submit = (...lines: string[]) =>
+    check({
+      ...PORT_FILES,
+      "src/client/submit.ts": [
+        PORT_FILES["src/client/submit.ts"],
+        "async function send(body, response) {",
+        ...lines,
+        "}",
+        "void send;",
+      ].join("\n"),
+    });
+  const violation = ["src/client/submit.ts: property:text"];
+  expect(submit("return await response.text();")).toEqual([]);
+  for (const other of ["body.text()", "response.body.text()", "body.response.text()"]) {
+    expect(submit(`return await ${other};`), other).toEqual(violation);
+  }
+  expect(submit("return (await response).text();")).toEqual(violation);
+  expect(submit("await response.text();", "await response.text();")).toEqual(violation);
+  expect(submit("await response.text();", "await body.text();")).toEqual(violation);
+});
+
 test("使ってよい API は、地図の行ごとに違う", () => {
   const source = [
     "const a = () => window.localStorage;",
@@ -1542,6 +1632,65 @@ test("許していない import を、書き方によらず見つける", () => 
   ]);
 });
 
+test("見た目だけの部品は、画面側のどのファイルからも値を読み込めない（型だけは通る）", () => {
+  const views = VIEW_ROW.files.map((file) => `src/client/${file}`);
+  expect(views).toEqual([
+    "src/client/sector-charts.tsx",
+    "src/client/figures.tsx",
+    "src/client/notice-band.tsx",
+  ]);
+  // Every other file of `src/client/` in the map, with one value and one type to read. The file
+  // only tests read has a rule of its own (`test-only:`), with a test further down.
+  const targets = [...ROW_OF.keys()].filter(
+    (path) =>
+      path.startsWith("src/client/") && !(path in PORTS) && path !== "src/client/test-data.ts",
+  );
+  const names = targets.map((path) => path.replace(/^src\/client\/|\.tsx?$/g, ""));
+  for (const name of [
+    ...["messages", "sectors", "format", "result-view", "screen-state", "api-response"],
+    ...["precheck", "navigation", "footer", "dashboard", "render-failed"],
+    ...["sector-charts", "figures", "notice-band"],
+  ]) {
+    expect(names).toContain(name);
+  }
+  const files: Record<string, string> = { ...PORT_FILES };
+  for (const path of targets) files[path] = "export const x = 1;\nexport type T = number;\n";
+  expect(check(files)).toEqual([]);
+  for (const view of views) {
+    for (const name of [...names, "storage", "submit"]) {
+      if (view === `src/client/${name}.tsx`) continue;
+      const rule = `${view}: import:./${name}`;
+      for (const source of [
+        `import { x } from "./${name}";\nexport const f = x;\n`,
+        `import { type T, x } from "./${name}";\nexport const f = (t: T) => [t, x];\n`,
+        `import * as all from "./${name}";\nexport const f = all;\n`,
+        `export { x } from "./${name}";\n`,
+      ]) {
+        // The two files of `PORTS` add findings of their own to some of these ways of writing.
+        expect(check({ ...files, [view]: source }), `${view} ${source}`).toContain(rule);
+      }
+      expect(
+        check({ ...files, [view]: `import { x } from "./${name}";\nexport const f = x;\n` }),
+        `${view} ${name}`,
+      ).toEqual([rule]);
+      // The type alone is allowed, from every file.
+      for (const source of [
+        `import type { T } from "./${name}";\nexport const f = (t: T) => t;\n`,
+        `import { type T } from "./${name}";\nexport const f = (t: T) => t;\n`,
+      ]) {
+        expect(check({ ...files, [view]: source }), `${view} ${source}`).toEqual([]);
+      }
+    }
+    // No package but `react`, by any of the names the other rows read.
+    for (const name of ["next", "next/link", "next/navigation", "next/server", "next/headers"]) {
+      const source = `import { x } from "${name}";\nexport const f = x;\n`;
+      expect(check({ ...files, [view]: source }), `${view} ${name}`).toEqual([
+        `${view}: import:${name}`,
+      ]);
+    }
+  }
+});
+
 test("リンクの要素と、一覧に無い要素を見つける", () => {
   expect(
     check({
@@ -1554,6 +1703,25 @@ test("リンクの要素と、一覧に無い要素を見つける", () => {
       check({ "src/client/figures.tsx": `export const F = () => <${element}></${element}>;\n` }),
     ).toEqual([`src/client/figures.tsx: element:${element}`]);
   }
+});
+
+test("noscript と input を書けるのは dashboard.tsx だけ", () => {
+  const source = 'export const F = () => <p><noscript>x</noscript><input type="file" /></p>;\n';
+  expect(check({ "src/client/dashboard.tsx": source })).toEqual([]);
+  for (const file of [
+    ...["src/client/figures.tsx", "src/client/notice-band.tsx", "src/client/sector-charts.tsx"],
+    ...["src/client/navigation.tsx", "src/client/footer.tsx", "src/client/render-failed.tsx"],
+    ...["app/page.tsx", "app/layout.tsx", "app/not-found.tsx", "app/error.tsx"],
+  ]) {
+    expect(check({ [file]: source }), file).toEqual([
+      `${file}: element:input`,
+      `${file}: element:noscript`,
+    ]);
+  }
+  // `dashboard.tsx` gets these two and nothing else: no link, and no other element.
+  expect(
+    check({ "src/client/dashboard.tsx": "export const F = () => <a><form /></a>;\n" }),
+  ).toEqual(["src/client/dashboard.tsx: element:a", "src/client/dashboard.tsx: element:form"]);
 });
 
 test("要素名を変数やメンバーで書いた JSX を見つける（部品として書けるのは、import・関数・クラス・引数だけ）", () => {
@@ -1598,7 +1766,7 @@ test("見張る属性（dangerouslySetInnerHTML、style、ref、href、src な�
     ['<p style={{ color: "red" }} />', "attribute:style"],
     ["<p ref={(node) => void node} />", "attribute:ref"],
     ['<p href="/x" />', "attribute:href"],
-    ['<input src="/x" />', "attribute:src"],
+    ['<button type="button" src="/x" />', "attribute:src"],
     ['<svg xlink:href="/x" />', "attribute:href"],
     ['<p srcSet="https://example.com/x.png 1x" />', "attribute:srcSet"],
     ['<p srcDoc="<p>x</p>" />', "attribute:srcDoc"],
@@ -1693,6 +1861,24 @@ test("react と next/server から読み込める値は、行ごとに名前で�
         'import { Fragment, useEffect, useState } from "react";\nexport const F = () => <Fragment>{String([useEffect, useState])}</Fragment>;\n',
     }),
   ).toEqual(["src/client/figures.tsx: react:useEffect", "src/client/figures.tsx: react:useState"]);
+  // Of the parts that only draw, `sector-charts.tsx` alone may read a hook, and `useState` alone.
+  const hooks =
+    'import { Fragment, useEffect, useId, useReducer, useRef, useState } from "react";\nexport const F = () => <Fragment>{String([useEffect, useId, useReducer, useRef, useState])}</Fragment>;\n';
+  const others = ["useEffect", "useId", "useReducer", "useRef"];
+  expect(check({ "src/client/sector-charts.tsx": hooks })).toEqual(
+    others.map((name) => `src/client/sector-charts.tsx: react:${name}`),
+  );
+  for (const file of ["src/client/figures.tsx", "src/client/notice-band.tsx"]) {
+    expect(check({ [file]: hooks }), file).toEqual(
+      [...others, "useState"].map((name) => `${file}: react:${name}`),
+    );
+  }
+  expect(
+    check({
+      "src/client/navigation.tsx":
+        'import { useState } from "react";\nexport const f = useState;\n',
+    }),
+  ).toEqual(["src/client/navigation.tsx: react:useState"]);
   expect(
     check({
       "src/client/figures.tsx":

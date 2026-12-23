@@ -1,6 +1,12 @@
 import type { Aggregation, Finding, InspectResponse, StockMasterAttribution } from "./api-response";
-import { MESSAGES } from "./messages";
-import { omittedFindingCount } from "./result-view";
+import { asOfMonthEnd, MESSAGES, omittedFindings, sourceLine, unknownIncluded } from "./messages";
+import {
+  asOfParts,
+  type CompositionView,
+  groupFindings,
+  omittedFindingCount,
+  unknownCodeCount,
+} from "./result-view";
 import type { SavedResult, StoredResult } from "./storage";
 import type { FailureReason, SubmitOutcome } from "./submit";
 
@@ -128,4 +134,92 @@ export function reduce(state: State, action: Action): State {
       return { ...state, sending: false, notices, result: shown(saved.entry) };
     }
   }
+}
+
+/** One line of the findings of a notice: the fixed message of a code and where it applies. */
+export interface FindingLine {
+  readonly code: string;
+  readonly message: string;
+  /** The rows the code applies to, in one text. Null when it names no row. */
+  readonly rows: string | null;
+}
+
+/**
+ * What the band of a notice shows, as texts (docs/design.md 2.1, #355). A line that is not shown
+ * is null, so the part that draws the band (`notice-band.tsx`) neither reads `messages.ts` nor
+ * counts or joins anything. `source` is the list of pieces `sourceLine` returns, to be put into
+ * an element as it is.
+ */
+export type NoticeView =
+  | { readonly kind: "message"; readonly text: string }
+  | {
+      readonly kind: "inspection_failed";
+      readonly title: string;
+      readonly findings: readonly FindingLine[];
+      /** The line about findings the API left out. Null when it left none out. */
+      readonly omitted: string | null;
+      /** Where the stock master comes from. Null when no finding comes from it. */
+      readonly source: readonly string[] | null;
+    }
+  | {
+      readonly kind: "unknown_codes";
+      readonly text: string;
+      readonly count: number;
+      /** The stock codes in one text. */
+      readonly codes: string;
+    };
+
+/** The date of the stock master ("2026-09-30") as the screen writes it. */
+function asOfText(asOf: string): string {
+  const { year, month } = asOfParts(asOf);
+  return asOfMonthEnd(year, month);
+}
+
+export function noticeView(notice: Notice): NoticeView {
+  switch (notice.kind) {
+    case "message":
+      return { kind: "message", text: notice.text };
+    case "inspection_failed": {
+      const { stockMaster } = notice;
+      return {
+        kind: "inspection_failed",
+        title: MESSAGES.inspectionFailed,
+        findings: groupFindings(notice.findings).map(({ code, message, rows }) => ({
+          code,
+          message,
+          rows: rows.length > 0 ? rows.join("、") : null,
+        })),
+        omitted: notice.omitted > 0 ? omittedFindings(notice.omitted) : null,
+        source:
+          stockMaster === null ? null : sourceLine(stockMaster.source, asOfText(stockMaster.asOf)),
+      };
+    }
+    case "unknown_codes":
+      return {
+        kind: "unknown_codes",
+        text: notice.text,
+        count: unknownCodeCount(notice.codes),
+        codes: notice.codes.join("、"),
+      };
+  }
+}
+
+/**
+ * The two sentences by the charts, each a text or null (docs/design.md 2.1, #355). Whether a
+ * composition was computed is the value of the numbers' side (`CompositionView.status`); the
+ * part that draws the charts splits the figures by the same value.
+ */
+export interface ChartNotes {
+  /** Shown in the place of the donut when the composition could not be computed. */
+  readonly notComputable: string | null;
+  /** Shown above the bars when the result had stock codes the stock master did not know. */
+  readonly unknownIncluded: string | null;
+}
+
+export function chartNotes(status: CompositionView["status"], unknownCount: number): ChartNotes {
+  const computed = status === "computed";
+  return {
+    notComputable: computed ? null : MESSAGES.notComputable,
+    unknownIncluded: computed && unknownCount > 0 ? unknownIncluded(unknownCount) : null,
+  };
 }

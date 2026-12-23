@@ -7,9 +7,10 @@
  * `format.ts` and `sectors.ts`.
  *
  * The form of a sentence is not written here: this file may not read `messages.ts`. The words
- * that go with a value (the dash for a missing value, "その他", "%") belong in this bundle
- * (docs/design.md 2.1, the table of places). They are not here yet: until #355 they stay in the
- * parts, and the bundle says only whether to show them (null or not).
+ * that go with a value (the dash for a missing value, "その他", "%") are written here and nowhere
+ * else, next to the decision whether to show them (docs/design.md 2.1, the table of places, #355).
+ * The colours come from `sectors.ts` and are handed on as values: the parts that only draw read
+ * neither file.
  */
 import type {
   Aggregation,
@@ -19,7 +20,13 @@ import type {
   StockMasterAttribution,
 } from "./api-response";
 import { formatYen, isSameFormattedYen } from "./format";
-import { barRows, formatPercent, summarizeDonut } from "./sectors";
+import { barRows, formatPercent, OTHER_COLOR, summarizeDonut } from "./sectors";
+
+/** What stands in the place of a value that cannot be shown. */
+const MISSING = "—";
+/** The name of the legend row that sums the held sectors beyond the coloured ones. */
+const OTHER_LABEL = "その他";
+const PERCENT_SIGN = "%";
 
 /**
  * The date of the stock master ("2026-09-30") as the year as written and the month as a number.
@@ -46,18 +53,18 @@ export function formatSavedAt(savedAt: string): string {
 
 /**
  * The expected dividend of a year. One amount when both ends round to the same whole yen, and the
- * two ends otherwise. An end is null when it cannot be formatted; such ends are never "the same",
- * so a single amount is always a text.
+ * two ends otherwise. An end that cannot be formatted is the dash; such ends are never "the
+ * same", so a single amount is always a formatted amount.
  */
 export type DividendView =
   | { readonly kind: "single"; readonly amount: string }
-  | { readonly kind: "range"; readonly lower: string | null; readonly upper: string | null };
+  | { readonly kind: "range"; readonly lower: string; readonly upper: string };
 
 export function dividendView(annualDividend: Aggregation["annualDividend"]): DividendView {
   const { lower, upper } = annualDividend;
   const amount = formatYen(lower);
   if (amount !== null && isSameFormattedYen(lower, upper)) return { kind: "single", amount };
-  return { kind: "range", lower: amount, upper: formatYen(upper) };
+  return { kind: "range", lower: amount ?? MISSING, upper: formatYen(upper) ?? MISSING };
 }
 
 /** One line of a findings list: the message of a code and the rows it applies to. */
@@ -103,11 +110,30 @@ export interface DonutSegmentView {
   readonly percent: string;
 }
 
+/** A line of the legend of the donut. */
+export interface LegendRowView {
+  readonly key: string;
+  readonly label: string;
+  readonly color: string;
+  /**
+   * The ratio with two decimals, then its sign. The pieces are apart and the part puts the list
+   * into an element as it is: joined into one string the browser would draw one piece of text
+   * where it drew two (`sourceLine` in `messages.ts`, #353).
+   */
+  readonly percent: readonly string[];
+}
+
 export interface DonutView {
   /** The largest held rows, at most one per colour. */
   readonly segments: readonly DonutSegmentView[];
   /** The held rows beyond the coloured ones, summed. Null when there are none, or they sum to 0. */
   readonly other: { readonly hundredths: number; readonly percent: string } | null;
+  /** One line per coloured part, then the line of the rest when there is one (`other`). */
+  readonly legend: readonly LegendRowView[];
+  /** The legend in words, for those who do not see the figure. */
+  readonly description: string;
+  /** The colour of the ring under the coloured parts; the rest shows through in it. */
+  readonly ground: string;
   readonly heldCount: number;
   readonly totalCount: number;
 }
@@ -116,8 +142,8 @@ export interface BarRowView {
   readonly key: string;
   readonly label: string;
   readonly held: boolean;
-  /** Two decimals. Null for a sector without holdings, which shows no figure. */
-  readonly percent: string | null;
+  /** Two decimals. The dash for a sector without holdings, which shows no figure. */
+  readonly percent: string;
   /** Bar length relative to the largest row, 0 to 100. */
   readonly width: number;
 }
@@ -137,16 +163,33 @@ export interface CompositionView {
 }
 
 function donutView(composition: SectorComposition): DonutView {
-  const { segments, otherHundredths, heldCount, totalCount } = summarizeDonut(composition);
+  const summary = summarizeDonut(composition);
+  const { otherHundredths, heldCount, totalCount } = summary;
+  const segments = summary.segments.map((segment) => ({
+    ...segment,
+    percent: formatPercent(segment.hundredths),
+  }));
+  const other =
+    otherHundredths > 0
+      ? { hundredths: otherHundredths, percent: formatPercent(otherHundredths) }
+      : null;
+  const rows = [
+    ...segments,
+    ...(other !== null
+      ? [{ key: "other", label: OTHER_LABEL, percent: other.percent, color: OTHER_COLOR }]
+      : []),
+  ];
   return {
-    segments: segments.map((segment) => ({
-      ...segment,
-      percent: formatPercent(segment.hundredths),
+    segments,
+    other,
+    legend: rows.map(({ key, label, color, percent }) => ({
+      key,
+      label,
+      color,
+      percent: [percent, PERCENT_SIGN],
     })),
-    other:
-      otherHundredths > 0
-        ? { hundredths: otherHundredths, percent: formatPercent(otherHundredths) }
-        : null,
+    description: rows.map(({ label, percent }) => `${label} ${percent}${PERCENT_SIGN}`).join("、"),
+    ground: OTHER_COLOR,
     heldCount,
     totalCount,
   };
@@ -157,7 +200,7 @@ function barsView(composition: SectorComposition): BarsView {
     key,
     label,
     held,
-    percent: held ? percent : null,
+    percent: held ? percent : MISSING,
     width,
   }));
   const firstUnheld = rows.findIndex((row) => !row.held);
@@ -176,11 +219,13 @@ export function compositionView(composition: SectorComposition): CompositionView
   };
 }
 
-/** Both axes; the part that draws them picks one. */
+/** Both axes; the part that holds the choice (`dashboard.tsx`) hands one of them on. */
 export interface SectorsView {
   readonly sector17: CompositionView;
   readonly sector33: CompositionView;
 }
+
+export type SectorAxis = keyof SectorsView;
 
 /** What `resultView` reads of a shown result (`ShownResult` in `screen-state.ts` has this form). */
 export interface ResultFigures {
@@ -196,8 +241,8 @@ export interface ResultView {
   /** The time of the import, formatted. */
   readonly savedAt: string;
   readonly asOf: AsOfParts;
-  /** Whole yen with thousands grouped. Null when the amount cannot be formatted. */
-  readonly totalAssetValue: string | null;
+  /** Whole yen with thousands grouped. The dash when the amount cannot be formatted. */
+  readonly totalAssetValue: string;
   readonly annualDividend: DividendView;
   readonly rowsScanned: number;
   readonly unknownCount: number;
@@ -209,7 +254,7 @@ export function resultView(result: ResultFigures): ResultView {
   return {
     savedAt: formatSavedAt(result.savedAt),
     asOf: asOfParts(result.stockMaster.asOf),
-    totalAssetValue: formatYen(aggregation.totalAssetValue),
+    totalAssetValue: formatYen(aggregation.totalAssetValue) ?? MISSING,
     annualDividend: dividendView(aggregation.annualDividend),
     rowsScanned: result.rowsScanned,
     unknownCount: result.unknownCount,
