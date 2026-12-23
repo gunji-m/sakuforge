@@ -100,11 +100,22 @@ def issues_to_close(pr: dict, repo: str) -> list[int]:
             continue
         if "pull_request" in issue or issue["state"] != "open" or issue["user"]["login"] != OWNER:
             continue
-        events = gh_json(f"repos/{repo}/issues/{number}/events?per_page=100")
-        if any(e["event"] == "reopened" and e["created_at"] >= pr["merged_at"] for e in events):
+        if reopened_since(repo, number, pr["merged_at"]):
             continue  # merge の後に開き直された。意図して開けているので閉じ直さない
         result.append(number)
     return result
+
+
+def reopened_since(repo: str, number: int, since: str) -> bool:
+    """Issue が since 以後に開き直されたか。履歴は最後の頁まで読む（100 件を超える Issue がある）。"""
+    page = 1
+    while True:
+        batch = gh_json(f"repos/{repo}/issues/{number}/events?per_page=100&page={page}")
+        if any(e["event"] == "reopened" and e["created_at"] >= since for e in batch):
+            return True
+        if len(batch) < 100:
+            return False
+        page += 1
 
 
 def strip_closed_issue_labels(repo: str) -> list[str]:

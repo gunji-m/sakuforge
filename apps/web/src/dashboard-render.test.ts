@@ -4,6 +4,11 @@
  * screen's files (#350 to #355) does not change what the screen puts out: texts, figures,
  * attributes, arc lengths and colours.
  *
+ * The expected files do not show where a text of an element is split into several text nodes
+ * (a text and an expression side by side in JSX). Joining them into one string leaves the text
+ * as it is and still changes the width of a line in a browser by a part of a pixel (#353). The
+ * tests at the end of this file see the splits, in the marks `renderToString` puts between them.
+ *
  * What it does not see: anything after a click, effects (the stored results are read in an
  * effect, so the guide for unreadable stored data never appears here), and the style sheet. It
  * draws the Dashboard only: the screens outside it (`render-failed.tsx`, `app/not-found.tsx`) are
@@ -66,8 +71,9 @@ afterEach(() => {
 
 // `react-dom` ships no types and `@types/react-dom` is not a dependency, so the module is read
 // through a path the compiler does not resolve and is given the one type used here.
-const { renderToStaticMarkup } = (await import("react-dom/server" as string)) as {
+const { renderToStaticMarkup, renderToString } = (await import("react-dom/server" as string)) as {
   renderToStaticMarkup: (element: ReactElement) => string;
+  renderToString: (element: ReactElement) => string;
 };
 
 /** 15:30 UTC is 0:30 on the next day in Tokyo, so a wrong time zone changes the date too. */
@@ -285,4 +291,93 @@ test("描く状態は、名前のとおりの状態になっている", () => {
   expect(STATES["sending-empty"]).toMatchObject({ sending: true, result: null });
   expect(STATES["sending-with-result"]?.sending).toBe(true);
   expect(STATES["sending-with-result"]?.result).not.toBeNull();
+});
+
+// ---------------------------------------------------------------------------------------------
+// Where the texts are split (#353, #354)
+// ---------------------------------------------------------------------------------------------
+
+/** What `renderToString` puts between two text nodes that follow each other in one element. */
+const SPLIT = "<!-- -->";
+
+function renderWithSplits(state: State | undefined): string {
+  shownState.current = state;
+  return renderToString(createElement(Dashboard));
+}
+
+/** The texts of the elements that hold more than one text node, in the order of the page. */
+function splitTexts(html: string): string[] {
+  return [...html.matchAll(/>([^<>]*(?:<!-- -->[^<>]*)+)</g)].map(([, text = ""]) => text);
+}
+
+// The marks are the only difference: without them the HTML is the one of the expected files.
+test.each(Object.keys(STATES))("文字の区切りの印を除くと、期待値と同じ HTML になる：%s", (name) => {
+  expect(renderWithSplits(STATES[name]).replaceAll(SPLIT, "")).toBe(render(STATES[name]));
+});
+
+// The number of splits in each state, as on main before #354. A text and an expression that are
+// joined into one string, or one string that is taken apart, change the number. The footer has
+// one in every state (`footer.test.ts` looks at its lines).
+const SPLIT_COUNTS: Readonly<Record<string, number>> = {
+  initial: 1,
+  empty: 1,
+  "result-dividend-range": 14,
+  "result-dividend-single": 13,
+  "result-many-sectors-other": 20,
+  "result-unknown-codes": 16,
+  "result-amount-dash": 14,
+  "result-not-computable": 8,
+  "result-not-computable-unknown-codes": 10,
+  "inspection-failed": 9,
+  "inspection-failed-one-finding": 3,
+  "notice-message": 1,
+  "result-storage-failed": 14,
+  "result-two-notices": 16,
+  "sending-empty": 1,
+  "sending-with-result": 14,
+};
+
+test.each(Object.keys(STATES))("文字の区切りの数は、状態ごとに決まった数のまま：%s", (name) => {
+  expect(Object.keys(SPLIT_COUNTS).sort()).toEqual(Object.keys(STATES).sort());
+  expect(count(renderWithSplits(STATES[name]), SPLIT)).toBe(SPLIT_COUNTS[name]);
+});
+
+const FOOTER_SPLIT = `${escaped(MESSAGES.disclaimer)}${SPLIT} `;
+const HEADER_SPLIT = `2026年11月13日 0:30${SPLIT} 取り込み ・ 出典：${SPLIT}合成データ${SPLIT}（${SPLIT}2026年10月末時点${SPLIT}）`;
+
+test("数字の入る行の文字の区切りは、位置も変わらない（配当が範囲、未分類あり）", () => {
+  expect(splitTexts(renderWithSplits(STATES["result-dividend-range"]))).toEqual([
+    HEADER_SPLIT,
+    `保有株数 × 現在値の合計（${SPLIT}3${SPLIT} 行）`,
+    ` 〜 ${SPLIT}5,011`,
+    `業種 / ${SPLIT}2`,
+    `93.68${SPLIT}%`,
+    `6.32${SPLIT}%`,
+    `保有の無い業種（${SPLIT}1${SPLIT} 件）`,
+    FOOTER_SPLIT,
+  ]);
+});
+
+test("配当が 1 値のときは「〜」の区切りが無く、「その他」の行も構成比と「%」に分かれる", () => {
+  const single = splitTexts(renderWithSplits(STATES["result-dividend-single"]));
+  expect(single).toHaveLength(7);
+  expect(single.filter((text) => text.includes("〜"))).toEqual([]);
+  const html = renderWithSplits(STATES["result-many-sectors-other"]);
+  expect(html).toContain(`その他</span><span>6.00${SPLIT}%</span>`);
+  expect(html).toContain(`業種 / ${SPLIT}17</text>`);
+  expect(splitTexts(html).filter((text) => text.endsWith(`${SPLIT}%`))).toHaveLength(8);
+  expect(html).toContain(`保有株数 × 現在値の合計（${SPLIT}14${SPLIT} 行）`);
+  expect(html).toContain(`保有の無い業種（${SPLIT}8${SPLIT} 件）`);
+});
+
+test("お知らせの帯の文字の区切りは、位置も変わらない（未知コードの件数、所見の行、出典）", () => {
+  expect(renderWithSplits(STATES["result-unknown-codes"])).toContain(
+    `<summary>該当する証券コード（${SPLIT}3${SPLIT} 件）</summary>`,
+  );
+  expect(splitTexts(renderWithSplits(STATES["inspection-failed"]))).toEqual([
+    `（${SPLIT}2、7${SPLIT} 行目）`,
+    `（${SPLIT}4、12${SPLIT} 行目）`,
+    `出典：${SPLIT}合成データ${SPLIT}（${SPLIT}2027年1月末時点${SPLIT}）`,
+    FOOTER_SPLIT,
+  ]);
 });

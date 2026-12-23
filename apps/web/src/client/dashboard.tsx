@@ -1,122 +1,39 @@
 "use client";
 
 import { type ChangeEvent, useEffect, useId, useReducer, useRef, useState } from "react";
-import type { Finding } from "./api-response";
+import { Figures } from "./figures";
 import { Footer } from "./footer";
-import { formatYen, isSameFormattedYen } from "./format";
-import { asOfMonthEnd, importedLine, MESSAGES, omittedFindings, sourceLine } from "./messages";
+import { asOfMonthEnd, importedLine, MESSAGES } from "./messages";
+import { NoticeBand } from "./notice-band";
 import { precheckFile } from "./precheck";
-import { INITIAL_STATE, type Notice, reduce, type ShownResult } from "./screen-state";
+import { type AsOfParts, type ResultView, resultView, type SectorAxis } from "./result-view";
+import { chartNotes, INITIAL_STATE, noticeView, reduce } from "./screen-state";
 import { SectorCharts } from "./sector-charts";
 import { clearResults, hasStoredData, loadLatestResult, saveResult } from "./storage";
 import { submitCsv } from "./submit";
 
-function formatAsOf(asOf: string): string {
-  const [year = "", month = ""] = asOf.split("-");
-  return asOfMonthEnd(year, Number(month));
+function asOfText({ year, month }: AsOfParts): string {
+  return asOfMonthEnd(year, month);
 }
 
-function formatSavedAt(savedAt: string): string {
-  return new Intl.DateTimeFormat("ja-JP", { dateStyle: "long", timeStyle: "short" }).format(
-    new Date(savedAt),
-  );
-}
-
-function Yen({ amount }: { readonly amount: string }) {
+/**
+ * The figures and the charts of a shown result. It is drawn only while a result is shown, so the
+ * chosen axis lives as long as a result does: another import keeps it, and clearing the stored
+ * results puts it back to the 17 sectors.
+ */
+function Result({ figures }: { readonly figures: ResultView }) {
+  const [axis, setAxis] = useState<SectorAxis>("sector17");
+  const composition = figures.sectors[axis];
   return (
     <>
-      {formatYen(amount) ?? "—"}
-      <span className="figure-unit">円</span>
+      <Figures figures={figures} />
+      <SectorCharts
+        composition={composition}
+        notes={chartNotes(composition.status, figures.unknownCount)}
+        axis={axis}
+        onAxisChange={setAxis}
+      />
     </>
-  );
-}
-
-function FindingsList({ findings }: { readonly findings: readonly Finding[] }) {
-  // One line per code: the fixed message, then the rows it applies to.
-  const groups = new Map<string, { message: string; rows: number[] }>();
-  for (const { code, message, row } of findings) {
-    const group = groups.get(code) ?? { message, rows: [] };
-    if (row !== undefined && !group.rows.includes(row)) group.rows.push(row);
-    groups.set(code, group);
-  }
-  return (
-    <ul className="notice-list">
-      {[...groups].map(([code, { message, rows }]) => (
-        <li key={code}>
-          {message}
-          {rows.length > 0 && <span className="notice-rows">（{rows.join("、")} 行目）</span>}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function NoticeBand({
-  notice,
-  onClose,
-}: {
-  readonly notice: Notice;
-  readonly onClose: () => void;
-}) {
-  return (
-    <section className="notice" role={notice.kind === "unknown_codes" ? "status" : "alert"}>
-      <div className="notice-body">
-        {notice.kind === "message" && <p className="notice-title">{notice.text}</p>}
-        {notice.kind === "inspection_failed" && (
-          <>
-            <p className="notice-title">{MESSAGES.inspectionFailed}</p>
-            <FindingsList findings={notice.findings} />
-            {notice.omitted > 0 && <p className="notice-rows">{omittedFindings(notice.omitted)}</p>}
-            {notice.stockMaster !== null && (
-              <p className="notice-rows">
-                {sourceLine(notice.stockMaster.source, formatAsOf(notice.stockMaster.asOf))}
-              </p>
-            )}
-          </>
-        )}
-        {notice.kind === "unknown_codes" && (
-          <>
-            <p className="notice-title">{notice.text}</p>
-            <details>
-              <summary>該当する証券コード（{notice.codes.length} 件）</summary>
-              <p className="notice-codes">{notice.codes.join("、")}</p>
-            </details>
-          </>
-        )}
-      </div>
-      <button type="button" className="notice-close" aria-label="閉じる" onClick={onClose}>
-        ×
-      </button>
-    </section>
-  );
-}
-
-function Figures({ result }: { readonly result: ShownResult }) {
-  const { totalAssetValue, annualDividend } = result.aggregation;
-  const sameDividend = isSameFormattedYen(annualDividend.lower, annualDividend.upper);
-  return (
-    <section className="figures" aria-label="集計結果">
-      <div className="card">
-        <h2>評価額の合計</h2>
-        <p className="figure-value">
-          <Yen amount={totalAssetValue} />
-        </p>
-        <p className="figure-note">保有株数 × 現在値の合計（{result.rowsScanned} 行）</p>
-      </div>
-      <div className="card">
-        <h2>年間配当見込み（税引前）</h2>
-        <p className="figure-value">
-          <Yen amount={annualDividend.lower} />
-          {!sameDividend && (
-            <>
-              {" 〜 "}
-              <Yen amount={annualDividend.upper} />
-            </>
-          )}
-        </p>
-        <p className="figure-note">保有株数 × 予想1株配当の合計</p>
-      </div>
-    </section>
   );
 }
 
@@ -168,6 +85,7 @@ export function Dashboard() {
   }
 
   const { loaded, result, sending, notices } = state;
+  const figures = result === null ? null : resultView(result);
   const chooser = (
     <>
       <input
@@ -189,13 +107,9 @@ export function Dashboard() {
       <header className="header">
         <div className="header-title">
           <h1 className="brand">SakuForge</h1>
-          {result !== null && (
+          {result !== null && figures !== null && (
             <span className="meta">
-              {importedLine(
-                formatSavedAt(result.savedAt),
-                result.stockMaster.source,
-                formatAsOf(result.stockMaster.asOf),
-              )}
+              {importedLine(figures.savedAt, result.stockMaster.source, asOfText(figures.asOf))}
             </span>
           )}
         </div>
@@ -222,7 +136,7 @@ export function Dashboard() {
           <NoticeBand
             // biome-ignore lint/suspicious/noArrayIndexKey: notices have no identity beyond their position
             key={index}
-            notice={notice}
+            notice={noticeView(notice)}
             onClose={() => dispatch({ type: "notice_closed", index })}
           />
         ))}
@@ -243,12 +157,7 @@ export function Dashboard() {
             )}
           </section>
         )}
-        {result !== null && (
-          <>
-            <Figures result={result} />
-            <SectorCharts aggregation={result.aggregation} unknownCount={result.unknownCount} />
-          </>
-        )}
+        {figures !== null && <Result figures={figures} />}
       </main>
       <Footer showStorageNote={result !== null} />
     </div>

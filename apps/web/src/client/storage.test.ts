@@ -105,6 +105,16 @@ test("保存した結果を、同じ値で読み戻す", () => {
   expect(loadLatestResult(storage)).toEqual(stored());
 });
 
+// The usual result: the stock master knows every stock code, so the count is 0 (#342).
+test("未知の証券コードが 0 件の結果も、保存して読み戻せる", () => {
+  const parsed = parseInspectResponse(aggregated());
+  if (parsed?.result !== "aggregated") throw new Error("合成テストデータが不正です");
+  const storage = memoryStorage();
+  const { entry } = saveResult(parsed, storage);
+  expect(entry.summary).toEqual({ rowsScanned: 3, unknownCount: 0 });
+  expect(loadLatestResult(storage)).toEqual(entry);
+});
+
 test("取り込むたびに 1 件足し、同じ日でも上書きしない。最新は先頭", () => {
   const storage = memoryStorage();
   save(storage, "2026-11-12T09:00:00.000Z", "1");
