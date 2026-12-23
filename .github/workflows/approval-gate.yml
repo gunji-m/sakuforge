@@ -50,6 +50,33 @@ jobs:
           persist-credentials: false
           sparse-checkout: .github/scripts
 
+      # 一時の確認（#344）。結果を見たら、この step を消す commit を積む
+      - name: Read the PR history and the push record
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh api "repos/$REPO/issues/$PR_NUMBER/events?per_page=1" --jq length
+          gh api "repos/$REPO/activity?direction=desc&per_page=1" --jq length
+          mkdir "$RUNNER_TEMP/check"
+          gh api "repos/$REPO/contents/.github/scripts/approval_gate.py?ref=$HEAD_SHA" \
+            -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/check/approval_gate.py"
+          PYTHONPATH="$RUNNER_TEMP/check" python3 -c '
+          import os
+          import approval_gate as g
+          env = os.environ
+          events = g.read_events(env["REPO"], env["PR_NUMBER"])
+          pushed_at = g.last_push_time(env["REPO"], env["HEAD_REF"], env["HEAD_SHA"])
+          print("events:", None if events is None else len(events), "pushed_at:", pushed_at)
+          assert events is not None and pushed_at is not None
+          print("judgement:", g.main())
+          '
+
       - name: Judge
         env:
           GH_TOKEN: ${{ github.token }}
