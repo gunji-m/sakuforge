@@ -79,8 +79,8 @@ Dashboard 全体を状態ごとに描き、HTML を期待値のファイル（`a
 
 画面側のファイルは、6 種類（保存、通信、移動・リンク、数字、免責・文言、見た目だけ）と、それらをつなぐ役に
 分けます。分け方と守り方の判断と理由は [ADR 0007](decisions/0007-client-boundary-map.md) にあり、ここには
-ファイルごとの表と、表を守るテストの説明を置きます。表は目指す形です。今はまだ移している途中で、移す作業は #328 の子の Issue で
-行います。
+ファイルごとの表と、表を守るテストの説明を置きます。コードは、#328 の子の Issue（#350 から #355）で、この表の形に
+移し終えました。
 
 「ファイル」の列は、`app/` と書いたもの以外は `apps/web/src/client/` のファイルです。「import してよいもの」の
 列でコードの書体にした名前は、`next/server` と `next` と `react` を除いて、`src/client/` のファイルの名前から
@@ -90,15 +90,15 @@ API と読み込み先は、使えないものとして扱います。
 | 種類 | ファイル | 使ってよいブラウザの API | import してよいもの |
 | --- | --- | --- | --- |
 | 保存 | `storage.ts` | `window.localStorage`、`window.confirm`、`Date` | `api-response`、`messages` |
-| 通信 | `submit.ts` | `fetch`、`AbortController`、タイマー | `api-response` |
+| 通信 | `submit.ts` | `fetch`、`AbortController`、タイマー、応答を読む `text()` | `api-response` |
 | 通信 | `api-response.ts`、`precheck.ts` | なし | なし |
 | 移動・リンク | `navigation.tsx` | `window.location.reload`、`<a>` 要素 | `messages`、react |
 | 数字 | `format.ts`、`sectors.ts`、`result-view.ts` | `Intl`、`Date`（整形だけ） | `api-response` の型、数字の側どうし |
 | 免責・文言 | `messages.ts`、`screen-state.ts`、`footer.tsx` | なし | 型、`messages`、`navigation`（`footer.tsx` だけ）、数字の側 |
-| つなぎ役 | `dashboard.tsx` | DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない） | 上の全部と、見た目の部品 |
+| つなぎ役 | `dashboard.tsx` | DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない）、`<noscript>` 要素、`<input>` 要素 | 上の全部と、見た目の部品 |
 | つなぎ役（ブラウザ側） | `render-failed.tsx`、`app/error.tsx`、`app/global-error.tsx` | なし | `navigation`、`messages`、`render-failed`、CSS |
 | つなぎ役（サーバー側の部品） | `app/page.tsx`、`app/layout.tsx`、`app/not-found.tsx` | なし。サーバー側の出口（`process.env`、`next/headers`、Node の `fetch`、`fs`）も使わない | `navigation`、`messages`、`dashboard`、`next/server`、`next` と `react` の型、CSS |
-| 見た目だけ | `sector-charts.tsx`、`figures.tsx`（これから作る）、`notice-band.tsx`（これから作る） | なし。`<a>` も書かない | react と型だけ |
+| 見た目だけ | `sector-charts.tsx`、`figures.tsx`、`notice-band.tsx` | なし。`<a>` も書かない | react と型だけ（hook は `sector-charts.tsx` の `useState` だけ） |
 | テスト専用 | `test-data.ts` | なし | なし。テスト以外から import しない |
 
 `navigation.tsx` は作りました（#352）。中身は、行き先の一覧（トップ、ライセンスの表示、ソースの場所の 3 つ）、
@@ -113,23 +113,38 @@ API と読み込み先は、使えないものとして扱います。
 
 `result-view.ts` も作りました（#354）。中身は、結果を、整形の済んだ文字の束に直す関数です。金額の整形、配当を
 1 値か範囲かで選ぶ判定、取り込み日時の整形、基準日を年と月に分ける処理、所見を code ごとにまとめる処理、
-省いた所見の件数、未知コードの件数、業種の構成（17 業種と 33 業種の両方）の束を置いています。構成の束は、
-「その他」を出すか、保有の無い業種の件数、構成比を出さない行かどうかを、値で持ちます。`dashboard.tsx` と
-`sector-charts.tsx` は、`format.ts` と `sectors.ts` の関数を呼びません。`dashboard.tsx` の `Figures` と
-`sector-charts.tsx` は、この束を受け取って並べます。`dashboard.tsx` の `FindingsList` と `NoticeBand` は、束を
-受け取らず、`result-view.ts` の関数（`groupFindings`、`unknownCodeCount`、`asOfParts`）を自分で呼びます。#355 で
-`notice-band.tsx` に切り出すときに、値で受け取る形にします。数字の側は `messages` を読み込めないので、
-基準日の文（「…年…月末時点」）は、分けた年と月を `dashboard.tsx` が `messages.ts` の関数に渡して組みます。
+省いた所見の件数、未知コードの件数、業種の構成（17 業種と 33 業種の両方）の束を置いています。`dashboard.tsx` と
+見た目だけの部品は、`format.ts` と `sectors.ts` の関数を呼びません。数字の側は `messages` を読み込めないので、
+基準日の文（「…年…月末時点」）は、分けた年と月を、ヘッダーの行は `dashboard.tsx` が、通知の帯の行は
+`screen-state.ts` が、`messages.ts` の関数に渡して組みます。
 
-値に付く文字（「—」「その他」「%」）は、下の置き場所の表では、数字の側の束に入れると決めています。#354 では
-動かしていません。束が持つのは、出すかどうかの値（`null` かどうか）までです。`sector-charts.tsx` の「—」
-「その他」「%」は #355 で束に入れます。金額の「—」（`dashboard.tsx` の `Yen`）は、#355 の本文の範囲に書かれて
-いないので、#355 で一緒に入れるかを、着手の前に本人に確かめます。軸の切り替えと弧の長さの計算は、
-`sector-charts.tsx` に残しています（軸の状態は #355 で `dashboard.tsx` へ移します）。
+値に付く文字（「—」「その他」「%」）は、`result-view.ts` の束に入れました（#355）。出すかどうかの判定と文字が、
+同じ側にあります。
 
-これから作るファイルの中身は次のとおりです。名前は案で、作るときに変わることがあります。
+- 金額が整形できないときの「—」と、保有の無い業種の構成比の「—」は、束の値そのものです（`null` ではなく文字）
+- ドーナツの凡例は、束が行の並び（`legend`）で持ちます。「その他」の行を足すかどうかも束が決めます。構成比と「%」は、
+  1 つの文字列にせず、文字の並び（構成比、「%」）で持ちます。出典の行と同じ理由です（上の `footer.tsx` の段落）
+- ドーナツを言葉にした説明（`aria-label`）と、下地の輪の色も、束が持ちます。色の定数は `sectors.ts` に残し、
+  `sector-charts.tsx` は `sectors` を読み込みません
 
-- `figures.tsx`、`notice-band.tsx`：`dashboard.tsx` から切り出す部品
+`figures.tsx` と `notice-band.tsx` も作りました（#355）。中身は `dashboard.tsx` にあった部品です。
+
+- `figures.tsx`：評価額の合計と年間配当見込みの 2 枚（`Figures` と、その中の `Yen`）。`result-view.ts` の束を受け取り、
+  そのまま並べる
+- `notice-band.tsx`：通知の帯 1 つ（`NoticeBand` と、その中の `FindingsList`）。`screen-state.ts` の `noticeView` が作る
+  帯の文言の束を受け取る。束は、通知の種類ごとに、文字か `null` を持つ（取り込めなかったときの題、所見の行、
+  省いた件数の文、出典の行、未知コードの件数と並び）。所見をまとめる・数える・つなぐ処理は `screen-state.ts` が
+  数字の側の関数を呼んで済ませ、部品は `messages` も `result-view.ts` の関数も読み込まない。「該当する証券コード」と
+  「閉じる」は、見出しとして部品に直に書いている。`reduce` と `Notice` の形は変えていない
+
+`sector-charts.tsx` が出す 2 つの文（構成を計算できないとき、未知コードを未分類に含むとき）は、`screen-state.ts` の
+`chartNotes` が文字か `null` にし、`dashboard.tsx` が渡します。文を出すかどうかも、図を出すかどうかも、数字の側の束の
+同じ値（構成を計算できたか）で分けます。
+
+業種の軸（17／33）の切り替えの状態は、`dashboard.tsx` の、結果があるときだけ描かれる部品（`Result`）が持ち、
+選んだ軸の構成だけを `sector-charts.tsx` に渡します。軸は、結果が画面にある間は保たれ（取り込み直しても同じ軸の
+まま）、結果を消すと 17 業種に戻ります。保有の無い業種の折りたたみの状態と、弧の長さの計算は、
+`sector-charts.tsx` に残しています。
 
 **地図を守るテスト。** 地図は `apps/web/src/client-boundary.test.ts` が守ります（#348）。上の表は、テストの中にもデータとして持っています。
 表の行とテストのデータが違うと、テストが落ちます。表を直すときは、同じ PR でテストのデータも直します
@@ -151,7 +166,8 @@ API と読み込み先は、使えないものとして扱います。
   `import()`、`export ... from` も同じに見て、辿れない相対パスは落とす
 - **`react` と `next/server` から読み込む値**：パッケージを import できる行でも、値は名前の許す一覧で見る。
   `react` は、「見た目だけ」と `navigation.tsx` が `Fragment` だけ、`dashboard.tsx` が `Fragment` と今使っている hook
-  （`useEffect`、`useId`、`useReducer`、`useRef`、`useState`）。`next/server` は `connection` だけ。JSX を使わずに
+  （`useEffect`、`useId`、`useReducer`、`useRef`、`useState`）。「見た目だけ」のうち `sector-charts.tsx` だけは、
+  `useState` も読み込める。`next/server` は `connection` だけ。JSX を使わずに
   要素を作る `createElement` や `cloneElement`、応答の後で動く `after` は、どの行でも落ちる。既定の import と
   `import * as` も落とす。型の import は数えない
 - **グローバルの名前**：禁止の一覧で見る。ブラウザの出口（`window`、`document`、`fetch`、`localStorage`、
@@ -163,11 +179,13 @@ API と読み込み先は、使えないものとして扱います。
   `constructor`、`fetch`、`sendBeacon`、`localStorage`、`sessionStorage`、`indexedDB`、`cookie`、`innerHTML`、
   `outerHTML`、`insertAdjacentHTML`、`srcdoc`、`contentWindow`、`contentDocument`）を、禁止の一覧で見る。
   `e.view`、`e["view"]`、`const { view } = e` のどれでも落とす。グローバルの名前から始まる道（`window.localStorage`）は、
-  上のグローバルの名前の決まりで見る。`dashboard.tsx` では、ファイルの中身を読む呼び出し（`.text()`、
-  `.arrayBuffer()`、`.stream()`、`.bytes()`）も落とす
+  上のグローバルの名前の決まりで見る。ファイルの中身を読む呼び出し（`.text()`、`.arrayBuffer()`、`.stream()`、
+  `.bytes()`）は、どのファイルでも落とす。選ばれたファイルの中身を、画面のどこでも読まないため。通すのは、
+  サーバー関数の応答を文字で読む `submit.ts` の `.text()` だけ
 - **要素**：許す一覧で見る。どのファイルでも書けるのは、`html`、`body`、`title`、`div`、`header`、`main`、`footer`、
-  `section`、`h1`、`h2`、`p`、`span`、`ul`、`li`、`details`、`summary`、`button`、`input`、`label`、`svg`、`rect`、
-  `circle`、`line`、`text`（今のコードにある要素）。`<a>` を書けるのは `navigation.tsx` だけ。一覧はテストの
+  `section`、`h1`、`h2`、`p`、`span`、`ul`、`li`、`details`、`summary`、`button`、`label`、`svg`、`rect`、
+  `circle`、`line`、`text`（今のコードにある要素）。`<a>` を書けるのは `navigation.tsx` だけ。`<input>` と
+  `<noscript>` を書けるのは `dashboard.tsx` だけ。一覧はテストの
   `ELEMENTS` にあり、足すには承認が要る。大文字で始まる名前は部品として扱うが、その名前が import、関数、クラス、
   関数で初期化した `const`、引数のどれでもなければ落とす（`const Tag = "img"` と書いて `<Tag />` とする道を
   塞ぐため）。`<tags.T />` のようにメンバーで書いた名前も落とす
@@ -181,8 +199,8 @@ API と読み込み先は、使えないものとして扱います。
 - **テスト用の差し替えの口**：テスト以外のファイルが、`storage.ts` と `submit.ts` の関数を、保存先や通信の関数の
   引数を付けて呼んでいないこと。関数を値として渡すことも落とす。どの引数が差し替えの口かは、テストの中の表に
   持ち、関数の形が表と違うと落ちる
-- **React の hook**：「見た目だけ」のファイルは、上の `react` の値の一覧で hook を読み込めない
-  （表示の切り替えの状態を許すかは #349 で決める。それまでは下の表の例外 `react:useState`）
+- **React の hook**：「見た目だけ」のファイルは、上の `react` の値の一覧で hook を読み込めない。
+  `sector-charts.tsx` の `useState` だけを通す（保有の無い業種の折りたたみ。数字も文言も変えない表示の切り替え）
 - **そのほか**：構文として読めないファイル、`"use client"` 以外の指示（`"use server"` など）、型だけでは済まない
   TypeScript の書き方（`enum`、`namespace`）は落とす
 
@@ -194,33 +212,26 @@ API と読み込み先は、使えないものとして扱います。
   引数や props で受け取った部品や要素名を JSX の名前に使うことも同じ
 - 名前を書かずに探す書き方。文字を組み立てるアクセス（`e["vi" + "ew"]`）、`Reflect.get` など
 - 禁止の一覧に無いプロパティとメソッドの名前で、手元の値から辿る道。プロパティの名前は禁止の一覧で見ているので、
-  一覧に無い名前（例：`e.currentTarget.form`、`setAttribute`）は通る。`dashboard.tsx` で、選ばれた `File` の中身を
+  一覧に無い名前（例：`e.currentTarget.form`、`setAttribute`）は通る。選ばれた `File` の中身を
   読むメソッドを呼ばずに取り出して使う書き方（`const read = file.text`）や、`file.slice()` も通る
 - 禁止の一覧に無いグローバルの出口。乱数の `Math.random` のほか、一覧に入れていないブラウザの API は通る
   （一覧はテストの `GLOBAL_EXITS`）
 - 一覧に無い属性で読み込みや移動をすること（例：`<meta>` の `content`。`<meta>` は要素の一覧で落ちる）
-- 表の「（整形だけ）」「（中身は読まない）」のような、使い方の限定。テストが見るのは名前だけ
-  （`dashboard.tsx` の、ファイルの中身を読む 4 つの呼び出しを除く）
+- 表の「（整形だけ）」「（中身は読まない）」「応答を読む」のような、使い方の限定。テストが見るのは名前だけ
+  （ファイルの中身を読む 4 つの呼び出しは、名前で落とす。`submit.ts` の `.text()` が応答のものかどうかは見えない）
 - `app/layout.tsx` の `metadata` に書く外の URL（`icons` など）。要素を書かないので、テストには見えない
 - 地図の外のファイル（CSS、フォントの CSS、アイコン、リンク先の固定のファイル）
 
-**既知の例外。** 今のコードは、移している途中なので、表と違う点があります（main
-`77c6f6ea5d56708f79a05fbddb5177357f026350` 時点の違反から、#350、#351、#352、#354 で消えた分を除いたもの）。テストは、今の違反を「ファイルと違反の種類の組」と、その組が
-ファイルの中に出る数で、既知の例外の一覧に持ちます。一覧に無い違反があっても、一覧にあるのに違反が無くても、
-数が増えても減っても落ちます。一覧に載っているファイルに、同じ違反をもう 1 つ足すことはできません。コードを移す
-PR は、同じ PR で一覧と下の表から行を消すか、数を直します。
+**既知の例外。** 移している間は、表と違う点を、テストが「ファイルと違反の種類の組」と、その組がファイルの中に
+出る数で、既知の例外の一覧に持っていました。#355 で一覧は空になりました。今は、表と違う点が 1 つでもあれば、
+テストが落ちます。一覧の仕組みはテストに残しています。一覧に無い違反があっても、一覧にあるのに違反が無くても、
+数が増えても減っても落ちます。
 
-テストが見つける違いは、次の表のとおりです。「一覧での名前」はテストの中の書き方、「数」はその違反がファイルの
-中に出る数で、この表とテストの一覧が違うと、テストが落ちます。
+テストが見つける違いは、次の表のとおりです。今は 0 行です。「一覧での名前」はテストの中の書き方、「数」はその違反が
+ファイルの中に出る数で、この表とテストの一覧が違うと、テストが落ちます。
 
 | ファイル | 一覧での名前 | 数 | 中身 | 消す Issue |
 | --- | --- | --- | --- | --- |
-| `sector-charts.tsx` | `import:./messages` | 1 | 文言を自分で読み込んでいる（誰が渡すかは #349 で決める） | #349、#355 |
-| `sector-charts.tsx` | `import:./sectors` | 1 | 色（`OTHER_COLOR`）を自分で読み込んでいる。関数の読み込みは #354 で消えた | #355 |
-| `sector-charts.tsx` | `react:useState` | 1 | 折りたたみと軸の切り替えの状態（許すかは #349 で決める） | #349 |
-| `dashboard.tsx` | `element:noscript` | 1 | `<noscript>`（置き場所は #349 で決める） | #349 |
-
-「消す Issue」は Issue の題名から当てたもので、どの PR で消えるかは移す作業で決まります。
 
 **テストが落ちたとき。** 実ファイルのテストは、違う点を「ファイル: 種類:名前」の行で出します。
 「(×2)」は、そのファイルに 2 回出るという意味です。種類ごとの直し方は次のとおりです。テストは承認の対象なので、
@@ -229,22 +240,23 @@ PR は、同じ PR で一覧と下の表から行を消すか、数を直しま�
 - `global`、`property`、`import`、`react`、`next/server`、`element`、`attribute`、`port`、`directive`、`syntax`、
   `test-only`、`biome-ignore`：一覧に無い違反。コードを地図に合わせて直す
 - `(listed as a known exception, but not found)`：既知の例外の一覧にあるのに、違反が無い。コードを移した結果なら、
-  テストの `KNOWN_EXCEPTIONS` と上の表から、同じ行を消す
+  テストの `KNOWN_EXCEPTIONS` と上の表から、同じ行を消す（今は一覧が空なので、出ない）
 - `(found N times, listed with M)`：数が一覧と違う。減ったのなら、テストの一覧と上の表の数を直す。増えたのなら、
-  コードを直す
+  コードを直す（今は一覧が空なので、出ない）
 - `unmapped`：地図に無いファイル。テストの `MAP` と 2.1 節の表に行を足す。git が追っていないファイル
   （`.DS_Store`、エディタの一時ファイル）が `src/client/` か `app/` にあるだけでも出るので、先に消す
 - `port-table`：`storage.ts` か `submit.ts` の関数の形が、テストの `PORTS` と違う。`PORTS` を関数に合わせる
 - `parse`：構文として読めない。コードを直す
 
-次の違いは、名前では分からないので、テストでは見えません。移す作業の中で、人が確かめます。
+次の点は、名前では分からないので、テストでは見えません。PR の差分で、人が確かめます。
 
-- 値に付く文字が、数字の側の束ではなく、部品にある。`sector-charts.tsx` の構成比の「—」、「その他」、「%」は
-  #355 で束に入れる。`dashboard.tsx` の `Yen` の金額の「—」は、#355 の範囲に入れるかを本人に確かめる
-- `dashboard.tsx` の `FindingsList` と `NoticeBand` が、`result-view.ts` の関数（`groupFindings`、
-  `unknownCodeCount`、`asOfParts`）を自分で呼んでいる（#355 で切り出すときに、値で受け取る形にする）
+- 値に付く文字（「—」「その他」「%」）が、数字の側の束ではなく、部品に書かれていないこと。`result-view.test.ts` が、
+  部品のソースにこの 3 つの文字が無いことを見ているが（見出しの「業種別の構成比、%」を除く）、ほかの文字は見ない
 - 部品が、受け取った値からもう一度数えたり選んだりしていないこと（`codes.length`、`held ? … : …`、
   `toLocaleString` など）。境界のテストは名前を見るだけなので、PR の差分で見る
+- 値のまわりの決まった文字で、置き場所を決めていないもの。金額の「円」、配当の範囲の「 〜 」、「（N 行）」、
+  「（N 行目）」、「業種 / N」、「保有の無い業種（N 件）」は、今も部品の JSX に直に書いている
+  （#349 の決定は、「—」「その他」「%」を束に入れ、見出しとボタンの名前を JSX に残すことだけを決めた）
 - `app/layout.tsx` の `metadata` と `viewport` の中身（外の URL を書いていないこと）
 
 表のうち、`app/page.tsx`・`app/layout.tsx`・`app/not-found.tsx` は `"use client"` の無い、サーバー側で動く部品です。
@@ -255,8 +267,8 @@ PR は、同じ PR で一覧と下の表から行を消すか、数を直しま�
 地図の外に置いているファイルは、`app/globals.css`、フォントの CSS（`src/fonts/noto-sans-jp/`）、`app/icon.svg`、
 リンク先の `public/third-party-notices.txt` です。TypeScript ではないので、表に入れていません。
 
-次の行は、置き場所を決めました（#349、2026-12-22）。上の表のセルは変えていません。セルと、境界のテストの許す一覧を
-合わせるのは、「直す Issue」の PR です。境界のテストは名前を見るだけなので、「決まり」のうち使い方の限定は、
+次の行は、置き場所を決めました（#349、2026-12-22）。コード、上の表のセル、境界のテストの許す一覧は、「直す Issue」の
+PR で、この決まりに合わせました（最後は #355）。境界のテストは名前を見るだけなので、「決まり」のうち使い方の限定は、
 描画のテストの期待値と PR の差分で見ます。
 
 | 行 | 置き場所 | 決まり | 直す Issue |
@@ -273,8 +285,10 @@ PR は、同じ PR で一覧と下の表から行を消すか、数を直しま�
 | `<noscript>` | `dashboard.tsx`（つなぎ役）に残す | `noscript` 要素を書けるのは `dashboard.tsx` だけ。中は固定の文言 1 つ | #355（テストの一覧だけ） |
 | ドーナツの色の定数（`SECTOR_COLORS`、`OTHER_COLOR`） | `sectors.ts`（数字）に残す | 「見た目だけ」は色を値で受け取り、`sectors` を読み込まない | #355 |
 
-このうちテストが名前で見つけられるのは、`sector-charts.tsx` の状態（`react:useState`）と文言（`import:./messages`）、
-`<noscript>`（`element:noscript`）の 3 つで、上の既知の例外の表に入れています。「直す Issue」の PR で消します。
+このうちテストが名前で見つけられるのは、`sector-charts.tsx` が読み込む hook（`useState` だけを通す）、
+`sector-charts.tsx` の文言と色の読み込み（`messages` と `sectors` を読み込むと落ちる）、`<noscript>` と `<input>`
+（`dashboard.tsx` だけを通す）、ファイルの中身を読む呼び出しです。#355 で、どれも例外ではなく、許す一覧の決まりに
+なりました。
 
 ## 3. パッケージ構成
 

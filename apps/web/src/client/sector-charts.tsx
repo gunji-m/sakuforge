@@ -1,13 +1,10 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { MESSAGES, unknownIncluded } from "./messages";
-import type { BarsView, DonutView, SectorsView } from "./result-view";
-import { OTHER_COLOR } from "./sectors";
+import type { BarsView, CompositionView, DonutView, SectorAxis } from "./result-view";
+import type { ChartNotes } from "./screen-state";
 
-type Axis = "sector17" | "sector33";
-
-const AXES: readonly { readonly axis: Axis; readonly label: string }[] = [
+const AXES: readonly { readonly axis: SectorAxis; readonly label: string }[] = [
   { axis: "sector17", label: "17 業種" },
   { axis: "sector33", label: "33 業種" },
 ];
@@ -32,18 +29,11 @@ function Donut({ donut }: { readonly donut: DonutView }) {
     offset += length;
     return arc;
   });
-  const legend = [
-    ...donut.segments,
-    ...(donut.other !== null
-      ? [{ key: "other", label: "その他", percent: donut.other.percent, color: OTHER_COLOR }]
-      : []),
-  ];
-  const description = legend.map(({ label, percent }) => `${label} ${percent}%`).join("、");
   return (
     <div className="card donut">
       <h2>業種構成</h2>
-      <svg className="donut-figure" viewBox="0 0 320 320" role="img" aria-label={description}>
-        <circle cx="160" cy="160" r={RADIUS} fill="none" stroke={OTHER_COLOR} strokeWidth="44" />
+      <svg className="donut-figure" viewBox="0 0 320 320" role="img" aria-label={donut.description}>
+        <circle cx="160" cy="160" r={RADIUS} fill="none" stroke={donut.ground} strokeWidth="44" />
         {arcs.map(({ key, color, length, offset: start }) => (
           <circle
             key={key}
@@ -66,13 +56,13 @@ function Donut({ donut }: { readonly donut: DonutView }) {
         </text>
       </svg>
       <ul className="legend">
-        {legend.map(({ key, label, percent, color }) => (
+        {donut.legend.map(({ key, label, percent, color }) => (
           <li key={key}>
             <span className="legend-label">
               <Swatch color={color} />
               {label}
             </span>
-            <span>{percent}%</span>
+            <span>{percent}</span>
           </li>
         ))}
       </ul>
@@ -117,7 +107,7 @@ function Bars({ bars, twoColumns }: { readonly bars: BarsView; readonly twoColum
                 <line x1="0" y1="5" x2="100" y2="5" className="bar-unheld" />
               )}
             </svg>
-            <span className="bar-value">{percent ?? "—"}</span>
+            <span className="bar-value">{percent}</span>
           </li>
         </Fragment>
       ))}
@@ -126,16 +116,19 @@ function Bars({ bars, twoColumns }: { readonly bars: BarsView; readonly twoColum
 }
 
 export function SectorCharts({
-  sectors,
-  unknownCount,
+  composition,
+  notes,
+  axis,
+  onAxisChange,
 }: {
-  /** Both axes, already formatted (`result-view.ts`). The axis to show is chosen here. */
-  readonly sectors: SectorsView;
-  /** Stock codes the stock master did not know; they are counted as unclassified (#160). */
-  readonly unknownCount: number;
+  /** The composition on the chosen axis, already formatted (`result-view.ts`). */
+  readonly composition: CompositionView;
+  /** The sentences by the charts, each a text or null (`chartNotes` in `screen-state.ts`). */
+  readonly notes: ChartNotes;
+  /** The chosen axis. The choice is kept by the part that draws this one (`dashboard.tsx`). */
+  readonly axis: SectorAxis;
+  readonly onAxisChange: (axis: SectorAxis) => void;
 }) {
-  const [axis, setAxis] = useState<Axis>("sector17");
-  const composition = sectors[axis];
   return (
     <section className="charts" aria-label="業種の構成">
       {composition.status === "computed" ? (
@@ -143,7 +136,7 @@ export function SectorCharts({
       ) : (
         <div className="card donut">
           <h2>業種構成</h2>
-          <p className="figure-note">{MESSAGES.notComputable}</p>
+          <p className="figure-note">{notes.notComputable}</p>
         </div>
       )}
       <div className="card-outline bars-card">
@@ -158,7 +151,7 @@ export function SectorCharts({
                   type="button"
                   className="toggle-option"
                   aria-pressed={axis === option.axis}
-                  onClick={() => setAxis(option.axis)}
+                  onClick={() => onAxisChange(option.axis)}
                 >
                   {option.label}
                 </button>
@@ -166,9 +159,7 @@ export function SectorCharts({
             </div>
           </div>
         </div>
-        {composition.status === "computed" && unknownCount > 0 && (
-          <p className="figure-note">{unknownIncluded(unknownCount)}</p>
-        )}
+        {notes.unknownIncluded !== null && <p className="figure-note">{notes.unknownIncluded}</p>}
         {composition.status === "computed" && (
           <Bars bars={composition.bars} twoColumns={axis === "sector33"} />
         )}

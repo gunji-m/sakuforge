@@ -1,9 +1,23 @@
 import { expect, test, vi } from "vitest";
 import { type InspectResponse, parseInspectResponse } from "./api-response";
-import { MESSAGES } from "./messages";
-import { type Action, INITIAL_STATE, reduce, type State } from "./screen-state";
+import { asOfMonthEnd, MESSAGES, omittedFindings, sourceLine, unknownIncluded } from "./messages";
+import {
+  type Action,
+  chartNotes,
+  INITIAL_STATE,
+  noticeView,
+  reduce,
+  type State,
+} from "./screen-state";
 import { type StoredResult, saveResult } from "./storage";
-import { aggregated, aggregation, inspection, inspectionFailed, stockMaster } from "./test-data";
+import {
+  aggregated,
+  aggregation,
+  failedFinding,
+  inspection,
+  inspectionFailed,
+  stockMaster,
+} from "./test-data";
 
 const savedAt = "2026-11-12T09:00:00.000Z";
 
@@ -218,4 +232,139 @@ test("消せなかったら、表示を残してそのことを伝える", () =>
     ...shown,
     notices: [{ kind: "message", text: MESSAGES.clearFailed }],
   });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The texts the parts are handed (#355): the band of a notice, and the sentences by the charts
+// ---------------------------------------------------------------------------------------------
+
+test("文言だけの通知の束は、文言をそのまま持つ", () => {
+  expect(noticeView({ kind: "message", text: MESSAGES.fileName })).toEqual({
+    kind: "message",
+    text: MESSAGES.fileName,
+  });
+});
+
+test("取り込めなかった通知の束は、題、code ごとの行、省いた件数の文、出典の行を文字で持つ", () => {
+  const findings = [
+    { code: "b_code", severity: "error", message: "合成の文言 B", row: 9 },
+    { code: "a_code", severity: "error", message: "合成の文言 A", row: 4 },
+    { code: "b_code", severity: "error", message: "合成の文言（画面に出ない）", row: 2 },
+    { code: "b_code", severity: "error", message: "合成の文言 B", row: 9 },
+    { code: "c_code", severity: "error", message: "合成の文言 C" },
+  ] as const;
+  const view = noticeView({
+    kind: "inspection_failed",
+    findings,
+    omitted: 50,
+    stockMaster: { source: "合成データ", asOf: "2026-09-30" },
+  });
+  expect(view).toEqual({
+    kind: "inspection_failed",
+    title: MESSAGES.inspectionFailed,
+    // One line per code in the order the codes first appear; the rows joined, each row once.
+    findings: [
+      { code: "b_code", message: "合成の文言 B", rows: "9、2" },
+      { code: "a_code", message: "合成の文言 A", rows: "4" },
+      { code: "c_code", message: "合成の文言 C", rows: null },
+    ],
+    omitted: omittedFindings(50),
+    // The pieces of `sourceLine`, not one string; the month is not padded.
+    source: ["出典：", "合成データ", "（", "2026年9月末時点", "）"],
+  });
+  expect(view.kind === "inspection_failed" && view.source).toEqual(
+    sourceLine("合成データ", asOfMonthEnd("2026", 9)),
+  );
+});
+
+test("省いた所見が無ければその文は null、銘柄マスターによる所見が無ければ出典の行は null", () => {
+  const base = { kind: "inspection_failed", findings: [], omitted: 0, stockMaster: null } as const;
+  expect(noticeView(base)).toEqual({
+    kind: "inspection_failed",
+    title: MESSAGES.inspectionFailed,
+    findings: [],
+    omitted: null,
+    source: null,
+  });
+  expect(noticeView({ ...base, omitted: 1 })).toMatchObject({
+    omitted: omittedFindings(1),
+    source: null,
+  });
+  expect(
+    noticeView({ ...base, stockMaster: { source: "合成データ", asOf: "2027-01-31" } }),
+  ).toMatchObject({
+    omitted: null,
+    source: ["出典：", "合成データ", "（", "2027年1月末時点", "）"],
+  });
+  // Row 0 is a row: the line has a text, not null.
+  expect(
+    noticeView({
+      ...base,
+      findings: [{ code: "a_code", severity: "error", message: "A", row: 0 }],
+    }),
+  ).toMatchObject({ findings: [{ code: "a_code", message: "A", rows: "0" }] });
+});
+
+test("未知コードの通知の束は、注意の文、件数、「、」でつないだコードを持つ", () => {
+  expect(
+    noticeView({ kind: "unknown_codes", text: "合成の注意の文言", codes: ["9D9D", "9E9E"] }),
+  ).toEqual({ kind: "unknown_codes", text: "合成の注意の文言", count: 2, codes: "9D9D、9E9E" });
+  expect(noticeView({ kind: "unknown_codes", text: "x", codes: ["9D9D"] })).toEqual({
+    kind: "unknown_codes",
+    text: "x",
+    count: 1,
+    codes: "9D9D",
+  });
+  expect(noticeView({ kind: "unknown_codes", text: "x", codes: [] })).toMatchObject({
+    count: 0,
+    codes: "",
+  });
+});
+
+test("状態が持つ通知から束を作っても、状態の通知は書き換わらない（reduce と Notice の形はそのまま）", () => {
+  const failed = finished(empty, inspectionFailed());
+  const [notice] = failed.notices;
+  if (notice === undefined) throw new Error("合成テストデータが不正です");
+  const before = JSON.stringify(notice);
+  expect(Object.keys(notice).sort()).toEqual(["findings", "kind", "omitted", "stockMaster"]);
+  expect(noticeView(notice)).toEqual({
+    kind: "inspection_failed",
+    title: MESSAGES.inspectionFailed,
+    findings: [{ code: "holding_count_invalid", message: failedFinding.message, rows: "2" }],
+    omitted: null,
+    source: null,
+  });
+  expect(JSON.stringify(notice)).toBe(before);
+  const withUnknown = finished(empty, unknownCodes);
+  expect(withUnknown.notices).toEqual([
+    { kind: "unknown_codes", text: "合成の注意の文言", codes: ["9D9D", "9E9E"] },
+  ]);
+  expect(withUnknown.notices.map(noticeView)).toEqual([
+    { kind: "unknown_codes", text: "合成の注意の文言", count: 2, codes: "9D9D、9E9E" },
+  ]);
+});
+
+test.each([
+  ["computed", 0, null, null],
+  ["computed", 1, null, unknownIncluded(1)],
+  ["computed", 300, null, unknownIncluded(300)],
+  ["not_computable", 0, MESSAGES.notComputable, null],
+  // Without a composition there is no line about unknown stock codes either.
+  ["not_computable", 3, MESSAGES.notComputable, null],
+] as const)(
+  "図のそばの 2 つの文：構成が %s で未知コードが %s 件なら、計算できない文は %j、未分類の文は %j",
+  (status, unknownCount, notComputable, included) => {
+    expect(chartNotes(status, unknownCount)).toEqual({
+      notComputable,
+      unknownIncluded: included,
+    });
+  },
+);
+
+test("図のそばの文は、計算できたときは「計算できない」が null、できなかったときは必ず文字になる", () => {
+  for (const unknownCount of [0, 1, 2, 300]) {
+    expect(chartNotes("computed", unknownCount).notComputable).toBeNull();
+    expect(chartNotes("not_computable", unknownCount).notComputable).toBe(MESSAGES.notComputable);
+    expect(chartNotes("not_computable", unknownCount).unknownIncluded).toBeNull();
+  }
 });
