@@ -217,6 +217,12 @@ test("scriptNonces は、コメントと script の中身に書かれたタグ�
   ).toEqual([nonce]);
 });
 
+test("scriptNonces は、名前が続くだけの終わりのタグでは script を終わらせない", () => {
+  const quoted = `<script nonce="${nonce}">"</scriptx><script>"</script >`;
+  expect(scriptNonces(quoted)).toEqual([nonce]);
+  expect(scriptNonces(`${quoted}<script>x</script>`)).toEqual([nonce, null]);
+});
+
 test("scriptNonces は、すぐ閉じる形のコメントの後ろにある script を数える", () => {
   expect(scriptNonces("<!--><script>x</script><p>-->")).toEqual([null]);
   expect(scriptNonces("<!---><script>x</script> -->")).toEqual([null]);

@@ -18,7 +18,8 @@ from unittest import mock
 
 import approval_gate as g
 
-APPROVAL_PATHS = Path(__file__).resolve().parent.parent / "approval-paths"
+ROOT = Path(__file__).resolve().parents[2]
+APPROVAL_PATHS = ROOT / ".github" / "approval-paths"
 
 
 class ApprovalPathsTest(unittest.TestCase):
@@ -36,6 +37,8 @@ class ApprovalPathsTest(unittest.TestCase):
             "vitest.config.mts",
             "apps/web/vitest.config.ts",
             "vite.config.ts",
+            "apps/web/vitest.config.test.ts",
+            "packages/core/vite.config.test.ts",
             "biome.json",
             "biome.jsonc",
             ".gitignore",
@@ -57,6 +60,131 @@ class ApprovalPathsTest(unittest.TestCase):
         ]:
             with self.subTest(path=path):
                 self.assertFalse(self.needs(path))
+
+    def test_documents_outside_the_rules_stay_outside(self) -> None:
+        for path in [
+            "README.md",
+            "LICENSE",
+            "SECURITY.md",
+            "docs/design.md",
+            "docs/operations.md",
+        ]:
+            with self.subTest(path=path):
+                self.assertFalse(self.needs(path))
+
+    def test_the_lines_that_exclude_are_only_these(self) -> None:
+        lines = [line.strip() for line in APPROVAL_PATHS.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([line for line in lines if line.startswith("!")], [
+            "!/README.md",
+            "!/LICENSE",
+            "!/SECURITY.md",
+            "!docs/design.md",
+            "!docs/operations.md",
+            "!apps/web/**/*.test.ts",
+            "!packages/core/**/*.test.ts",
+            "!apps/web/src/client/test-data.ts",
+            "!apps/web/src/server/test-stock-master.ts",
+        ])
+
+    def test_the_files_to_protect_exist_and_need_approval(self) -> None:
+        """実物のパスを並べる。名前の打ち間違いや移動に気付けるよう、ファイルがあることも見る。"""
+        for path in [
+            # 規則の正本
+            "AGENTS.md",
+            "docs/decisions/0001-declaration-and-origin.md",
+            "docs/decisions/0007-client-boundary-map.md",
+            "docs/domain-rules.md",
+            "docs/input-trust-principles.md",
+            "docs/external-data-policy.md",
+            "docs/git-workflow.md",
+            "docs/layer-operations.md",
+            # 関門とワークフロー
+            ".github/approval-paths",
+            ".github/dependabot.yml",
+            ".github/pull_request_template.md",
+            ".github/scripts/approval_gate.py",
+            ".github/scripts/cleanup_merged.py",
+            ".github/scripts/implement_gate.py",
+            ".github/scripts/test_approval_gate.py",
+            ".github/workflows/approval-gate.yml",
+            ".github/workflows/auto-merge.yml",
+            ".github/workflows/ci.yml",
+            ".github/workflows/claude-review.yml",
+            ".github/workflows/cleanup.yml",
+            ".github/workflows/implement.yml",
+            # 境界のテスト
+            "apps/web/src/client-boundary.test.ts",
+            "apps/web/src/import-boundary.test.ts",
+            # 依存、install、配備、開発環境の設定
+            "package.json",
+            "apps/web/package.json",
+            "packages/core/package.json",
+            "pnpm-lock.yaml",
+            "pnpm-workspace.yaml",
+            ".node-version",
+            ".gitignore",
+            "biome.json",
+            "tsconfig.base.json",
+            "apps/web/tsconfig.json",
+            "packages/core/tsconfig.json",
+            "apps/web/vercel.json",
+            ".devcontainer/devcontainer.json",
+            # 計算の中身
+            "packages/core/src/aggregation/aggregate.ts",
+            "packages/core/src/inspection/inspect.ts",
+            "apps/web/src/client/format.ts",
+            "apps/web/src/client/sectors.ts",
+            # データの扱い
+            "apps/web/app/api/inspect/route.ts",
+            "apps/web/next.config.ts",
+            "apps/web/proxy.ts",
+            "apps/web/scripts/fetch-stock-master.mjs",
+            "apps/web/src/client/storage.ts",
+            "apps/web/src/client/submit.ts",
+            "apps/web/src/server/read-body.ts",
+            "apps/web/src/server/response.ts",
+            "apps/web/src/server/security-headers.ts",
+            "apps/web/src/server/stock-master.ts",
+            # 画面、文言、見た目の指定
+            "apps/web/app/globals.css",
+            "apps/web/app/layout.tsx",
+            "apps/web/app/page.tsx",
+            "apps/web/src/client/dashboard.tsx",
+            "apps/web/src/client/footer.tsx",
+            "apps/web/src/client/messages.ts",
+            "apps/web/src/__snapshots__/initial.html",
+        ]:
+            with self.subTest(path=path):
+                self.assertTrue((ROOT / path).is_file())
+                self.assertTrue(self.needs(path))
+
+    def test_kinds_of_files_that_no_line_names_need_approval(self) -> None:
+        for path in [
+            # 新しい設定ファイル
+            "turbo.json",
+            ".editorconfig",
+            ".tool-versions",
+            "apps/web/postcss.config.mjs",
+            "apps/web/instrumentation.ts",
+            # 新しいディレクトリ
+            "tools/check.py",
+            "tools/check.test.ts",
+            "packages/other/src/index.ts",
+            "packages/other/src/index.test.ts",
+            "apps/other/app/page.tsx",
+            # 新しいワークフロー
+            ".github/workflows/new.yml",
+            ".github/workflows/check.test.ts",
+            ".github/actions/setup/action.yml",
+            # 新しい文書と見た目の指定
+            "docs/new.md",
+            "docs/decisions/9999-new.md",
+            "apps/web/app/other.css",
+            "apps/web/src/client/other.module.css",
+            "apps/web/public/other.svg",
+        ]:
+            with self.subTest(path=path):
+                self.assertTrue(self.needs(path))
 
     def test_shipped_code_needs_approval(self) -> None:
         for path in ["apps/web/src/client/dashboard.tsx", "apps/web/app/page.tsx", "AGENTS.md"]:
@@ -86,6 +214,8 @@ class ApprovalPathsTest(unittest.TestCase):
             ".claude/settings.json",
             ".claude/skills/x/SKILL.md",
             ".claude/hooks/check.test.ts",
+            "apps/web/.claude/hooks/check.test.ts",
+            "packages/core/src/.claude/check.test.ts",
             "docs/.claude/settings.json",
             "CLAUDE.md",
             "docs/CLAUDE.md",
@@ -112,11 +242,36 @@ class ApprovalPathsTest(unittest.TestCase):
             ".husky/pre-commit",
             "docs/.husky",
             "docs/.husky/pre-commit",
+            "apps/web/.husky/check.test.ts",
+            "apps/web/.husky/_/check.test.ts",
+            "packages/core/src/.husky/_/check.test.ts",
         ]:
             with self.subTest(path=path):
                 self.assertTrue(self.needs(path))
 
-    def test_names_that_only_look_similar_stay_outside(self) -> None:
+    def test_names_that_only_look_similar_to_an_excluded_one_need_approval(self) -> None:
+        for path in [
+            "docs/README.md",
+            "apps/web/README.md",
+            "packages/core/LICENSE",
+            "docs/SECURITY.md",
+            "design.md",
+            "docs/deep/design.md",
+            "docs/design.md.bak",
+            "docs/design.mdx",
+            "x/docs/operations.md",
+            "apps/web/src/client/x.test.tsx",
+            "apps/web/src/client/x.test.ts.bak",
+            "apps/web/src/client/xtest.ts",
+            "apps/web/src/client/test-data.tsx",
+            "apps/web/src/client/deep/test-data.ts",
+            "apps/web/src/server/test-data.ts",
+            "apps/web/src/client/test-stock-master.ts",
+        ]:
+            with self.subTest(path=path):
+                self.assertTrue(self.needs(path))
+
+    def test_names_that_only_look_similar_to_a_config_need_approval_too(self) -> None:
         for path in [
             "docs/claude-notes.md",
             "docs/CLAUDE.md.bak",
@@ -138,10 +293,9 @@ class ApprovalPathsTest(unittest.TestCase):
             "docs/ripgreprc",
             "docs/gitmodules.md",
             "docs/husky/notes.md",
-            "apps/web/src/client/storage.test.ts",
         ]:
             with self.subTest(path=path):
-                self.assertFalse(self.needs(path))
+                self.assertTrue(self.needs(path))
 
 
 class RulesTest(unittest.TestCase):
@@ -357,6 +511,30 @@ class MainTest(unittest.TestCase):
         code, out = self.run_main(files=["docs/design.md"])
         self.assertEqual(code, 0)
         self.assertIn("承認が要るパスに触れていない", out)
+
+    def test_with_the_real_rules_a_pr_of_excluded_files_only_passes(self) -> None:
+        self.RULES = APPROVAL_PATHS.read_text(encoding="utf-8")
+        for files in [
+            ["docs/design.md"],
+            ["docs/design.md", "README.md", "apps/web/src/client/footer.test.ts"],
+        ]:
+            with self.subTest(files=files):
+                self.assertEqual(self.run_main(files=files), (0, "承認が要るパスに触れていない。\n"))
+
+    def test_with_the_real_rules_one_other_file_makes_the_pr_wait(self) -> None:
+        self.RULES = APPROVAL_PATHS.read_text(encoding="utf-8")
+        for path in [
+            "packages/core/src/aggregation/aggregate.ts",
+            "apps/web/src/client/storage.ts",
+            "pnpm-lock.yaml",
+            "apps/web/src/client/messages.ts",
+            "apps/web/app/globals.css",
+            "tools/new.toml",
+        ]:
+            with self.subTest(path=path):
+                self.assertEqual(self.run_main(files=["docs/design.md", path]), (
+                    1, f"承認が要るパスに触れている：\n  {path}\n"
+                       "本人が「本人承認」ラベルを付けるまで止める。\n"))
 
     def test_a_pr_into_another_branch_fails_before_the_judgement(self) -> None:
         code, _ = self.run_main(files=["docs/design.md"], base_ref="other")

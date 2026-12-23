@@ -29,7 +29,7 @@ GitHub の branch protection／ruleset で`main`を守ります。
 
 ## GitHub の側で有効にしておく設定
 
-CIの`validate`が行うのは lint・typecheck・test・build と、`.github/scripts` の Python のテストです。秘密情報の混入と、依存の既知の脆弱性は、
+CIの`validate`が行うのは lint・typecheck・test・build、`.github/scripts` の Python のテスト、build した物を起動しての確かめ（[設計](design.md)の7.1）です。秘密情報の混入と、依存の既知の脆弱性は、
 GitHub の次の設定で守ります。無効にするときは、代わりの守りを先に決めます（#188）。
 
 - secret scanning と push protection（秘密情報を含む push を、push の時点で止める）

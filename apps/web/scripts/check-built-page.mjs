@@ -120,9 +120,10 @@ export function scriptNonces(html) {
     const tag = readStartTag(html, open + "<script".length);
     nonces.push(tag.nonce);
     if (tag.end === -1) break;
-    const close = lower.indexOf("</script", tag.end);
+    // Only a space, a slash or `>` after the name ends the script: `</scriptx` is still its text.
+    const close = lower.slice(tag.end).search(/<\/script[\s/>]/);
     if (close === -1) break;
-    at = close + "</script".length;
+    at = tag.end + close + "</script".length;
   }
   return nonces;
 }
