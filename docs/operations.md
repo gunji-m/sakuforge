@@ -33,7 +33,8 @@ Vercel に載せたアプリを、確かめる・公開する・止める・戻�
   前の配備が残ります（[設計](design.md)の 4.4）。オンに戻すのは本人の操作です
 - Build Command を `next build` にすると銘柄マスターの取得が飛ばされ、build が `stock master rejected: unreadable` で
   止まります。`STOCK_MASTER_URL` は GitHub の contents API の形（`https://api.github.com/repos/<owner>/<repo>/contents/<path>`、
-  既定以外のブランチなら `?ref=<branch>`）にします。ブラウザの `github.com/.../blob/...` の形だと `http_404` になります（#113）
+  既定以外のブランチなら `?ref=<branch>`）にします。ブラウザの `github.com/.../blob/...` の形だと、取得せずに
+  `url_missing_or_not_allowed` で止まります。contents API の形でも、path やブランチが違うと `http_404` になります（#113、#293）
 - WAF のレート制限は、Firewall → Configure の Rate Limit の規則 1 つで掛けます（Hobby は 1 つまで）。条件は **Request Path** の
   `Matches expression` で `^/(?!_next/static/|icon\.svg$|third-party-notices\.txt$)` にします（`proxy.ts` の
   matcher から `api/inspect` の除外を外した形。静的ファイルは数えません）。使っていない画像の最適化の入口 `/_next/image` は、

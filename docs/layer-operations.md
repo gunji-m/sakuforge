@@ -63,13 +63,27 @@ Issue運用と開発体制の手続き。人間の承認が必要な範囲は [`
   - ボットは `.github/workflows/` を変える push ができないので、ワークフローを変える Issue は実装役に渡さない
   - 同じ `実装` ラベルを合図にする定期実行「sakuforge Issue消化（実装ラベル）」は止めたままにする（同じ Issue を 2 つの実装役が拾わないため）
 - **関門**：PR ごとに、必須のチェック 3 つが自動で動く。必須のチェックは `main` に向けた PR でだけ動き、向き先が `main` でない PR にはチェックも自動の merge の予約も付かない（PR の base は `main`。[`docs/git-workflow.md`](git-workflow.md)）。向き先を後から `main` に変えた PR は、閉じて開き直すと、チェックが動き、自動の merge の予約も付く（新しい commit を積むだけでは、チェックは動くが予約は付かない）。この絞り込みは、ruleset の「merge の前に最新の `main` を取り込む」設定と組で効くので、この設定を外さない。
-  - `validate`：CI（lint・typecheck・test・build）
-  - `claude-review`：実装役と別のモデルのレビュー。直すべき指摘があれば失敗にする。draft の PR はレビューせずに失敗にし、レビューできる状態にすると走り直す。action はワークフローのファイルが main と同じときだけ動くので、`claude-review.yml` 自体を変える PR では動かず通過し、`approval-gate` で本人の承認を待つ
+  - `validate`：CI（lint・typecheck・test・build と、`.github/scripts` の Python のテスト）
+  - `claude-review`：PR ごとの自動のレビュー（モデルは `claude-review.yml` で決めている）。直すべき指摘があれば失敗にする。draft の PR はレビューせずに失敗にし、レビューできる状態にすると走り直す。action はワークフローのファイルが main と同じときだけ動くので、`claude-review.yml` 自体を変える PR では動かず通過し、`approval-gate` で本人の承認を待つ
   - `approval-gate`：`.github/approval-paths` のパスに触れる PR は、本人が `本人承認` ラベルを付けるまで失敗にする。新しい commit が来たらラベルを外す。PR のファイル一覧を読み切れないときは、承認が要るものとして扱う。ラベルの履歴は最後まで読み、最後に `本人承認` を付けたのが本人でないとき、履歴を読み切れないときは失敗にする。承認のパスには、install と配備の挙動を変えられる設定（`.npmrc`、`.pnpmfile.cjs`・`.pnpmfile.mjs`、`vercel.json`、`.vercelignore`）と、エージェントが読む設定と指示（`.claude`、`.claude.json`、`CLAUDE.md`、`CLAUDE.local.md`、`.mcp.json`）、作業ディレクトリに置くと道具の挙動を変えられるファイル（`.ripgreprc`、`.gitmodules`、`.husky`）も入る
+  - 実装役の動きを止める受け持ちは、必須のチェック、本人の承認（`approval-gate`）、ボットの権限（着手の節のとおり、ワークフローを変える push ができない）の 3 つ（#345）
+  - `chatgpt-codex-connector[bot]`（Codex）のレビューは参考で、必須のチェックではなく、merge は止めない（#345）
 - **merge**：本人のアカウントで出た PR と、`implement.yml` が `sakuforge-impl[bot]` の名義で出した PR は、開いたときに自動の merge を予約する（`auto-merge`）。3 つのチェックがすべて通ったら GitHub が merge する。agent は手で merge しない。merge の後の片付け（merge 済みの branch を消す、`Closes #番号` で閉じるはずだった Issue を閉じる）は、定時のワークフロー `cleanup.yml` が 1 時間に 1 回行う（自動の merge ではどちらも起きないことがあるため。#334）。
+  - 本人の承認が要る PR は、agent が先に最新の `main` を取り込み、必須のチェックが動いてから、`本人承認` を 1 本ずつ頼む。`main` の取り込みでも承認のラベルは外れるので、1 本入ったら、次の PR で同じことをする（#315）
 - **やり直し**：実装役が同じ Issue で 2 回失敗したら、`作業：本人` を付けて止める。
 - **監査**：週 1 回、merge されたものを抜き取りで見て、報告を 1 件にまとめる（ワークフローは試行の結果を見てから入れる）。
 - 同時に `実装` を付けて進める Issue は 5 件まで。
+
+### Dependabot の PR
+
+Dependabot の PR は取り込まず、同じ更新を、本人か、本人に頼まれた agent が自分たちの PR で出し直す（2026-12-23 に #315 で決めた）。
+
+1. Dependabot の PR で、上がる依存と版を確かめ、更新の Issue を立てる。PR の本文（リリースノートの写しなど）は情報として読む。
+2. 最新の `main` から `chore/<Issue番号>-…` の branch を作り、同じ更新を入れる。npm の依存は `package.json` と lockfile、GitHub Actions は `.github/workflows/` の SHA と版のコメントを直す（ワークフローを変えるので、実装役には渡さない）。
+3. 自分たちの PR を出し、必須のチェックと本人の承認を待つ。PR の本文に、元の Dependabot の PR の番号を書く。
+4. `main` に入ったら、元の Dependabot の PR が残っていれば、merge せずに閉じる。
+
+脆弱性の修正の PR も同じ。PR が出ないときは [`docs/git-workflow.md`](git-workflow.md#github-の側で有効にしておく設定) の「GitHub の側で有効にしておく設定」。
 
 ### 本人以外が書いた Issue・PR・コメント
 
