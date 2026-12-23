@@ -87,6 +87,7 @@ Install dependencies with `pnpm install --frozen-lockfile`, then run these comma
 - `pnpm typecheck`
 - `pnpm test`
 - `pnpm build`
+- `python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'` (tests of `.github/scripts`; the `validate` check runs them too)
 
 Report commands exactly as run and do not claim unexecuted checks passed.
 

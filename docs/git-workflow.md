@@ -29,7 +29,7 @@ GitHub の branch protection／ruleset で`main`を守ります。
 
 ## GitHub の側で有効にしておく設定
 
-CIの`validate`が行うのは lint・typecheck・test・build です。秘密情報の混入と、依存の既知の脆弱性は、
+CIの`validate`が行うのは lint・typecheck・test・build と、`.github/scripts` の Python のテストです。秘密情報の混入と、依存の既知の脆弱性は、
 GitHub の次の設定で守ります。無効にするときは、代わりの守りを先に決めます（#188）。
 
 - secret scanning と push protection（秘密情報を含む push を、push の時点で止める）
@@ -37,6 +37,11 @@ GitHub の次の設定で守ります。無効にするときは、代わりの�
 - Private vulnerability reporting（[`SECURITY.md`](../SECURITY.md) が案内している窓口）
 
 上の設定と ruleset が有効であることは、2026-11-17 に GitHub の画面で確かめました（#188）。
+
+間接の依存では、Dependabot security updates が失敗して修正の PR が出ないことがあります（2026-12-17 と 12-20 の `vite`、#341）。
+定期の点検で Open の Dependabot alerts と `pnpm audit` を見て、alert が Open のまま PR が無ければ、手で lockfile を上げる PR を
+出します（`pnpm update <名前> --recursive --depth Infinity`）。入れるのは公開から 7 日たった版で、待てないときの外し方は
+[README](../README.md#開発環境dev-container) にあります。
 
 本人以外の書き込みを止めるため、次も有効にします（#200、[`docs/layer-operations.md`](layer-operations.md) の「本人以外が書いた Issue・PR・コメント」）。
 
@@ -52,6 +57,11 @@ GitHub の次の設定で守ります。無効にするときは、代わりの�
 Interaction limits を掛けたまま、外部のアカウントから非公開の報告（Private vulnerability reporting）を出せるかは、2026-12-07 に GitHub の公式資料で確かめました（#297）。Interaction limits が止める操作（コメント、Issue を開く、PR を作る、リアクション、コメントの編集、Issue・PR のタイトルの編集）に、非公開の報告は入っていません。ただし資料に明記は無く一覧からの推測で、外部のアカウントから実際に出しては試していません。
 
 実装役の名義には GitHub App `sakuforge-impl` を使います（#325）。入れた先はこのリポジトリだけで、権限は Contents・Issues・Pull requests の Read and write と Metadata の Read-only です（Workflows は付けない）。鍵は Actions の Environment `implement`（Deployment branches は `main` だけ）のシークレット `SAKUFORGE_IMPL_APP_PRIVATE_KEY` に、App ID は同じ Environment の変数 `SAKUFORGE_IMPL_APP_ID` に置きます。
+
+自動の merge と開発体制（[`docs/layer-operations.md`](layer-operations.md)）は、次の設定とラベルにも頼ります。設定が有効で、ラベルが 2 つともあることを、2026-12-23 に GitHub の API から読んで確かめました（#345）。
+
+- Settings → General の「Allow auto-merge」（`allow_auto_merge`）。オフだと、自動の merge を予約できない
+- ラベル `本人承認` と `実装`。無いと、本人の承認と、実装役への着手の合図を出せない
 
 ## Branch命名
 
