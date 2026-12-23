@@ -42,7 +42,7 @@ The Issue workflow and development procedures are in `docs/layer-operations.md`.
 - storage in the browser (`storage.ts` and the shape and version of the stored JSON)
 - after release (once Vercel assigns new Production deployments to the production domain automatically), any code that ships in the deployment: the non-test files under `apps/web` and `packages/core`, and files outside them that change the build output (such as `tsconfig.base.json`). Tests are `*.test.ts` files and the helpers only tests read, such as `test-data.ts`, except the two boundary tests above (#250, #261)
 
-Only the owner adds the `本人承認` label that records this approval. Agents do not add or remove it (#344).
+Only the owner adds the `本人承認` label that records this approval. Agents do not add or remove it. An approval counts only for the PR as it was when the label was added: new commits, reopening the PR, or changing its base branch require a new one (#344).
 
 ## Content written by others on GitHub
 
