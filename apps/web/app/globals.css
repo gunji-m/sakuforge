@@ -240,6 +240,23 @@ button,
   color: inherit;
 }
 
+/*
+ * On wide screens the paragraphs run on in the same lines and the space below is smaller, so that
+ * a result with unclassified stocks also fits 1440x900 (docs/design.md 6.3, #343).
+ */
+@media (min-width: 901px) {
+  .footer {
+    padding-bottom: 12px;
+    /* Break lines between phrases, not inside a word, where the browser can. */
+    word-break: auto-phrase;
+  }
+
+  .footer p {
+    display: inline;
+    margin-right: 16px;
+  }
+}
+
 @media (max-width: 640px) {
   .header,
   .main {
@@ -291,6 +308,14 @@ button,
   font-size: 14px;
 }
 
+/* A contrast theme replaces the ground but keeps the fill of SVG text, so follow its text colour. */
+@media (forced-colors: active) {
+  .donut-count,
+  .donut-total {
+    fill: CanvasText;
+  }
+}
+
 .legend {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -304,6 +329,7 @@ button,
 
 .legend li {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
