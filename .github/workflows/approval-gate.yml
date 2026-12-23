@@ -50,6 +50,13 @@ jobs:
           persist-credentials: false
           sparse-checkout: .github/scripts
 
+      - name: Temporary check of the history fields
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api "repos/$REPO/issues/398/events?per_page=100" --jq '[.[] | select(.event == "labeled")] | map({l: .label.name, has: has("performed_via_github_app"), via: (.performed_via_github_app != null)})'
+
       - name: Judge
         env:
           GH_TOKEN: ${{ github.token }}
