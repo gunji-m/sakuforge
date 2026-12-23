@@ -293,6 +293,20 @@ test("描く状態は、名前のとおりの状態になっている", () => {
   expect(STATES["sending-with-result"]?.result).not.toBeNull();
 });
 
+// A disabled input loses the focus, and it does not come back when the import ends (#221). That
+// the focus stays is seen in a browser only; `client/sector-charts.test.ts` keeps the code of it.
+test("送信中のファイルの input は disabled にせず、aria-disabled で伝える", () => {
+  const input = (name: string) => render(STATES[name]).match(/<input [^>]*>/)?.[0];
+  for (const name of ["sending-empty", "sending-with-result"]) {
+    expect(input(name), name).toMatch(/ aria-disabled="true"/);
+    expect(input(name), name).not.toMatch(/ disabled=/);
+  }
+  for (const name of ["empty", "result-dividend-range"]) {
+    expect(input(name), name).toMatch(/^<input /);
+    expect(input(name), name).not.toMatch(/disabled/);
+  }
+});
+
 // ---------------------------------------------------------------------------------------------
 // Where the texts are split (#353, #354)
 // ---------------------------------------------------------------------------------------------
