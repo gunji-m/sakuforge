@@ -1,7 +1,7 @@
 name: approval-gate
 
 # 承認が要るパス（.github/approval-paths）に触れる PR を、本人が「本人承認」ラベルを付けるまで止める。
-# 新しい commit が来たら、前の承認を外す。
+# PR が更新されたら（新しい commit、開き直し）、前の承認を外す。
 # 必須のチェックは、main に向けた PR でだけ動かす。
 
 on:
@@ -14,9 +14,10 @@ permissions:
   pull-requests: write
   issues: write
 
+# 承認を外す途中で打ち切らない
 concurrency:
   group: approval-gate-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   approval-gate:
@@ -24,13 +25,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Drop stale approval on new commits
-        if: github.event.action == 'synchronize' && github.event.pull_request.head.repo.full_name == github.repository
+      # ラベルが付いていないとき（404）だけは続ける。ほかの失敗では止める
+      - name: Drop stale approval when the PR is updated
+        if: >-
+          (github.event.action == 'synchronize' || github.event.action == 'reopened') &&
+          github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/%E6%9C%AC%E4%BA%BA%E6%89%BF%E8%AA%8D" || true
+        run: |
+          if ! reply="$(gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/%E6%9C%AC%E4%BA%BA%E6%89%BF%E8%AA%8D" 2>&1)"; then
+            printf '%s\n' "$reply"
+            case "$reply" in
+              *"(HTTP 404)"*) echo "外すラベルは付いていない。" ;;
+              *) exit 1 ;;
+            esac
+          fi
 
       - name: Check out base branch scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,4 +56,5 @@ jobs:
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 -I .github/scripts/approval_gate.py

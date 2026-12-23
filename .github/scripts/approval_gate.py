@@ -1,6 +1,7 @@
 """PR が本人の承認を要るかを判定し、要るなら承認のラベルがあるかを確かめる。
 
 入力は環境変数で受け取り、GitHub の API は gh で読む。結果は終了コードで返す（0：merge してよい、1：止める）。
+承認は、最後の push と、下の RENEWING_EVENTS のどれよりも後に付いたものだけを数える（#344）。
 """
 
 import json
@@ -8,6 +9,8 @@ import os
 import re
 import subprocess
 import sys
+from datetime import datetime
+from urllib.parse import quote
 
 OWNER = "gunji-m"
 APPROVAL_LABEL = "本人承認"
@@ -15,6 +18,14 @@ APPROVAL_LABEL = "本人承認"
 FILES_API_LIMIT = 3000
 # ラベルの履歴を読むページ数の上限（1 ページは 100 件）。ここまで読んでも終わらなければ、履歴を読み切れていないものとして扱う。
 EVENTS_PAGE_LIMIT = 100
+# PR の中身か向き先が変わりうる出来事（PR の履歴の event の名前）。これより前の承認は数えない。
+RENEWING_EVENTS = frozenset({
+    "reopened",
+    "base_ref_changed",
+    "automatic_base_change_succeeded",
+    "head_ref_force_pushed",
+    "head_ref_restored",
+})
 
 
 def gh(*args: str) -> str:
@@ -41,7 +52,7 @@ def glob_to_regex(pattern: str) -> re.Pattern[str]:
             out += re.escape(pattern[i])
             i += 1
     prefix = "" if anchored else "(?:.*/)?"
-    return re.compile("^" + prefix + out.lstrip("/") + "$")
+    return re.compile(prefix + out.lstrip("/") + r"\Z", re.DOTALL)
 
 
 def load_rules(text: str) -> list[tuple[bool, re.Pattern[str]]]:
@@ -86,10 +97,20 @@ def read_events(repo: str, number: str) -> list[dict] | None:
     return None
 
 
+def last_push_time(repo: str, branch: str, head_sha: str) -> datetime | None:
+    """branch への最後の push の時刻。その push の先頭が head_sha でないとき（記録が無いときも）は None。"""
+    ref = quote(f"refs/heads/{branch}", safe="")
+    pushes = json.loads(gh("api", f"repos/{repo}/activity?ref={ref}&direction=desc&per_page=1"))
+    if not pushes or pushes[0]["after"] != head_sha:
+        return None
+    return datetime.fromisoformat(pushes[0]["timestamp"])
+
+
 def main() -> int:
     repo = os.environ["REPO"]
     number = os.environ["PR_NUMBER"]
     base_sha = os.environ["BASE_SHA"]
+    head_sha = os.environ["HEAD_SHA"]
     pr = json.loads(gh("api", f"repos/{repo}/pulls/{number}"))
 
     if pr["head"]["repo"] is None or pr["head"]["repo"]["full_name"] != repo:
@@ -98,6 +119,10 @@ def main() -> int:
 
     if not targets_default_branch(pr):
         print("向き先が既定の branch でない PR は通さない。")
+        return 1
+
+    if pr["head"]["sha"] != head_sha:
+        print("このチェックが動き始めた後に PR が更新されたので止める。新しい commit のチェックで判定する。")
         return 1
 
     rules_text = gh("api", f"repos/{repo}/contents/.github/approval-paths?ref={base_sha}",
@@ -117,6 +142,12 @@ def main() -> int:
         if len(batch) < 100:
             break
         page += 1
+
+    # 規則と一覧を読む間に PR が変わっていないことを確かめてから、判定に使う
+    latest = json.loads(gh("api", f"repos/{repo}/pulls/{number}"))
+    if latest["head"]["sha"] != head_sha or latest["base"]["ref"] != pr["base"]["ref"]:
+        print("判定の途中で PR が更新されたので止める。新しい commit か、閉じて開き直したときのチェックで判定する。")
+        return 1
 
     hits = sorted({p for p in files if needs_approval(p, rules)})
     complete = file_list_is_complete(read_count, pr.get("changed_files"))
@@ -141,9 +172,22 @@ def main() -> int:
         print("ラベルの履歴を読み切れなかったので止める。")
         return 1
 
-    last = [e for e in events if e["event"] == "labeled" and e["label"]["name"] == APPROVAL_LABEL]
-    if not last or last[-1]["actor"]["login"] != OWNER:
+    labeled = [i for i, e in enumerate(events) if e["event"] == "labeled" and e["label"]["name"] == APPROVAL_LABEL]
+    if not labeled or events[labeled[-1]]["actor"]["login"] != OWNER:
         print(f"「{APPROVAL_LABEL}」ラベルを最後に付けたのが本人ではないので止める。")
+        return 1
+
+    if any(e["event"] in RENEWING_EVENTS for e in events[labeled[-1] + 1:]):
+        print(f"承認の後に PR が更新されたので止める。本人が「{APPROVAL_LABEL}」ラベルを付け直す。")
+        return 1
+
+    pushed_at = last_push_time(repo, pr["head"]["ref"], head_sha)
+    if pushed_at is None:
+        print(f"最後の push の時刻を確かめられなかったので止める。本人が「{APPROVAL_LABEL}」ラベルを付け直すと、判定し直す。")
+        return 1
+
+    if datetime.fromisoformat(events[labeled[-1]]["created_at"]) <= pushed_at:
+        print(f"承認の後に PR が更新されたので止める。本人が「{APPROVAL_LABEL}」ラベルを付け直す。")
         return 1
 
     print("本人の承認がある。")
