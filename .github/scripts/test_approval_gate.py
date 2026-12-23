@@ -555,8 +555,10 @@ class MainTest(unittest.TestCase):
         return respond
 
     @staticmethod
-    def labeled(who: str, name: str = "本人承認", event: str = "labeled", at: str = AFTER_PUSH) -> dict:
-        return {"event": event, "label": {"name": name}, "actor": {"login": who}, "created_at": at}
+    def labeled(who: str, name: str = "本人承認", event: str = "labeled", at: str = AFTER_PUSH,
+                app: dict | None = None) -> dict:
+        return {"event": event, "label": {"name": name}, "actor": {"login": who}, "created_at": at,
+                "performed_via_github_app": app}
 
     @staticmethod
     def pushed(after: str = "head-sha", at: str = PUSHED_AT) -> dict:
@@ -838,6 +840,28 @@ class MainTest(unittest.TestCase):
                 code, out = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
                 self.assertEqual(code, 1)
                 self.assertTrue(out.endswith("「本人承認」ラベルを最後に付けたのが本人ではないので止める。\n"))
+
+    def test_only_a_label_added_by_hand_counts_as_approval(self) -> None:
+        by_hand = self.labeled("gunji-m")
+        via_app = self.labeled("gunji-m", app={"slug": "some-app"})
+        unknown = {key: value for key, value in by_hand.items() if key != "performed_via_github_app"}
+        other_via_app = self.labeled("gunji-m", name="開発", app={"slug": "some-app"})
+        for name, events, expected in [
+            ("by hand", [by_hand], 0),
+            ("via an app", [via_app], 1),
+            ("via an app without details", [self.labeled("gunji-m", app={})], 1),
+            ("not recorded", [unknown], 1),
+            ("via an app, then by hand", [via_app, by_hand], 0),
+            ("by hand, then via an app", [by_hand, via_app], 1),
+            ("another label via an app after the approval", [by_hand, other_via_app], 0),
+        ]:
+            with self.subTest(name=name):
+                code, out = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual(code, expected)
+                if expected:
+                    self.assertEqual(out, "承認が要るパスに触れている：\n  apps/web/x.ts\n"
+                                          "「本人承認」ラベルを本人が自分の手で付けたと確かめられないので止める。"
+                                          "本人が GitHub の画面でラベルを外して付け直す。\n")
 
     def test_a_label_with_a_similar_name_in_the_history_is_not_the_approval(self) -> None:
         for name in ["本人承認待ち", "x本人承認", "本人", "承認", ""]:

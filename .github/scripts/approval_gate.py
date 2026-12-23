@@ -1,7 +1,7 @@
 """PR が本人の承認を要るかを判定し、要るなら承認のラベルがあるかを確かめる。
 
 入力は環境変数で受け取り、GitHub の API は gh で読む。結果は終了コードで返す（0：merge してよい、1：止める）。
-承認は、最後の push と、下の RENEWING_EVENTS のどれよりも後に付いたものだけを数える（#344）。
+承認は、本人が自分の手で付け、最後の push と、下の RENEWING_EVENTS のどれよりも後に付いたものだけを数える（#344）。
 """
 
 import json
@@ -106,6 +106,11 @@ def last_push_time(repo: str, branch: str, head_sha: str) -> datetime | None:
     return datetime.fromisoformat(pushes[0]["timestamp"])
 
 
+def added_by_hand(event: dict) -> bool:
+    """ラベルが、GitHub App を通さずに付いたか。どちらとも分からないときは False。"""
+    return "performed_via_github_app" in event and event["performed_via_github_app"] is None
+
+
 def main() -> int:
     repo = os.environ["REPO"]
     number = os.environ["PR_NUMBER"]
@@ -175,6 +180,10 @@ def main() -> int:
     labeled = [i for i, e in enumerate(events) if e["event"] == "labeled" and e["label"]["name"] == APPROVAL_LABEL]
     if not labeled or events[labeled[-1]]["actor"]["login"] != OWNER:
         print(f"「{APPROVAL_LABEL}」ラベルを最後に付けたのが本人ではないので止める。")
+        return 1
+
+    if not added_by_hand(events[labeled[-1]]):
+        print(f"「{APPROVAL_LABEL}」ラベルを本人が自分の手で付けたと確かめられないので止める。本人が GitHub の画面でラベルを外して付け直す。")
         return 1
 
     if any(e["event"] in RENEWING_EVENTS for e in events[labeled[-1] + 1:]):
