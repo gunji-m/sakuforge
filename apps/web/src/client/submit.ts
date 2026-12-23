@@ -14,7 +14,8 @@ export type SubmitOutcome =
  * Why a submission gave no result (docs/design.md 6.5). `invalid` is a 200 the
  * screen cannot read, which a page reload can fix when the deployment changed.
  * `network` also covers a connection that drops while the body is being read
- * (#276), which a reload does not fix.
+ * (#276), which a reload does not fix, and a chosen file the browser cannot read
+ * (deleted after it was chosen, say): both reach the screen as the same exception (#367).
  * `unavailable` is any other platform answer without the API's fixed code
  * (503 while the project is paused, a 5xx or 4xx that is not JSON).
  */

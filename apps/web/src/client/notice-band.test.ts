@@ -302,11 +302,12 @@ test("notice-band.tsx が読み込むのは束の型だけで、hook も、ブ�
   expect(count(text, "該当する証券コード")).toBe(1);
   expect(count(text, 'aria-label="閉じる"')).toBe(1);
   expect(text).not.toContain("MESSAGES");
-  // `dashboard.tsx` draws one band per notice, keyed by its place, with the bundle of the notice.
+  // `dashboard.tsx` draws one band per notice, keyed by its number, with the bundle of the notice,
+  // and closes by that number, not by the place of the band (#367).
   const dashboard = code(read("src/client/dashboard.tsx"));
   expect(dashboard).toContain('import { NoticeBand } from "./notice-band";');
   expect(dashboard.replace(/\s+/g, " ")).toContain(
-    '{notices.map((notice, index) => ( <NoticeBand key={index} notice={noticeView(notice)} onClose={() => dispatch({ type: "notice_closed", index })} /> ))}',
+    '{notices.map((notice) => ( <NoticeBand key={notice.id} notice={noticeView(notice)} onClose={({ detail }) => dispatch({ type: "notice_closed", id: notice.id, clicks: detail }) } /> ))}',
   );
   expect(dashboard).not.toMatch(
     /\bfunction (NoticeBand|FindingsList)\b|notice-(body|list|rows|codes)/,

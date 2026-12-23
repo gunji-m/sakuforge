@@ -8,68 +8,30 @@
 # - 行はファイルのパスの全体と比べる。フォルダーの中のファイルは `フォルダー/**` と書く
 # - 大文字と小文字を区別する
 # ほかの書き方（末尾の `/`、`[ ]`、`{ }`、`\` など）の行は、test_approval_gate.py が CI で落とす。
+#
+# 全部のパスを承認ありにして、承認なしで入れるものだけを `!` で外す（#344 の 4）。
+# 新しい種類のファイルは、ここに書き足さなくても承認ありになる。外す行は、置き場所か名前を絞って書く。
 
-# 設計判断と規則の正本
-docs/decisions/**
-docs/domain-rules.md
-docs/input-trust-principles.md
-docs/external-data-policy.md
-docs/git-workflow.md
-docs/layer-operations.md
-AGENTS.md
+*
 
-# 依存、CI と .github、開発環境
-package.json
-**/package.json
-pnpm-lock.yaml
-pnpm-workspace.yaml
-.node-version
-.devcontainer/**
-.github/**
-biome.json
-biome.jsonc
+# 規則の正本でない文書
+!/README.md
+!/LICENSE
+!/SECURITY.md
+!docs/design.md
+!docs/operations.md
 
-# 配備物に入るコードと build の設定（公開の後。#250、#261）
-apps/web/**
-packages/core/**
-tsconfig.base.json
-**/tsconfig.json
-
-# テストと、テストだけが読む補助のファイルは除く
-!**/*.test.ts
+# テストと、テストだけが読む補助のファイル
+!apps/web/**/*.test.ts
+!packages/core/**/*.test.ts
 !apps/web/src/client/test-data.ts
 !apps/web/src/server/test-stock-master.ts
 
-# テストや Biome を飛ばせる設定（ADR 0007、#348）。`.gitignore` と `.ignore` は、Biome と検索が読むファイルを減らせる
-# 下の階層に置いたものも効くので、スラッシュを付けずに書く（どの階層でも当たる）
-vitest.config.*
-vite.config.*
-.gitignore
-.ignore
-
-# install や配備の挙動を変えられる設定（#344 の 4）。pnpm が読む設定とフック、Vercel が読む設定
-# 上の `!**/*.test.ts` より後ろに書く（後の行が勝つ）
-.npmrc
-.pnpmfile.cjs
-.pnpmfile.mjs
-vercel.json
-.vercelignore
-
-# エージェントが読む設定と指示（AGENTS.md と同じ扱い）。下の階層に置いたものも当たる
-# `.claude` と `.husky` は、その名前そのもののパスも対象にする
-**/.claude/**
-.claude
-.claude.json
-CLAUDE.md
-CLAUDE.local.md
-.mcp.json
-
-# 作業ディレクトリに置くと、エージェントや git が使う道具の挙動を変えられるファイル
-.ripgreprc
-.gitmodules
-**/.husky/**
-.husky
-
-# 境界のテストは承認の対象に戻す（ADR 0007、#348）。上の `!**/*.test.ts` より後ろに書く（後の行が勝つ）
+# 承認ありに戻すもの。上の `!` の行より後ろに書く（後の行が勝つ）
+# 境界のテストとテストの設定（ADR 0007、#348）、エージェントや git が使う道具の設定のディレクトリ
 apps/web/src/client-boundary.test.ts
 apps/web/src/import-boundary.test.ts
+vitest.config.*
+vite.config.*
+**/.claude/**
+**/.husky/**

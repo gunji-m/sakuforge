@@ -203,6 +203,8 @@ test("文と図は、計算できたかの同じ値で分かれる（chartNotes 
       expect(count(text, MESSAGES.notComputable)).toBe(computed ? 0 : 1);
       expect(count(text, '<svg class="donut-figure"')).toBe(computed ? 1 : 0);
       expect(count(text, '<ul class="bars')).toBe(computed ? 1 : 0);
+      expect(count(text, 'class="toggle-option"')).toBe(computed ? 2 : 0);
+      expect(count(text, "持っていない業種は点線")).toBe(computed ? 1 : 0);
       const unknown = computed && figures.unknownCount > 0;
       expect(count(text, "銘柄マスターに無い証券コード")).toBe(unknown ? 1 : 0);
     }
@@ -210,6 +212,17 @@ test("文と図は、計算できたかの同じ値で分かれる（chartNotes 
   expect(renderToStaticMarkup(drawn(UNKNOWN, "sector17"))).toContain(
     `<p class="figure-note">${unknownIncluded(3)}</p>`,
   );
+});
+
+test("構成を計算できないとき、横棒のカードは見出しだけになる（軸の切替と注記を出さない。#266）", () => {
+  // Both axes: the axis chosen before the import is kept, and either one may be the chosen one.
+  for (const axis of ["sector17", "sector33"] as const) {
+    const text = renderToStaticMarkup(drawn(NOT_COMPUTABLE, axis));
+    expect(text).toContain(
+      '<div class="card-outline bars-card"><div class="bars-head"><h2>業種別の構成比、%</h2></div></div></section>',
+    );
+    expect(text).not.toContain("<button");
+  }
 });
 
 test("「—」「その他」「%」と色は、束の値がそのまま出る（部品は持たない）", () => {
@@ -317,18 +330,59 @@ test("軸の状態は dashboard.tsx の、結果があるときだけ描かれ�
       "</> ); } export function Dashboard() {",
     ].join(" "),
   );
-  // The one effect of the file reads the stored results after the first render.
-  expect(dashboard.match(/\buseEffect\(/g)).toEqual(["useEffect("]);
+  // The two effects of the file, whole: one reads the stored results after the first render, the
+  // other moves the focus after the first import (#221). Neither touches the axis.
+  expect(dashboard.match(/\buseEffect\(/g)).toHaveLength(2);
+  expect(dashboard.match(/\buseEffect\(.*?\}, \[[^\]]*\]\);/g)).toEqual([
+    [
+      'useEffect(() => { dispatch({ type: "restored", stored: loadLatestResult() });',
+      "setStored(hasStoredData()); }, []);",
+    ].join(" "),
+    [
+      "useEffect(() => { const page = focusedPageRef.current; focusedPageRef.current = null;",
+      'if (!hasResult || page === null || page.matches(":focus-within")) return;',
+      'page.querySelector<HTMLInputElement>(".file-input")?.focus(); }, [hasResult]);',
+    ].join(" "),
+  ]);
   expect(dashboard.match(/\bsetAxis\b/g)).toHaveLength(2);
   // `Result` is drawn exactly while there is a result, in one place and without a key, so the
   // axis is kept by another import and starts again at 17 sectors after the results are cleared.
   expect(dashboard.match(/<Result\b[^>]*>/g)).toEqual(["<Result figures={figures} />"]);
   expect(dashboard).toContain("{figures !== null && <Result figures={figures} />}");
   expect(dashboard).toContain("const figures = result === null ? null : resultView(result);");
-  expect(dashboard.match(/\bkey=\{[^}]*\}/g)).toEqual(["key={index}"]);
+  expect(dashboard.match(/\bkey=\{[^}]*\}/g)).toEqual(["key={notice.id}"]);
   expect(dashboard.match(/\buseState\b[^;]*;/g)).toEqual([
     'useState } from "react";',
     'useState<SectorAxis>("sector17");',
     "useState(false);",
   ]);
+});
+
+// The file input is not disabled while an import is sent (#221), so these lines alone keep it to
+// one request at a time (docs/design.md 6.5), and leave a focus that went somewhere else alone.
+// A drawing without a browser runs none of them, so they are compared as they are written.
+test("dashboard.tsx は、送信中のクリックと 2 件目のファイルを受け付けず、input にあったフォーカスだけを移す", () => {
+  const dashboard = code(read("src/client/dashboard.tsx")).replace(/\s+/g, " ");
+  const start = dashboard.indexOf("async function onFileChange(");
+  const onFileChange = dashboard.slice(start, dashboard.indexOf("function onClear()", start));
+  // The check comes before the mark, and the mark before the only request of the file.
+  const steps = [
+    "if (file === undefined || sendingRef.current) return;",
+    "sendingRef.current = true;",
+    "const outcome = await submitCsv(file);",
+    "} finally { sendingRef.current = false; } }",
+  ].map((step) => onFileChange.indexOf(step));
+  expect(steps).not.toContain(-1);
+  expect(steps).toEqual([...steps].sort((a, b) => a - b));
+  expect(dashboard.match(/\bsubmitCsv\(/g)).toHaveLength(1);
+  expect(dashboard.match(/\bsendingRef\.current = \w+/g)).toEqual([
+    "sendingRef.current = true",
+    "sendingRef.current = false",
+  ]);
+  expect(dashboard).toContain(
+    "onClick={(event) => { if (sendingRef.current) event.preventDefault(); }} onChange={onFileChange} />",
+  );
+  expect(onFileChange).toContain(
+    'focusedPageRef.current = input.matches(":focus") ? input.closest(".page") : null; dispatch(',
+  );
 });

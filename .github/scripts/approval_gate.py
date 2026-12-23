@@ -52,7 +52,7 @@ def glob_to_regex(pattern: str) -> re.Pattern[str]:
             out += re.escape(pattern[i])
             i += 1
     prefix = "" if anchored else "(?:.*/)?"
-    return re.compile("^" + prefix + out.lstrip("/") + "$")
+    return re.compile(prefix + out.lstrip("/") + r"\Z", re.DOTALL)
 
 
 def load_rules(text: str) -> list[tuple[bool, re.Pattern[str]]]:
