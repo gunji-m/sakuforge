@@ -143,8 +143,16 @@ git merge origin/main
 git push
 ```
 
-merge commitも`main`上の新しいcommitなので、merge後の`main`を確認します。失敗した場合は完了扱いにせず、
-新しい`fix/<issue>-...`等でrepositoryから修正します。
+merge commitも`main`上の新しいcommitなので、merge後の`main`を確認します。確認に使うものは、mergeがだれの
+名義で入ったかで変わります（#315）。
+
+- `github-actions[bot]`の名義で入ったmerge（`auto-merge.yml`が予約した自動のmerge）：merge後の`main`では、
+  `ci.yml`の`push`のrunが動きません。rulesetがbranchに最新の`main`を含むことを求めるので、merge commitの
+  treeはPR headのtreeと一致します。PR headで通った`validate`を、merge後の`main`の確認とします
+- 本人の名義で入ったmerge（本人が自動のmergeを予約した場合と、本人がmergeした場合）：`main`で`ci.yml`の
+  `push`のrunが動くので、その結果を見ます
+
+失敗した場合は完了扱いにせず、新しい`fix/<issue>-...`等でrepositoryから修正します。
 
 `main`の履歴は`git log --first-parent main`で読みます。1 PRが1行に見えます。PRを戻すときは
 `git revert -m 1 <merge commit SHA>`でPR単位に戻します。
