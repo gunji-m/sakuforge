@@ -125,7 +125,10 @@ test.each([
   ["表示", shown],
   ["表示と前の通知", reduce(shown, { type: "stopped", text: MESSAGES.tooLarge })],
 ])("送る前の確認で止まると、表示（%s）を残して通知を置き換え、送信を終える", (_name, before) => {
-  const stopped = { ...before, notices: [{ kind: "message", text: MESSAGES.fileName }] };
+  // The new notice takes the next number; a number is not used again (#367).
+  const id = before.lastNoticeId + 1;
+  const notice = { kind: "message", text: MESSAGES.fileName, id };
+  const stopped = { ...before, notices: [notice], lastNoticeId: id };
   expect(stopped.sending).toBe(false);
   const action: Action = { type: "stopped", text: MESSAGES.fileName };
   expect(reduce(before, action)).toEqual(stopped);
