@@ -132,12 +132,13 @@ export function Dashboard() {
             {MESSAGES.sending}
           </p>
         )}
-        {notices.map((notice, index) => (
+        {notices.map((notice) => (
           <NoticeBand
-            // biome-ignore lint/suspicious/noArrayIndexKey: notices have no identity beyond their position
-            key={index}
+            key={notice.id}
             notice={noticeView(notice)}
-            onClose={() => dispatch({ type: "notice_closed", index })}
+            onClose={({ detail }) =>
+              dispatch({ type: "notice_closed", id: notice.id, clicks: detail })
+            }
           />
         ))}
         {loaded && result === null && (

@@ -253,7 +253,13 @@ test.each(Object.keys(STATES))(
 );
 
 test("描く状態は、名前のとおりの状態になっている", () => {
-  expect(INITIAL_STATE).toEqual({ loaded: false, result: null, sending: false, notices: [] });
+  expect(INITIAL_STATE).toEqual({
+    loaded: false,
+    result: null,
+    sending: false,
+    notices: [],
+    lastNoticeId: 0,
+  });
   expect(EMPTY).toMatchObject({ loaded: true, result: null, sending: false, notices: [] });
   for (const name of Object.keys(STATES).filter((key) => key.startsWith("result-"))) {
     expect(STATES[name]?.result, name).not.toBeNull();
@@ -262,7 +268,7 @@ test("描く状態は、名前のとおりの状態になっている", () => {
     "unknown_codes",
   ]);
   expect(STATES["result-storage-failed"]?.notices).toEqual([
-    { kind: "message", text: MESSAGES.storageFailed },
+    { kind: "message", text: MESSAGES.storageFailed, id: 1 },
   ]);
   expect(STATES["result-two-notices"]?.notices.map(({ kind }) => kind)).toEqual([
     "unknown_codes",

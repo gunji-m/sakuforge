@@ -31,12 +31,20 @@ export type Notice =
     }
   | { readonly kind: "unknown_codes"; readonly text: string; readonly codes: readonly string[] };
 
+/**
+ * A notice on screen with its number (#367). The number is the identity of the notice: the key of
+ * its band and what closing it names, so that closing one never reaches the one that moves up.
+ */
+export type NumberedNotice = Notice & { readonly id: number };
+
 export interface State {
   /** False until the stored results have been read, so the empty guide does not flash. */
   readonly loaded: boolean;
   readonly result: ShownResult | null;
   readonly sending: boolean;
-  readonly notices: readonly Notice[];
+  readonly notices: readonly NumberedNotice[];
+  /** The number of the newest notice so far. It only goes up, so no number is used twice. */
+  readonly lastNoticeId: number;
 }
 
 export type Action =
@@ -50,9 +58,23 @@ export type Action =
       readonly saved?: SavedResult;
     }
   | { readonly type: "cleared"; readonly ok: boolean }
-  | { readonly type: "notice_closed"; readonly index: number };
+  | {
+      readonly type: "notice_closed";
+      readonly id: number;
+      /**
+       * Which click of a quick series on the same spot this is (the `detail` of the click event):
+       * 1 for a single click, 2 for the second of a double click, 0 from the keyboard.
+       */
+      readonly clicks: number;
+    };
 
-export const INITIAL_STATE: State = { loaded: false, result: null, sending: false, notices: [] };
+export const INITIAL_STATE: State = {
+  loaded: false,
+  result: null,
+  sending: false,
+  notices: [],
+  lastNoticeId: 0,
+};
 
 const FAILURE_TEXT = {
   too_large: MESSAGES.tooLarge,
@@ -86,6 +108,15 @@ function unknownCodesNotice(response: InspectResponse): Notice | null {
   return { kind: "unknown_codes", text: warning.message, codes: stockCodeMatch.unknownCodes };
 }
 
+/** Replaces the notices on screen with new ones, each with the next number. */
+function withNotices(state: State, notices: readonly Notice[]): State {
+  return {
+    ...state,
+    notices: notices.map((notice, index) => ({ ...notice, id: state.lastNoticeId + index + 1 })),
+    lastNoticeId: state.lastNoticeId + notices.length,
+  };
+}
+
 /** docs/design.md 6.5: a failed import never replaces the result already on screen. */
 export function reduce(state: State, action: Action): State {
   switch (action.type) {
@@ -98,20 +129,23 @@ export function reduce(state: State, action: Action): State {
     case "started":
       return { ...state, sending: true, notices: [] };
     case "stopped":
-      return { ...state, sending: false, notices: [message(action.text)] };
+      return withNotices({ ...state, sending: false }, [message(action.text)]);
     case "notice_closed":
-      return { ...state, notices: state.notices.filter((_, index) => index !== action.index) };
+      // The next band moves up to where the closed one was, with its button under the pointer, so
+      // the second click of a double click would close a notice nobody has read (#367).
+      if (action.clicks > 1) return state;
+      return { ...state, notices: state.notices.filter(({ id }) => id !== action.id) };
     case "cleared":
       return action.ok
         ? { ...state, result: null, notices: [] }
-        : { ...state, notices: [message(MESSAGES.clearFailed)] };
+        : withNotices(state, [message(MESSAGES.clearFailed)]);
     case "finished": {
       const { outcome, saved } = action;
       if (outcome.kind === "failure") {
-        return { ...state, sending: false, notices: [message(FAILURE_TEXT[outcome.reason])] };
+        return withNotices({ ...state, sending: false }, [message(FAILURE_TEXT[outcome.reason])]);
       }
       if (outcome.kind === "api_error") {
-        return { ...state, sending: false, notices: [message(outcome.error.message)] };
+        return withNotices({ ...state, sending: false }, [message(outcome.error.message)]);
       }
       const { response } = outcome;
       if (response.result === "inspection_failed") {
@@ -123,7 +157,7 @@ export function reduce(state: State, action: Action): State {
           omitted: omittedFindingCount(response.inspection),
           stockMaster: usesStockMaster ? response.stockMaster : null,
         };
-        return { ...state, sending: false, notices: [notice] };
+        return withNotices({ ...state, sending: false }, [notice]);
       }
       // A complete result is shown even when the browser could not keep it.
       if (saved === undefined) return { ...state, sending: false };
@@ -131,7 +165,7 @@ export function reduce(state: State, action: Action): State {
       const unknown = unknownCodesNotice(response);
       if (unknown !== null) notices.push(unknown);
       if (!saved.ok) notices.push(message(MESSAGES.storageFailed));
-      return { ...state, sending: false, notices, result: shown(saved.entry) };
+      return withNotices({ ...state, sending: false, result: shown(saved.entry) }, notices);
     }
   }
 }
