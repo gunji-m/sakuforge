@@ -28,7 +28,8 @@ export function NoticeBand({
   onClose,
 }: {
   readonly notice: NoticeView;
-  readonly onClose: () => void;
+  /** Called with the click event as it is; `detail` tells a double click from a single one. */
+  readonly onClose: (event: { readonly detail: number }) => void;
 }) {
   return (
     <section className="notice" role={notice.kind === "unknown_codes" ? "status" : "alert"}>

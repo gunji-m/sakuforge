@@ -315,12 +315,17 @@ const PROPERTY_EXITS = new Set([
  */
 const DENIED_CALLS = ["text", "arrayBuffer", "stream", "bytes"];
 
-/** Suppression comments that are allowed, with how many times each may appear in the file. */
-const BIOME_IGNORE_ALLOWED: readonly {
+interface AllowedIgnore {
   readonly file: string;
   readonly rule: string;
   readonly count: number;
-}[] = [{ file: "src/client/dashboard.tsx", rule: "lint/suspicious/noArrayIndexKey", count: 1 }];
+}
+
+/**
+ * Suppression comments that are allowed, with how many times each may appear in the file. Empty
+ * since #367: the one in `dashboard.tsx` went away when the notices got a number as their key.
+ */
+const BIOME_IGNORE_ALLOWED: readonly AllowedIgnore[] = [];
 
 /**
  * The functions of the storage and submission files, with their parameters in order. `ports` are
@@ -1031,7 +1036,11 @@ function importedPortFunctions(target: string, node: AstNode): Map<string, strin
  * the map. Paths are relative to `apps/web/`. Returns one line per file and violation; one that
  * occurs more than once in the file has the number at the end (`... (×2)`).
  */
-export function boundaryViolations(walked: readonly string[], read: ReadSource): string[] {
+export function boundaryViolations(
+  walked: readonly string[],
+  read: ReadSource,
+  ignoresAllowed: readonly AllowedIgnore[] = BIOME_IGNORE_ALLOWED,
+): string[] {
   const found = new Map<string, number>();
   const seen = new Set<string>();
   const queue = [...walked];
@@ -1051,9 +1060,7 @@ export function boundaryViolations(walked: readonly string[], read: ReadSource):
 
     const ignores = countBiomeIgnores(source);
     for (const [rule, count] of ignores) {
-      const allowed = BIOME_IGNORE_ALLOWED.find(
-        (entry) => entry.file === file && entry.rule === rule,
-      );
+      const allowed = ignoresAllowed.find((entry) => entry.file === file && entry.rule === rule);
       if (count > (allowed?.count ?? 0)) add(`biome-ignore:${rule}`);
     }
 
@@ -1256,11 +1263,11 @@ test("既知の例外の一覧は、docs/design.md 2.1 節の表と同じ", () =
 // Samples: the same check on small synthetic files, keyed by their path under `apps/web/`
 // ---------------------------------------------------------------------------------------------
 
-function check(files: Record<string, string>): string[] {
+function check(files: Record<string, string>, ignoresAllowed?: readonly AllowedIgnore[]): string[] {
   const walked = Object.keys(files).filter(
     (path) => path.startsWith("src/client/") || path.startsWith("app/"),
   );
-  return boundaryViolations(walked, (path) => files[path] ?? null);
+  return boundaryViolations(walked, (path) => files[path] ?? null, ignoresAllowed);
 }
 
 /** `storage.ts` and `submit.ts` with the signatures `PORTS` lists and nothing else. */
@@ -1913,9 +1920,21 @@ test("react と next/server から読み込める値は、行ごとに名前で�
 test("biome-ignore は、どこに書いても拾い、一覧に無いものは落とす", () => {
   const allowed = "// biome-ignore lint/suspicious/noArrayIndexKey: synthetic\n";
   const other = "// biome-ignore lint/suspicious/noConsole: synthetic\n";
-  expect(check({ "src/client/dashboard.tsx": `${allowed}export {};\n` })).toEqual([]);
-  expect(check({ "src/client/dashboard.tsx": `${allowed}${allowed}export {};\n` })).toEqual([
+  // The list for the real files is empty: not even the one that used to be allowed passes (#367).
+  expect(BIOME_IGNORE_ALLOWED).toEqual([]);
+  expect(check({ "src/client/dashboard.tsx": `${allowed}export {};\n` })).toEqual([
     "src/client/dashboard.tsx: biome-ignore:lint/suspicious/noArrayIndexKey",
+  ]);
+  // With an entry in the list, that file may have the comment as often as listed, and no more.
+  const listed = [
+    { file: "src/client/dashboard.tsx", rule: "lint/suspicious/noArrayIndexKey", count: 1 },
+  ];
+  expect(check({ "src/client/dashboard.tsx": `${allowed}export {};\n` }, listed)).toEqual([]);
+  expect(check({ "src/client/dashboard.tsx": `${allowed}${allowed}export {};\n` }, listed)).toEqual(
+    ["src/client/dashboard.tsx: biome-ignore:lint/suspicious/noArrayIndexKey"],
+  );
+  expect(check({ "src/client/format.ts": `${allowed}export {};\n` }, listed)).toEqual([
+    "src/client/format.ts: biome-ignore:lint/suspicious/noArrayIndexKey",
   ]);
   expect(check({ "src/client/dashboard.tsx": `${other}export {};\n` })).toEqual([
     "src/client/dashboard.tsx: biome-ignore:lint/suspicious/noConsole",

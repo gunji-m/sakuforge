@@ -325,7 +325,7 @@ test("軸の状態は dashboard.tsx の、結果があるときだけ描かれ�
   expect(dashboard.match(/<Result\b[^>]*>/g)).toEqual(["<Result figures={figures} />"]);
   expect(dashboard).toContain("{figures !== null && <Result figures={figures} />}");
   expect(dashboard).toContain("const figures = result === null ? null : resultView(result);");
-  expect(dashboard.match(/\bkey=\{[^}]*\}/g)).toEqual(["key={index}"]);
+  expect(dashboard.match(/\bkey=\{[^}]*\}/g)).toEqual(["key={notice.id}"]);
   expect(dashboard.match(/\buseState\b[^;]*;/g)).toEqual([
     'useState } from "react";',
     'useState<SectorAxis>("sector17");',

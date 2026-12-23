@@ -76,11 +76,23 @@ const unknownCodes = aggregated({
 });
 
 test("保存を読むまでは、空の案内も結果も出さない", () => {
-  expect(INITIAL_STATE).toEqual({ loaded: false, result: null, sending: false, notices: [] });
+  expect(INITIAL_STATE).toEqual({
+    loaded: false,
+    result: null,
+    sending: false,
+    notices: [],
+    lastNoticeId: 0,
+  });
 });
 
 test("保存した結果が無ければ空、あれば最新の 1 件を表示する", () => {
-  expect(empty).toEqual({ loaded: true, result: null, sending: false, notices: [] });
+  expect(empty).toEqual({
+    loaded: true,
+    result: null,
+    sending: false,
+    notices: [],
+    lastNoticeId: 0,
+  });
   expect(reduce(INITIAL_STATE, { type: "restored", stored: stored() }).result).toEqual({
     aggregation: aggregation(),
     stockMaster,
@@ -100,9 +112,9 @@ test("開き直した結果は、未知の証券コードの件数を持つ（�
 
 test("送信を始めると、表示を残したまま送信中になり、通知が消える", () => {
   const withNotice = reduce(shown, { type: "stopped", text: MESSAGES.fileName });
-  expect(withNotice.notices).toEqual([{ kind: "message", text: MESSAGES.fileName }]);
+  expect(withNotice.notices).toEqual([{ kind: "message", text: MESSAGES.fileName, id: 1 }]);
   expect(reduce(withNotice, { type: "started" })).toEqual({
-    ...shown,
+    ...withNotice,
     sending: true,
     notices: [],
   });
@@ -125,6 +137,7 @@ test("集計できた応答で、今回の結果を表示する", () => {
     loaded: true,
     sending: false,
     notices: [],
+    lastNoticeId: 0,
     result: { aggregation: aggregation(), stockMaster, rowsScanned: 3, unknownCount: 0, savedAt },
   });
 });
@@ -133,7 +146,7 @@ test("未知の証券コードがあれば、結果を表示して注意の帯�
   const state = finished(empty, unknownCodes);
   expect(state.result).not.toBeNull();
   expect(state.notices).toEqual([
-    { kind: "unknown_codes", text: "合成の注意の文言", codes: ["9D9D", "9E9E"] },
+    { kind: "unknown_codes", text: "合成の注意の文言", codes: ["9D9D", "9E9E"], id: 1 },
   ]);
 });
 
@@ -141,8 +154,8 @@ test("保存に失敗しても結果は表示し、保存できなかったこ�
   const state = finished(empty, unknownCodes, false);
   expect(state.result).not.toBeNull();
   expect(state.notices).toEqual([
-    { kind: "unknown_codes", text: "合成の注意の文言", codes: ["9D9D", "9E9E"] },
-    { kind: "message", text: MESSAGES.storageFailed },
+    { kind: "unknown_codes", text: "合成の注意の文言", codes: ["9D9D", "9E9E"], id: 1 },
+    { kind: "message", text: MESSAGES.storageFailed, id: 2 },
   ]);
 });
 
@@ -210,7 +223,11 @@ test.each([
     type: "finished",
     outcome: { kind: "failure", reason },
   });
-  expect(state).toEqual({ ...shown, notices: [{ kind: "message", text }] });
+  expect(state).toEqual({
+    ...shown,
+    notices: [{ kind: "message", text, id: 1 }],
+    lastNoticeId: 1,
+  });
 });
 
 test("API の誤りでは、前回の結果を残して応答の message を出す", () => {
@@ -218,7 +235,11 @@ test("API の誤りでは、前回の結果を残して応答の message を出�
     type: "finished",
     outcome: { kind: "api_error", error: { code: "csv_too_many_rows", message: "合成の固定文言" } },
   });
-  expect(state).toEqual({ ...shown, notices: [{ kind: "message", text: "合成の固定文言" }] });
+  expect(state).toEqual({
+    ...shown,
+    notices: [{ kind: "message", text: "合成の固定文言", id: 1 }],
+    lastNoticeId: 1,
+  });
 });
 
 test("新しい結果は、前回の結果を置き換える", () => {
@@ -228,21 +249,91 @@ test("新しい結果は、前回の結果を置き換える", () => {
 
 test("通知は 1 つずつ閉じられ、表示は変わらない", () => {
   const state = finished(empty, unknownCodes, false);
-  expect(reduce(state, { type: "notice_closed", index: 0 })).toEqual({
+  const [first, second] = state.notices;
+  if (first === undefined || second === undefined) throw new Error("合成テストデータが不正です");
+  expect(reduce(state, { type: "notice_closed", id: first.id, clicks: 1 })).toEqual({
     ...state,
-    notices: [{ kind: "message", text: MESSAGES.storageFailed }],
+    notices: [second],
   });
+  expect(reduce(state, { type: "notice_closed", id: second.id, clicks: 1 })).toEqual({
+    ...state,
+    notices: [first],
+  });
+});
+
+test("同じ通知を続けて 2 回閉じても、次の通知は残る（#367）", () => {
+  const state = finished(empty, unknownCodes, false);
+  const [first, second] = state.notices;
+  if (first === undefined || second === undefined) throw new Error("合成テストデータが不正です");
+  const once = reduce(state, { type: "notice_closed", id: first.id, clicks: 1 });
+  expect(reduce(once, { type: "notice_closed", id: first.id, clicks: 1 })).toEqual(once);
+  expect(once.notices).toEqual([second]);
+});
+
+test("二度押しの 2 回目が次の通知の × に当たっても、その通知は残る（#367）", () => {
+  const state = finished(empty, unknownCodes, false);
+  const [first, second] = state.notices;
+  if (first === undefined || second === undefined) throw new Error("合成テストデータが不正です");
+  const once = reduce(state, { type: "notice_closed", id: first.id, clicks: 1 });
+  for (const clicks of [2, 3]) {
+    expect(reduce(once, { type: "notice_closed", id: second.id, clicks })).toBe(once);
+  }
+  // A click of its own, and the keyboard (0), still close it.
+  for (const clicks of [0, 1]) {
+    expect(reduce(once, { type: "notice_closed", id: second.id, clicks }).notices).toEqual([]);
+  }
+});
+
+test("通知の番号は使い回さず、閉じる・消す・取り込み直すの後も増えていく（#367）", () => {
+  const ids: number[] = [];
+  let state = finished(empty, unknownCodes, false);
+  const collect = () => ids.push(...state.notices.map(({ id }) => id));
+  collect();
+  state = reduce(state, { type: "notice_closed", id: ids[1] ?? 0, clicks: 1 });
+  state = finished(state, unknownCodes, false);
+  collect();
+  state = finished(state, inspectionFailed());
+  collect();
+  state = reduce(state, { type: "stopped", text: MESSAGES.fileName });
+  collect();
+  state = reduce(state, { type: "cleared", ok: false });
+  collect();
+  state = reduce(reduce(state, { type: "cleared", ok: true }), { type: "stopped", text: "x" });
+  collect();
+  expect(ids).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+});
+
+test("通知の番号は、保存する JSON に入らない（#367）", () => {
+  const written: string[] = [];
+  const parsed = response(unknownCodes);
+  if (parsed.result !== "aggregated") throw new Error("合成テストデータが不正です");
+  saveResult(parsed, {
+    getItem: () => null,
+    setItem: (_key, value) => written.push(value),
+    removeItem: () => {},
+  });
+  expect(written).toHaveLength(1);
+  expect(written[0]).not.toMatch(/"(id|notices|lastNoticeId)"/);
+  // The screen keeps the entry apart from the numbers: what is saved is what storage.ts made.
+  expect(Object.keys(finished(empty, unknownCodes).result ?? {}).sort()).toEqual(
+    Object.keys(shown.result ?? {}).sort(),
+  );
 });
 
 test("保存した結果を消すと、空に戻る", () => {
   const withNotice = finished(shown, inspectionFailed());
-  expect(reduce(withNotice, { type: "cleared", ok: true })).toEqual(empty);
+  expect(reduce(withNotice, { type: "cleared", ok: true })).toEqual({
+    ...empty,
+    // Only the number goes on, so that a later notice does not get a number used before.
+    lastNoticeId: withNotice.lastNoticeId,
+  });
 });
 
 test("消せなかったら、表示を残してそのことを伝える", () => {
   expect(reduce(shown, { type: "cleared", ok: false })).toEqual({
     ...shown,
-    notices: [{ kind: "message", text: MESSAGES.clearFailed }],
+    notices: [{ kind: "message", text: MESSAGES.clearFailed, id: 1 }],
+    lastNoticeId: 1,
   });
 });
 
@@ -333,12 +424,12 @@ test("未知コードの通知の束は、注意の文、件数、「、」で�
   });
 });
 
-test("状態が持つ通知から束を作っても、状態の通知は書き換わらない（reduce と Notice の形はそのまま）", () => {
+test("状態が持つ通知から束を作っても、状態の通知は書き換わらない（束に番号は入らない）", () => {
   const failed = finished(empty, inspectionFailed());
   const [notice] = failed.notices;
   if (notice === undefined) throw new Error("合成テストデータが不正です");
   const before = JSON.stringify(notice);
-  expect(Object.keys(notice).sort()).toEqual(["findings", "kind", "omitted", "stockMaster"]);
+  expect(Object.keys(notice).sort()).toEqual(["findings", "id", "kind", "omitted", "stockMaster"]);
   expect(noticeView(notice)).toEqual({
     kind: "inspection_failed",
     title: MESSAGES.inspectionFailed,
@@ -349,7 +440,7 @@ test("状態が持つ通知から束を作っても、状態の通知は書き�
   expect(JSON.stringify(notice)).toBe(before);
   const withUnknown = finished(empty, unknownCodes);
   expect(withUnknown.notices).toEqual([
-    { kind: "unknown_codes", text: "合成の注意の文言", codes: ["9D9D", "9E9E"] },
+    { kind: "unknown_codes", text: "合成の注意の文言", codes: ["9D9D", "9E9E"], id: 1 },
   ]);
   expect(withUnknown.notices.map(noticeView)).toEqual([
     { kind: "unknown_codes", text: "合成の注意の文言", count: 2, codes: "9D9D、9E9E" },
