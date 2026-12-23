@@ -39,8 +39,9 @@ GitHub の次の設定で守ります。無効にするときは、代わりの�
 上の設定と ruleset が有効であることは、2026-11-17 に GitHub の画面で確かめました（#188）。
 
 間接の依存では、Dependabot security updates が失敗して修正の PR が出ないことがあります（2026-12-17 と 12-20 の `vite`、#341）。
-定期の点検で Open の Dependabot alerts と `pnpm audit` を見て、alert が Open のまま PR が無ければ、手で lockfile を上げる PR を
-出します（`pnpm update <名前> --recursive --depth Infinity`）。入れるのは公開から 7 日たった版で、待てないときの外し方は
+週 1 回の監査（[`docs/layer-operations.md`](layer-operations.md) の「開発体制」）で Open の Dependabot alerts を見て、alert が Open のまま
+PR が無ければ、`pnpm audit` でも確かめ、手で lockfile を上げる PR を出します
+（`pnpm update <名前> --recursive --depth Infinity`）。入れるのは公開から 7 日たった版で、待てないときの外し方は
 [README](../README.md#開発環境dev-container) にあります。
 
 本人以外の書き込みを止めるため、次も有効にします（#200、[`docs/layer-operations.md`](layer-operations.md) の「本人以外が書いた Issue・PR・コメント」）。
