@@ -66,7 +66,7 @@ interface MapRow {
   readonly values?: Readonly<Record<string, readonly string[]>>;
   /** Values allowed for single files of the row only, in addition to `values`. */
   readonly valuesOnly?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
-  /** Methods of `DENIED_CALLS` this row may call. */
+  /** Calls of `DENIED_CALLS` this row may make, written as in the source, once each. */
   readonly calls?: readonly string[];
 }
 
@@ -95,8 +95,9 @@ const ROWS_ABOVE_DASHBOARD: readonly MapRow[] = [
       "clearInterval",
     ],
     imports: ["api-response"],
-    // The answer of the server function is read as text before it is checked.
-    calls: ["text"],
+    // The answer of the server function is read as text before it is checked. Nothing else here
+    // may be read: the chosen file goes through this file too.
+    calls: ["response.text"],
   },
   {
     kind: "通信",
@@ -310,7 +311,7 @@ const PROPERTY_EXITS = new Set([
  * Methods that read what is in a file (or in any other body). No file of the map may call them on
  * any value: the chosen file is handed to `submitCsv` and nothing of the screen reads it. Only
  * calls are read (`file.text()`), because the same names are ordinary properties elsewhere
- * (`notice.text`). A row gets one back by name (`MapRow.calls`).
+ * (`notice.text`). A row gets one back as it is written, once (`MapRow.calls`).
  */
 const DENIED_CALLS = ["text", "arrayBuffer", "stream", "bytes"];
 
@@ -596,6 +597,8 @@ interface PropertyRead {
   readonly root: AstNode | null;
   /** `value.name(...)`. */
   readonly called: boolean;
+  /** The whole path as written (`a.b.name`), or `null` when it does not start at a plain name. */
+  readonly path: string | null;
 }
 
 interface Facts {
@@ -695,12 +698,15 @@ function collectFacts(program: AstNode): Facts {
           facts.uses.push({ path: found.path, node: found.root, parent: null });
           found.path.slice(1).forEach((name, index) => {
             const last = index === found.path.length - 2;
-            facts.properties.push({ name, root: found.root, called: called && last });
+            const path = found.path.slice(0, index + 2).join(".");
+            facts.properties.push({ name, root: found.root, called: called && last, path });
           });
           return;
         }
         const name = keyName(child(node, "property"), node.computed);
-        if (name !== null) facts.properties.push({ name, root: rootIdentifier(node), called });
+        if (name !== null) {
+          facts.properties.push({ name, root: rootIdentifier(node), called, path: null });
+        }
         walkAll([child(node, "object"), node.computed ? child(node, "property") : null], node);
         return;
       }
@@ -708,7 +714,7 @@ function collectFacts(program: AstNode): Facts {
         // `const { view } = event` reads the property like `event.view` does.
         if (parent?.type === "ObjectPattern") {
           const name = keyName(child(node, "key"), node.computed);
-          if (name !== null) facts.properties.push({ name, root: null, called: false });
+          if (name !== null) facts.properties.push({ name, root: null, called: false, path: null });
         }
         walkAll([node.computed ? child(node, "key") : null, child(node, "value")], node);
         return;
@@ -930,13 +936,14 @@ function checkMappedFile(
     return GLOBAL_EXITS.has(name) && !isLocal(name, node.start);
   };
 
+  const callsLeft = new Set(row.calls ?? []);
   for (const property of facts.properties) {
     // A path from a global name is judged as a whole by the loop below.
     if (property.root !== null && isGlobalExit(property.root)) continue;
     const deniedCall =
       property.called &&
       DENIED_CALLS.includes(property.name) &&
-      !(row.calls ?? []).includes(property.name);
+      !callsLeft.delete(property.path ?? "");
     if (PROPERTY_EXITS.has(property.name) || deniedCall) found.push(`property:${property.name}`);
   }
 
@@ -1464,7 +1471,7 @@ test("つなぎ役が、選ばれたファイルの中身を読む呼び出し�
   ).toEqual([]);
 });
 
-test("ファイルの中身を読む呼び出しは、どのファイルでも見つける（応答を読む submit.ts の text() だけを通す）", () => {
+test("ファイルの中身を読む呼び出しは、どのファイルでも見つける（submit.ts の response.text() を 1 回だけ通す）", () => {
   // Every file of the map; the two files of `PORTS` need their functions and come further down.
   const files = [...ROW_OF.keys()].filter((path) => !(path in PORTS));
   for (const file of ["src/client/dashboard.tsx", "src/client/figures.tsx", "app/page.tsx"]) {
@@ -1492,15 +1499,36 @@ test("ファイルの中身を読む呼び出しは、どのファイルでも�
       }),
       method,
     ).toEqual([`src/client/storage.ts: property:${method}`]);
-    // The submission file reads the answer of the server function as text, and in no other way.
+    // The submission file may not read any other value, the chosen file (`body`) included.
     expect(
       check({
         ...PORT_FILES,
         "src/client/submit.ts": `${PORT_FILES["src/client/submit.ts"]}${read(method)}`,
       }),
       method,
-    ).toEqual(method === "text" ? [] : [`src/client/submit.ts: property:${method}`]);
+    ).toEqual([`src/client/submit.ts: property:${method}`]);
   }
+
+  // What it may do is read the answer of the server function as text, once.
+  const submit = (...lines: string[]) =>
+    check({
+      ...PORT_FILES,
+      "src/client/submit.ts": [
+        PORT_FILES["src/client/submit.ts"],
+        "async function send(body, response) {",
+        ...lines,
+        "}",
+        "void send;",
+      ].join("\n"),
+    });
+  const violation = ["src/client/submit.ts: property:text"];
+  expect(submit("return await response.text();")).toEqual([]);
+  for (const other of ["body.text()", "response.body.text()", "body.response.text()"]) {
+    expect(submit(`return await ${other};`), other).toEqual(violation);
+  }
+  expect(submit("return (await response).text();")).toEqual(violation);
+  expect(submit("await response.text();", "await response.text();")).toEqual(violation);
+  expect(submit("await response.text();", "await body.text();")).toEqual(violation);
 });
 
 test("使ってよい API は、地図の行ごとに違う", () => {

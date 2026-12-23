@@ -181,7 +181,7 @@ API と読み込み先は、使えないものとして扱います。
   `e.view`、`e["view"]`、`const { view } = e` のどれでも落とす。グローバルの名前から始まる道（`window.localStorage`）は、
   上のグローバルの名前の決まりで見る。ファイルの中身を読む呼び出し（`.text()`、`.arrayBuffer()`、`.stream()`、
   `.bytes()`）は、どのファイルでも落とす。選ばれたファイルの中身を、画面のどこでも読まないため。通すのは、
-  サーバー関数の応答を文字で読む `submit.ts` の `.text()` だけ
+  サーバー関数の応答を文字で読む `submit.ts` の `response.text()` だけで、それも 1 回だけ
 - **要素**：許す一覧で見る。どのファイルでも書けるのは、`html`、`body`、`title`、`div`、`header`、`main`、`footer`、
   `section`、`h1`、`h2`、`p`、`span`、`ul`、`li`、`details`、`summary`、`button`、`label`、`svg`、`rect`、
   `circle`、`line`、`text`（今のコードにある要素）。`<a>` を書けるのは `navigation.tsx` だけ。`<input>` と
@@ -218,7 +218,8 @@ API と読み込み先は、使えないものとして扱います。
   （一覧はテストの `GLOBAL_EXITS`）
 - 一覧に無い属性で読み込みや移動をすること（例：`<meta>` の `content`。`<meta>` は要素の一覧で落ちる）
 - 表の「（整形だけ）」「（中身は読まない）」「応答を読む」のような、使い方の限定。テストが見るのは名前だけ
-  （ファイルの中身を読む 4 つの呼び出しは、名前で落とす。`submit.ts` の `.text()` が応答のものかどうかは見えない）
+  （ファイルの中身を読む 4 つの呼び出しは、名前で落とす。`submit.ts` で通すのは `response.text()` という書き方で、
+  `response` という名前の中身が本当に応答かどうかは見えない）
 - `app/layout.tsx` の `metadata` に書く外の URL（`icons` など）。要素を書かないので、テストには見えない
 - 地図の外のファイル（CSS、フォントの CSS、アイコン、リンク先の固定のファイル）
 
