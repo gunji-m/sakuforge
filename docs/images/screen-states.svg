@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 508" width="960" height="508" role="img" aria-labelledby="t d" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',Meiryo,'IPAPGothic',sans-serif">
+<title id="t">画面の状態と移り方</title>
+<desc id="d">画面の状態は、空、送信中、表示の 3 つ。ページを開くと、表示できる保存した結果が無ければ空、あれば表示になる。空か表示でファイルを選ぶと送信中に移り、集計できたら今回の結果を保存して表示する。取り込めなかったときは、前の結果があればそれを残して表示に、無ければ空に戻る。表示で「保存した結果を消す」を選び、確認すると空に戻る。</desc>
+<defs><marker id="plain" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#57606a"/></marker><marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2a5db0"/></marker><marker id="fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b3401e"/></marker></defs>
+<rect x="0.5" y="0.5" width="959" height="507" rx="12" fill="#ffffff" stroke="#d9dee3"/>
+<path d="M395 112 L113 112 L113 180" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M565 112 L847 112 L847 180" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M198 212 L395 212" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M395 314 L198 314" fill="none" stroke="#b3401e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fail)"/>
+<path d="M762 212 L565 212" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M565 258 L762 258" fill="none" stroke="#2a5db0" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#main)"/>
+<path d="M565 314 L762 314" fill="none" stroke="#b3401e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fail)"/>
+<path d="M847 364 L847 402 L113 402 L113 364" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<text x="28" y="40" font-size="20" font-weight="700" fill="#1f2429" text-anchor="start">取り込みに失敗しても、前の結果は消えない</text>
+<text x="28" y="64" font-size="14" fill="#57606a" text-anchor="start">状態は「空」「送信中」「表示」の 3 つ。失敗したときは、送る前の画面に戻る</text>
+<rect x="395" y="92" width="170" height="40" rx="8" fill="#f6f8fa" stroke="#d9dee3" stroke-width="1.5"/>
+<text x="480" y="117.04" font-size="14" font-weight="700" fill="#1f2429" text-anchor="middle">ページを開く</text>
+<rect x="178" y="101" width="152" height="22" rx="4" fill="#ffffff"/>
+<text x="254" y="116.5" font-size="14" fill="#57606a" text-anchor="middle">表示できる保存が無い</text>
+<rect x="630" y="101" width="152" height="22" rx="4" fill="#ffffff"/>
+<text x="706" y="116.5" font-size="14" fill="#57606a" text-anchor="middle">表示できる保存がある</text>
+<rect x="28" y="180" width="170" height="184" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="113" y="258.48" font-size="18" font-weight="700" fill="#1f2429" text-anchor="middle">空</text>
+<text x="113" y="278.48" font-size="14" fill="#57606a" text-anchor="middle">表示できる結果が無い</text>
+<text x="113" y="298.48" font-size="14" fill="#57606a" text-anchor="middle">CSV を選ぶ案内を出す</text>
+<rect x="395" y="180" width="170" height="184" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="480" y="248.48" font-size="18" font-weight="700" fill="#1f2429" text-anchor="middle">送信中</text>
+<text x="480" y="268.48" font-size="14" fill="#57606a" text-anchor="middle">直前の画面を残す</text>
+<text x="480" y="288.48" font-size="14" fill="#57606a" text-anchor="middle">次の取り込みは止める</text>
+<text x="480" y="308.48" font-size="14" fill="#57606a" text-anchor="middle">60 秒で打ち切る</text>
+<rect x="762" y="180" width="170" height="184" rx="8" fill="#e6eef9" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="847" y="258.48" font-size="18" font-weight="700" fill="#1f2429" text-anchor="middle">表示</text>
+<text x="847" y="278.48" font-size="14" fill="#57606a" text-anchor="middle">最新の結果を</text>
+<text x="847" y="298.48" font-size="14" fill="#57606a" text-anchor="middle">ダッシュボードに出す</text>
+<rect x="241.5" y="201" width="110" height="22" rx="4" fill="#ffffff"/>
+<text x="296.5" y="216.5" font-size="14" fill="#57606a" text-anchor="middle">ファイルを選ぶ</text>
+<rect x="234.5" y="303" width="124" height="22" rx="4" fill="#ffffff"/>
+<text x="296.5" y="318.5" font-size="14" fill="#b3401e" text-anchor="middle">取り込めなかった</text>
+<rect x="241.5" y="325" width="110" height="22" rx="4" fill="#ffffff"/>
+<text x="296.5" y="340.5" font-size="14" fill="#57606a" text-anchor="middle">前の結果が無い</text>
+<rect x="608.5" y="201" width="110" height="22" rx="4" fill="#ffffff"/>
+<text x="663.5" y="216.5" font-size="14" fill="#57606a" text-anchor="middle">ファイルを選ぶ</text>
+<rect x="622.5" y="247" width="82" height="22" rx="4" fill="#ffffff"/>
+<text x="663.5" y="262.5" font-size="14" fill="#2a5db0" text-anchor="middle">集計できた</text>
+<rect x="580.5" y="269" width="166" height="22" rx="4" fill="#ffffff"/>
+<text x="663.5" y="284.5" font-size="14" fill="#57606a" text-anchor="middle">保存して、表示を替える</text>
+<rect x="601.5" y="303" width="124" height="22" rx="4" fill="#ffffff"/>
+<text x="663.5" y="318.5" font-size="14" fill="#b3401e" text-anchor="middle">取り込めなかった</text>
+<rect x="608.5" y="325" width="110" height="22" rx="4" fill="#ffffff"/>
+<text x="663.5" y="340.5" font-size="14" fill="#57606a" text-anchor="middle">前の結果を残す</text>
+<rect x="341" y="391" width="278" height="22" rx="4" fill="#ffffff"/>
+<text x="480" y="406.5" font-size="14" fill="#57606a" text-anchor="middle">「保存した結果を消す」を選び、確認する</text>
+<text x="28" y="444" font-size="14" fill="#57606a" text-anchor="start">取り込めなかった：検査で NG、サーバーや通信の失敗、60 秒の時間切れ。理由は、画面の通知の帯で伝える。</text>
+<text x="28" y="465" font-size="14" fill="#57606a" text-anchor="start">送る前の確認（ファイル名と大きさ）で止まったときは、送信中に移らず、通知だけを出す。</text>
+<text x="28" y="486" font-size="14" fill="#57606a" text-anchor="start">集計できたのにブラウザへ保存できなかったときも、今回の結果は表示し、保存できなかったことを通知する。</text>
+</svg>

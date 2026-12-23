@@ -58,10 +58,10 @@ class Fig:
         if label:
             self.text(x + 16, y + 26, label, 15, True, max_w=w - 32)
         if sub:
-            self.text(x + 16, y + 46, sub, 13, color=GRAY, max_w=w - 32)
+            self.text(x + 16, y + 46, sub, 14, color=GRAY, max_w=w - 32)
 
     def box(self, x, y, w, h, title, *lines, tone="plain", dash=False, size=15):
-        """箱。x・y は左上。title の下に説明の行（13px）を何行でも置ける。上下の中央にそろう。"""
+        """箱。x・y は左上。title の下に説明の行（14px）を何行でも置ける。上下の中央にそろう。"""
         fill, edge = TONES[tone]
         d = ' stroke-dasharray="6 4"' if dash else ""
         self.front.append(
@@ -73,7 +73,7 @@ class Fig:
         top = y + (h - total) / 2 + size * 0.86
         self.text(x + w / 2, top, title, size, True, RED if tone == "fail" else INK, "middle", w - 20)
         for i, s in enumerate(lines):
-            self.text(x + w / 2, top + 20 * (i + 1), s, 13, False, GRAY, "middle", w - 20)
+            self.text(x + w / 2, top + 20 * (i + 1), s, 14, False, GRAY, "middle", w - 20)
 
     def arrow(self, *pts, tone="plain", dash=False, both=False):
         """折れ線の矢印。点を順に渡す。線は縦と横だけにする。"""
@@ -88,7 +88,7 @@ class Fig:
             f'<path d="{d}" fill="none" stroke="{kind}" stroke-width="1.8" stroke-linejoin="round"{st}{start} marker-end="url(#{tone})"/>'
         )
 
-    def label(self, x, y, s, tone="plain", size=13, bg="#ffffff"):
+    def label(self, x, y, s, tone="plain", size=14, bg="#ffffff"):
         """線の上に載せる短い字。x・y は中心。後ろの線が透けないように地を敷く。"""
         color = {"plain": GRAY, "main": BLUE, "fail": RED}[tone]
         w = text_width(s, size) + 12
@@ -100,7 +100,7 @@ class Fig:
         self.front.append(f'<circle cx="{x:g}" cy="{y:g}" r="11" fill="{BLUE if tone == "main" else RED}"/>')
         self.text(x, y + 4.5, str(n), 13, True, "#ffffff", "middle")
 
-    def note(self, x, y, *lines, size=13, color=GRAY):
+    def note(self, x, y, *lines, size=14, color=GRAY):
         """図の下などに置く注記。"""
         for i, s in enumerate(lines):
             self.text(x, y + i * 21, s, size, color=color)
