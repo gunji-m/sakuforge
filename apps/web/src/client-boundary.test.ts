@@ -119,7 +119,6 @@ const ROWS_ABOVE_DASHBOARD: readonly MapRow[] = [
   {
     kind: "数字",
     files: ["format.ts", "sectors.ts", "result-view.ts"],
-    planned: ["result-view.ts"],
     apisCell: "`Intl`、`Date`（整形だけ）",
     importsCell: "`api-response` の型、数字の側どうし",
     globals: ["Intl", "Date"],
@@ -347,10 +346,7 @@ interface KnownException {
  * in docs/design.md section 2.1, and a test below compares the two.
  */
 const KNOWN_EXCEPTIONS: readonly KnownException[] = [
-  // Date formatting, to move to the number files (#354).
-  { file: "src/client/dashboard.tsx", rule: "global:Date", count: 1 },
-  { file: "src/client/dashboard.tsx", rule: "global:Intl.DateTimeFormat", count: 1 },
-  // What the part that only draws reads (#349, #354, #355).
+  // What the part that only draws reads (#349, #355).
   { file: "src/client/sector-charts.tsx", rule: "import:./messages", count: 1 },
   { file: "src/client/sector-charts.tsx", rule: "import:./sectors", count: 1 },
   // Lines whose place is not decided yet (#349).

@@ -3,29 +3,30 @@
 import { type ChangeEvent, useEffect, useId, useReducer, useRef, useState } from "react";
 import type { Finding } from "./api-response";
 import { Footer } from "./footer";
-import { formatYen, isSameFormattedYen } from "./format";
 import { asOfMonthEnd, importedLine, MESSAGES, omittedFindings, sourceLine } from "./messages";
 import { precheckFile } from "./precheck";
-import { INITIAL_STATE, type Notice, reduce, type ShownResult } from "./screen-state";
+import {
+  type AsOfParts,
+  asOfParts,
+  groupFindings,
+  type ResultView,
+  resultView,
+  unknownCodeCount,
+} from "./result-view";
+import { INITIAL_STATE, type Notice, reduce } from "./screen-state";
 import { SectorCharts } from "./sector-charts";
 import { clearResults, hasStoredData, loadLatestResult, saveResult } from "./storage";
 import { submitCsv } from "./submit";
 
-function formatAsOf(asOf: string): string {
-  const [year = "", month = ""] = asOf.split("-");
-  return asOfMonthEnd(year, Number(month));
+function asOfText({ year, month }: AsOfParts): string {
+  return asOfMonthEnd(year, month);
 }
 
-function formatSavedAt(savedAt: string): string {
-  return new Intl.DateTimeFormat("ja-JP", { dateStyle: "long", timeStyle: "short" }).format(
-    new Date(savedAt),
-  );
-}
-
-function Yen({ amount }: { readonly amount: string }) {
+/** An amount as `result-view.ts` formatted it; null is an amount that could not be formatted. */
+function Yen({ amount }: { readonly amount: string | null }) {
   return (
     <>
-      {formatYen(amount) ?? "—"}
+      {amount ?? "—"}
       <span className="figure-unit">円</span>
     </>
   );
@@ -33,15 +34,9 @@ function Yen({ amount }: { readonly amount: string }) {
 
 function FindingsList({ findings }: { readonly findings: readonly Finding[] }) {
   // One line per code: the fixed message, then the rows it applies to.
-  const groups = new Map<string, { message: string; rows: number[] }>();
-  for (const { code, message, row } of findings) {
-    const group = groups.get(code) ?? { message, rows: [] };
-    if (row !== undefined && !group.rows.includes(row)) group.rows.push(row);
-    groups.set(code, group);
-  }
   return (
     <ul className="notice-list">
-      {[...groups].map(([code, { message, rows }]) => (
+      {groupFindings(findings).map(({ code, message, rows }) => (
         <li key={code}>
           {message}
           {rows.length > 0 && <span className="notice-rows">（{rows.join("、")} 行目）</span>}
@@ -69,7 +64,10 @@ function NoticeBand({
             {notice.omitted > 0 && <p className="notice-rows">{omittedFindings(notice.omitted)}</p>}
             {notice.stockMaster !== null && (
               <p className="notice-rows">
-                {sourceLine(notice.stockMaster.source, formatAsOf(notice.stockMaster.asOf))}
+                {sourceLine(
+                  notice.stockMaster.source,
+                  asOfText(asOfParts(notice.stockMaster.asOf)),
+                )}
               </p>
             )}
           </>
@@ -78,7 +76,7 @@ function NoticeBand({
           <>
             <p className="notice-title">{notice.text}</p>
             <details>
-              <summary>該当する証券コード（{notice.codes.length} 件）</summary>
+              <summary>該当する証券コード（{unknownCodeCount(notice.codes)} 件）</summary>
               <p className="notice-codes">{notice.codes.join("、")}</p>
             </details>
           </>
@@ -91,9 +89,8 @@ function NoticeBand({
   );
 }
 
-function Figures({ result }: { readonly result: ShownResult }) {
-  const { totalAssetValue, annualDividend } = result.aggregation;
-  const sameDividend = isSameFormattedYen(annualDividend.lower, annualDividend.upper);
+function Figures({ figures }: { readonly figures: ResultView }) {
+  const { totalAssetValue, annualDividend, rowsScanned } = figures;
   return (
     <section className="figures" aria-label="集計結果">
       <div className="card">
@@ -101,13 +98,15 @@ function Figures({ result }: { readonly result: ShownResult }) {
         <p className="figure-value">
           <Yen amount={totalAssetValue} />
         </p>
-        <p className="figure-note">保有株数 × 現在値の合計（{result.rowsScanned} 行）</p>
+        <p className="figure-note">保有株数 × 現在値の合計（{rowsScanned} 行）</p>
       </div>
       <div className="card">
         <h2>年間配当見込み（税引前）</h2>
         <p className="figure-value">
-          <Yen amount={annualDividend.lower} />
-          {!sameDividend && (
+          <Yen
+            amount={annualDividend.kind === "single" ? annualDividend.amount : annualDividend.lower}
+          />
+          {annualDividend.kind === "range" && (
             <>
               {" 〜 "}
               <Yen amount={annualDividend.upper} />
@@ -168,6 +167,7 @@ export function Dashboard() {
   }
 
   const { loaded, result, sending, notices } = state;
+  const figures = result === null ? null : resultView(result);
   const chooser = (
     <>
       <input
@@ -189,13 +189,9 @@ export function Dashboard() {
       <header className="header">
         <div className="header-title">
           <h1 className="brand">SakuForge</h1>
-          {result !== null && (
+          {result !== null && figures !== null && (
             <span className="meta">
-              {importedLine(
-                formatSavedAt(result.savedAt),
-                result.stockMaster.source,
-                formatAsOf(result.stockMaster.asOf),
-              )}
+              {importedLine(figures.savedAt, result.stockMaster.source, asOfText(figures.asOf))}
             </span>
           )}
         </div>
@@ -243,10 +239,10 @@ export function Dashboard() {
             )}
           </section>
         )}
-        {result !== null && (
+        {figures !== null && (
           <>
-            <Figures result={result} />
-            <SectorCharts aggregation={result.aggregation} unknownCount={result.unknownCount} />
+            <Figures figures={figures} />
+            <SectorCharts sectors={figures.sectors} unknownCount={figures.unknownCount} />
           </>
         )}
       </main>

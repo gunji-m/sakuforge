@@ -1,5 +1,6 @@
 import type { Aggregation, Finding, InspectResponse, StockMasterAttribution } from "./api-response";
 import { MESSAGES } from "./messages";
+import { omittedFindingCount } from "./result-view";
 import type { SavedResult, StoredResult } from "./storage";
 import type { FailureReason, SubmitOutcome } from "./submit";
 
@@ -108,12 +109,12 @@ export function reduce(state: State, action: Action): State {
       }
       const { response } = outcome;
       if (response.result === "inspection_failed") {
-        const { findings, totalCount, returnedCount } = response.inspection;
+        const { findings } = response.inspection;
         const usesStockMaster = findings.some(({ code }) => code === "stock_code_unknown");
         const notice: Notice = {
           kind: "inspection_failed",
           findings,
-          omitted: totalCount - returnedCount,
+          omitted: omittedFindingCount(response.inspection),
           stockMaster: usesStockMaster ? response.stockMaster : null,
         };
         return { ...state, sending: false, notices: [notice] };

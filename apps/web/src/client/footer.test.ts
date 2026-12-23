@@ -308,10 +308,10 @@ test("dashboard.tsx は、出典の文を文字の並びのまま要素の子に
     expect(rest, call).not.toContain(").");
   }
   expect(text.replace(/\s+/g, " ")).toContain(
-    '<p className="notice-rows"> {sourceLine(notice.stockMaster.source, formatAsOf(notice.stockMaster.asOf))} </p>',
+    '<p className="notice-rows"> {sourceLine( notice.stockMaster.source, asOfText(asOfParts(notice.stockMaster.asOf)), )} </p>',
   );
   expect(text.replace(/\s+/g, " ")).toContain(
-    '<span className="meta"> {importedLine( formatSavedAt(result.savedAt), result.stockMaster.source, formatAsOf(result.stockMaster.asOf), )} </span>',
+    '<span className="meta"> {importedLine(figures.savedAt, result.stockMaster.source, asOfText(figures.asOf))} </span>',
   );
 });
 
@@ -353,4 +353,16 @@ test("「出典：」と「月末時点」の文字は、apps/web と packages/c
     "sourceLine(",
     "importedLine(",
   ]);
+  // The date is taken apart on the side of the numbers (`asOfParts` in `result-view.ts`, #354);
+  // the screen only hands the year and the month to `asOfMonthEnd`, in one function used for both
+  // lines, and formats neither the date nor the time of the import itself.
+  expect(text.replace(/\s+/g, " ")).toContain(
+    "function asOfText({ year, month }: AsOfParts): string { return asOfMonthEnd(year, month); }",
+  );
+  expect(text.match(/\b(asOfText|asOfParts)\([^)]*\)/g)).toEqual([
+    "asOfText({ year, month }: AsOfParts)",
+    "asOfText(asOfParts(notice.stockMaster.asOf)",
+    "asOfText(figures.asOf)",
+  ]);
+  expect(text).not.toMatch(/\b(Intl|Date|Number)\b|\.split\(/);
 });
