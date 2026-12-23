@@ -171,9 +171,10 @@ merge commitも`main`上の新しいcommitなので、merge後の`main`を確認
 
 remote branchは、GitHubがmerge時に削除します（repository settingsの`delete_branch_on_merge`）。ただし自動の
 merge（`github-actions[bot]`の名義）ではこの設定が効かず、`Closes #番号`でもIssueが閉じないことがあるので、
-定時のワークフロー`.github/workflows/cleanup.yml`が1時間に1回、直近にmergeされたPRのbranchを消し、
-閉じるはずだったIssueを閉じます（#334）。消すのは、本人か実装役のボットのPRで、mergeされ、branchの先頭がPRの
-headと同じで、同じbranchを使うOpenのPRが無いものだけです。閉じるのは本人が書いたIssueだけです。local
+定時のワークフロー`.github/workflows/cleanup.yml`が、直近にmergeされたPRのbranchを消し、
+閉じるはずだったIssueを閉じます（#334）。予定は1時間に1回ですが、GitHubの都合で遅れ、実際は数時間おきです
+（2026年12月の記録で3.5〜10時間）。mergeのすぐ後にbranchやIssueが残っていても、失敗とは扱いません。
+消すのは、本人か実装役のボットのPRで、mergeされ、branchの先頭がPRのheadと同じで、同じbranchを使うOpenのPRが無いものだけです。閉じるのは本人が書いたIssueだけです。local
 branchは、PRが`MERGED`であり、merge後の`main`を確認してから`git branch -d`で削除します。手順と、worktreeや
 `MERGED`以外のbranchの扱いは[Branchのlifecycleとcleanup](#branchのlifecycleとcleanup)に従います。
 

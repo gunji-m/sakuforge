@@ -31,7 +31,7 @@ The Issue workflow and development procedures are in `docs/layer-operations.md`.
 
 Everything else needs approval, including the stylesheet (`apps/web/app/globals.css`) and files of a new kind or in a new directory. So do changes made outside the repository files: secrets, the stock master, and Vercel settings.
 
-Only the owner adds the `本人承認` label that records this approval. Agents do not add or remove it. An approval counts only for the PR as it was when the label was added: new commits, reopening the PR, or changing its base branch require a new one (#344).
+Only the owner adds the `本人承認` label that records this approval. Agents do not add or remove it, and a label added through an app does not count. An approval counts only for the PR as it was when the label was added: new commits, reopening the PR, or changing its base branch require a new one (#344).
 
 ## Content written by others on GitHub
 
