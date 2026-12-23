@@ -297,8 +297,9 @@ const GLOBAL_EXITS = new Set([
  * Property names that lead out of a component from a value it already holds: a React event's
  * `view` is `window`, an element's `ownerDocument.defaultView` too, and `innerHTML` injects.
  * They are refused on every value, also when read by destructuring or as `value["name"]`. A path
- * that starts at a global name is left to `GLOBAL_EXITS` and the row's `globals`. This is a
- * deny-list like `GLOBAL_EXITS`: a name that is missing here is not caught.
+ * that starts at a global name is left to `GLOBAL_EXITS` and the row's `globals` up to the names
+ * the row may use; what is read past those is refused like on any other value. This is a deny-list
+ * like `GLOBAL_EXITS`: a name that is missing here is not caught.
  */
 const PROPERTY_EXITS = new Set([
   ...["view", "ownerDocument", "defaultView", "getRootNode", "constructor"],
@@ -310,8 +311,9 @@ const PROPERTY_EXITS = new Set([
 /**
  * Methods that read what is in a file (or in any other body). No file of the map may call them on
  * any value: the chosen file is handed to `submitCsv` and nothing of the screen reads it. Only
- * calls are read (`file.text()`), because the same names are ordinary properties elsewhere
- * (`notice.text`). A row gets one back as it is written, once (`MapRow.calls`).
+ * calls are read (`file.text()`, also with type syntax around the method), because the same names
+ * are ordinary properties elsewhere (`notice.text`). A row gets one back as it is written, once
+ * (`MapRow.calls`).
  */
 const DENIED_CALLS = ["text", "arrayBuffer", "stream", "bytes"];
 
@@ -590,11 +592,20 @@ interface Use {
   readonly parent: AstNode | null;
 }
 
+/** Plain names joined by dots (`a.b.c`), with the identifier they start at. */
+interface PlainPath {
+  readonly root: AstNode;
+  readonly path: readonly string[];
+}
+
 /** A property read from a value: `value.name`, `value["name"]`, or `const { name } = value`. */
 interface PropertyRead {
   readonly name: string;
-  /** The identifier the chain starts at (`a` in `a.b.c`), or `null` when it starts elsewhere. */
-  readonly root: AstNode | null;
+  /**
+   * The plain names the value starts with (`a.b` for `c` in `a.b.c`, `a` for `c` in `a["b"].c`),
+   * or `null` when it does not start at a name.
+   */
+  readonly from: PlainPath | null;
   /** `value.name(...)`. */
   readonly called: boolean;
   /** The whole path as written (`a.b.name`), or `null` when it does not start at a plain name. */
@@ -624,7 +635,7 @@ const TS_UNREAD = new Set([
 ]);
 
 /** `a.b.c` written with plain names, as the starting identifier and the path. */
-function memberPath(node: AstNode): { root: AstNode; path: string[] } | null {
+function memberPath(node: AstNode): PlainPath | null {
   if (node.type === "Identifier") return { root: node, path: [text(node, "name") ?? ""] };
   if (node.type !== "MemberExpression" || node.computed !== false) return null;
   const object = child(node, "object");
@@ -634,16 +645,36 @@ function memberPath(node: AstNode): { root: AstNode; path: string[] } | null {
   return { root: inner.root, path: [...inner.path, text(property, "name") ?? ""] };
 }
 
-/** The identifier a chain of property reads starts at, or `null` (`f().a`, `this.a`). */
-function rootIdentifier(node: AstNode | null): AstNode | null {
-  let current = node;
-  while (current?.type === "MemberExpression") current = child(current, "object");
-  return current?.type === "Identifier" ? current : null;
+/** The plain names a chain of property reads starts with, or `null` (`f().a`, `this.a`). */
+function plainStart(node: AstNode | null): PlainPath | null {
+  if (node === null) return null;
+  const found = memberPath(node);
+  if (found !== null || node.type !== "MemberExpression") return found;
+  return plainStart(child(node, "object"));
 }
 
-/** The name a property key spells out: `a.name`, `a["name"]`, `{ name: x }`, `{ "name": x }`. */
+/**
+ * The function a call names, without the syntax around it that does not change what is called:
+ * types, which are erased (`f!`, `f as T`), and the node that ends an optional chain.
+ */
+function calledNode(call: AstNode): AstNode | null {
+  let callee = child(call, "callee");
+  while (
+    callee !== null &&
+    (TS_VALUE_WRAPPERS.has(callee.type) || callee.type === "ChainExpression")
+  ) {
+    callee = child(callee, "expression");
+  }
+  return callee;
+}
+
+/**
+ * The name a property key spells out: `a.name`, `a["name"]`, `{ name: x }`, `{ "name": x }`. Type
+ * syntax around the key (`a["name" as const]`) is erased, so the name is the same with it.
+ */
 function keyName(key: AstNode | null, computed: unknown): string | null {
   if (key === null) return null;
+  if (TS_VALUE_WRAPPERS.has(key.type)) return keyName(child(key, "expression"), computed);
   if (computed !== true && key.type === "Identifier") return text(key, "name");
   return key.type === "Literal" ? text(key, "value") : null;
 }
@@ -663,6 +694,8 @@ function collectFacts(program: AstNode): Facts {
     directives: [],
     unread: [],
   };
+  // A call is walked before the function it names.
+  const callees = new Set<AstNode | null>();
   const walkAll = (nodes: readonly (AstNode | null)[], parent: AstNode) => {
     for (const node of nodes) if (node !== null) walk(node, parent);
   };
@@ -691,21 +724,26 @@ function collectFacts(program: AstNode): Facts {
       case "Identifier":
         facts.uses.push({ path: [text(node, "name") ?? ""], node, parent });
         return;
+      case "CallExpression":
+        callees.add(calledNode(node));
+        break;
       case "MemberExpression": {
-        const called = parent?.type === "CallExpression" && child(parent, "callee") === node;
+        const called = callees.has(node);
         const found = memberPath(node);
         if (found !== null) {
           facts.uses.push({ path: found.path, node: found.root, parent: null });
           found.path.slice(1).forEach((name, index) => {
             const last = index === found.path.length - 2;
             const path = found.path.slice(0, index + 2).join(".");
-            facts.properties.push({ name, root: found.root, called: called && last, path });
+            const from = { root: found.root, path: found.path.slice(0, index + 1) };
+            facts.properties.push({ name, from, called: called && last, path });
           });
           return;
         }
         const name = keyName(child(node, "property"), node.computed);
         if (name !== null) {
-          facts.properties.push({ name, root: rootIdentifier(node), called, path: null });
+          const from = plainStart(child(node, "object"));
+          facts.properties.push({ name, from, called, path: null });
         }
         walkAll([child(node, "object"), node.computed ? child(node, "property") : null], node);
         return;
@@ -714,7 +752,7 @@ function collectFacts(program: AstNode): Facts {
         // `const { view } = event` reads the property like `event.view` does.
         if (parent?.type === "ObjectPattern") {
           const name = keyName(child(node, "key"), node.computed);
-          if (name !== null) facts.properties.push({ name, root: null, called: false, path: null });
+          if (name !== null) facts.properties.push({ name, from: null, called: false, path: null });
         }
         walkAll([node.computed ? child(node, "key") : null, child(node, "value")], node);
         return;
@@ -938,8 +976,11 @@ function checkMappedFile(
 
   const callsLeft = new Set(row.calls ?? []);
   for (const property of facts.properties) {
-    // A path from a global name is judged as a whole by the loop below.
-    if (property.root !== null && isGlobalExit(property.root)) continue;
+    // A path from a global name is judged by the loop below, up to the names the row may use.
+    const { from } = property;
+    if (from !== null && isGlobalExit(from.root) && !globalAllowed(row.globals, from.path)) {
+      continue;
+    }
     const deniedCall =
       property.called &&
       DENIED_CALLS.includes(property.name) &&
@@ -1456,6 +1497,43 @@ test("グローバルの名前を書かずに、手元の値から辿る道を�
   ).toEqual([]);
 });
 
+test("行が使ってよいグローバルの名前から先も、外へ出るプロパティの名前を見つける", () => {
+  const format = (body: string) => check({ "src/client/format.ts": `${body}\nexport {};\n` });
+  for (const body of [
+    'void Date.constructor("x");',
+    'void Date["constructor"];',
+    'void Date["constructor" as const];',
+    "void Intl.NumberFormat.constructor;",
+    'void Intl.NumberFormat["constructor"];',
+    'void Date["prototype"].constructor;',
+    "void Date.now?.constructor;",
+  ]) {
+    expect(format(body), body).toEqual(["src/client/format.ts: property:constructor"]);
+  }
+  for (const body of ["void Date.now();", "void new Intl.NumberFormat();", 'void Date["now"]();']) {
+    expect(format(body), body).toEqual([]);
+  }
+
+  // A name of the allowed path itself (`localStorage`) is no finding; the same name past it is.
+  const port = (name: "storage" | "submit", body: string) => {
+    const file = `src/client/${name}.ts` as const;
+    return check({ ...PORT_FILES, [file]: `${PORT_FILES[file]}\n${body}\n` });
+  };
+  expect(port("storage", 'void window.localStorage.getItem("k");')).toEqual([]);
+  for (const [name, body, expected] of [
+    ["storage", "void window.confirm.constructor;", "property:constructor"],
+    ["storage", 'void window.localStorage["constructor"];', "property:constructor"],
+    ["submit", "void fetch.constructor;", "property:constructor"],
+    // A path the row may not use is one finding, not two.
+    ["storage", "void window.fetch;", "global:window.fetch"],
+    ["storage", "void window.constructor;", "global:window.constructor"],
+    ["storage", 'void window["localStorage"];', "global:window"],
+    ["storage", 'void window["localStorage"]["constructor"];', "global:window"],
+  ] as const) {
+    expect(port(name, body), body).toEqual([`src/client/${name}.ts: ${expected}`]);
+  }
+});
+
 test("つなぎ役が、選ばれたファイルの中身を読む呼び出しを見つける", () => {
   const dashboard = (body: string) => check({ "src/client/dashboard.tsx": `${body}\n` });
   for (const method of ["text", "arrayBuffer", "stream", "bytes"]) {
@@ -1463,11 +1541,30 @@ test("つなぎ役が、選ばれたファイルの中身を読む呼び出し�
       `src/client/dashboard.tsx: property:${method}`,
     ]);
   }
+  // Syntax that only concerns types is erased, so the call is the same with it.
+  for (const call of [
+    "file.text!()",
+    "(file.text as () => Promise<string>)()",
+    "(file.text satisfies () => Promise<string>)()",
+    "(file.text<string>)()",
+    "(file.text as unknown as () => Promise<string>)!()",
+    'file["text"]!()',
+    'file["text" as const]()',
+    "file?.text!()",
+    "(file?.text as () => Promise<string>)()",
+  ]) {
+    expect(dashboard(`export const f = (file: File) => ${call};`), call).toEqual([
+      "src/client/dashboard.tsx: property:text",
+    ]);
+  }
   // The name and the size, and a property that only shares the name, are fine.
   expect(
     dashboard(
       "export const f = (file: File, notice: { text: string }) => [file.name, file.size, notice.text];",
     ),
+  ).toEqual([]);
+  expect(
+    dashboard("export const f = (notice: { text?: string }) => String(notice.text!);"),
   ).toEqual([]);
 });
 
@@ -1529,6 +1626,14 @@ test("ファイルの中身を読む呼び出しは、どのファイルでも�
   expect(submit("return (await response).text();")).toEqual(violation);
   expect(submit("await response.text();", "await response.text();")).toEqual(violation);
   expect(submit("await response.text();", "await body.text();")).toEqual(violation);
+  // With type syntax around the method it is the same call: allowed once, and it uses up the one.
+  expect(submit("return await response.text!();")).toEqual([]);
+  expect(submit("await response.text!();", "await response.text();")).toEqual(violation);
+  expect(submit("await response.text();", "await (response.text as Read)();")).toEqual(violation);
+  expect(submit("return await body.text!();")).toEqual(violation);
+  expect(submit("return await (<Read>body.text)();")).toEqual(violation);
+  // Around the value, it is not the one way of writing that is allowed.
+  expect(submit("return await response!.text();")).toEqual(violation);
 });
 
 test("使ってよい API は、地図の行ごとに違う", () => {

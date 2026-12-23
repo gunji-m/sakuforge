@@ -179,8 +179,10 @@ API と読み込み先は、使えないものとして扱います。
   `constructor`、`fetch`、`sendBeacon`、`localStorage`、`sessionStorage`、`indexedDB`、`cookie`、`innerHTML`、
   `outerHTML`、`insertAdjacentHTML`、`srcdoc`、`contentWindow`、`contentDocument`）を、禁止の一覧で見る。
   `e.view`、`e["view"]`、`const { view } = e` のどれでも落とす。グローバルの名前から始まる道（`window.localStorage`）は、
-  上のグローバルの名前の決まりで見る。ファイルの中身を読む呼び出し（`.text()`、`.arrayBuffer()`、`.stream()`、
-  `.bytes()`）は、どのファイルでも落とす。選ばれたファイルの中身を、画面のどこでも読まないため。通すのは、
+  上のグローバルの名前の決まりで見る。その行で使ってよい名前（`Date`、`window.localStorage` など）より先は、
+  手元の値と同じに見る（`Date.constructor` は落とす）。ファイルの中身を読む呼び出し（`.text()`、`.arrayBuffer()`、
+  `.stream()`、`.bytes()`）は、どのファイルでも落とす。選ばれたファイルの中身を、画面のどこでも読まないため。
+  メソッドの名前に型だけの書き方（`!`、`as`）が付いていても、同じ呼び出しとして見る。通すのは、
   サーバー関数の応答を文字で読む `submit.ts` の `response.text()` だけで、それも 1 回だけ
 - **要素**：許す一覧で見る。どのファイルでも書けるのは、`html`、`body`、`title`、`div`、`header`、`main`、`footer`、
   `section`、`h1`、`h2`、`p`、`span`、`ul`、`li`、`details`、`summary`、`button`、`label`、`svg`、`rect`、
@@ -210,6 +212,8 @@ API と読み込み先は、使えないものとして扱います。
 
 - 渡された関数を部品が呼ぶこと。引数や props で受け取った保存先や通信の関数を呼んでも、テストには見えない。
   引数や props で受け取った部品や要素名を JSX の名前に使うことも同じ
+- import した名前を JSX の名前に使うとき、その中身が部品か、要素名の文字列か。`messages.ts` の
+  `export const A = "iframe"` を `<A />` と書いた要素は、要素の一覧で落ちない（見張る属性は、この書き方でも落ちる）
 - 名前を書かずに探す書き方。文字を組み立てるアクセス（`e["vi" + "ew"]`）、`Reflect.get` など
 - 禁止の一覧に無いプロパティとメソッドの名前で、手元の値から辿る道。プロパティの名前は禁止の一覧で見ているので、
   一覧に無い名前（例：`e.currentTarget.form`、`setAttribute`）は通る。選ばれた `File` の中身を
