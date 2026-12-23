@@ -1,13 +1,10 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import type { Aggregation, SectorComposition } from "./api-response";
-import { MESSAGES, unknownIncluded } from "./messages";
-import { barRows, formatPercent, OTHER_COLOR, summarizeDonut } from "./sectors";
+import type { BarsView, CompositionView, DonutView, SectorAxis } from "./result-view";
+import type { ChartNotes } from "./screen-state";
 
-type Axis = "sector17" | "sector33";
-
-const AXES: readonly { readonly axis: Axis; readonly label: string }[] = [
+const AXES: readonly { readonly axis: SectorAxis; readonly label: string }[] = [
   { axis: "sector17", label: "17 業種" },
   { axis: "sector33", label: "33 業種" },
 ];
@@ -24,36 +21,19 @@ function Swatch({ color }: { readonly color: string }) {
   );
 }
 
-function Donut({ composition }: { readonly composition: SectorComposition }) {
-  const summary = summarizeDonut(composition);
+function Donut({ donut }: { readonly donut: DonutView }) {
   let offset = 0;
-  const arcs = summary.segments.map((segment) => {
+  const arcs = donut.segments.map((segment) => {
     const length = (segment.hundredths / 10000) * CIRCUMFERENCE;
     const arc = { ...segment, length, offset };
     offset += length;
     return arc;
   });
-  const legend = [
-    ...summary.segments,
-    ...(summary.otherHundredths > 0
-      ? [
-          {
-            key: "other",
-            label: "その他",
-            hundredths: summary.otherHundredths,
-            color: OTHER_COLOR,
-          },
-        ]
-      : []),
-  ];
-  const description = legend
-    .map(({ label, hundredths }) => `${label} ${formatPercent(hundredths)}%`)
-    .join("、");
   return (
     <div className="card donut">
       <h2>業種構成</h2>
-      <svg className="donut-figure" viewBox="0 0 320 320" role="img" aria-label={description}>
-        <circle cx="160" cy="160" r={RADIUS} fill="none" stroke={OTHER_COLOR} strokeWidth="44" />
+      <svg className="donut-figure" viewBox="0 0 320 320" role="img" aria-label={donut.description}>
+        <circle cx="160" cy="160" r={RADIUS} fill="none" stroke={donut.ground} strokeWidth="44" />
         {arcs.map(({ key, color, length, offset: start }) => (
           <circle
             key={key}
@@ -69,20 +49,20 @@ function Donut({ composition }: { readonly composition: SectorComposition }) {
           />
         ))}
         <text x="160" y="160" textAnchor="middle" className="donut-count">
-          {summary.heldCount}
+          {donut.heldCount}
         </text>
         <text x="160" y="188" textAnchor="middle" className="donut-total">
-          業種 / {summary.totalCount}
+          業種 / {donut.totalCount}
         </text>
       </svg>
       <ul className="legend">
-        {legend.map(({ key, label, hundredths, color }) => (
+        {donut.legend.map(({ key, label, percent, color }) => (
           <li key={key}>
             <span className="legend-label">
               <Swatch color={color} />
               {label}
             </span>
-            <span>{formatPercent(hundredths)}%</span>
+            <span>{percent}</span>
           </li>
         ))}
       </ul>
@@ -90,15 +70,8 @@ function Donut({ composition }: { readonly composition: SectorComposition }) {
   );
 }
 
-function Bars({
-  composition,
-  twoColumns,
-}: {
-  readonly composition: SectorComposition;
-  readonly twoColumns: boolean;
-}) {
-  const rows = barRows(composition);
-  const firstUnheld = rows.findIndex((row) => !row.held);
+function Bars({ bars, twoColumns }: { readonly bars: BarsView; readonly twoColumns: boolean }) {
+  const { rows, firstUnheld, unheldCount } = bars;
   const [open, setOpen] = useState(false);
   return (
     <ul className={`bars${twoColumns ? " bars-two" : ""}${open ? " bars-open" : ""}`}>
@@ -113,7 +86,7 @@ function Bars({
                 aria-expanded={open}
                 onClick={() => setOpen(!open)}
               >
-                保有の無い業種（{rows.length - firstUnheld} 件）
+                保有の無い業種（{unheldCount} 件）
               </button>
             </li>
           )}
@@ -134,7 +107,7 @@ function Bars({
                 <line x1="0" y1="5" x2="100" y2="5" className="bar-unheld" />
               )}
             </svg>
-            <span className="bar-value">{held ? percent : "—"}</span>
+            <span className="bar-value">{percent}</span>
           </li>
         </Fragment>
       ))}
@@ -143,23 +116,27 @@ function Bars({
 }
 
 export function SectorCharts({
-  aggregation,
-  unknownCount,
+  composition,
+  notes,
+  axis,
+  onAxisChange,
 }: {
-  readonly aggregation: Aggregation;
-  /** Stock codes the stock master did not know; they are counted as unclassified (#160). */
-  readonly unknownCount: number;
+  /** The composition on the chosen axis, already formatted (`result-view.ts`). */
+  readonly composition: CompositionView;
+  /** The sentences by the charts, each a text or null (`chartNotes` in `screen-state.ts`). */
+  readonly notes: ChartNotes;
+  /** The chosen axis. The choice is kept by the part that draws this one (`dashboard.tsx`). */
+  readonly axis: SectorAxis;
+  readonly onAxisChange: (axis: SectorAxis) => void;
 }) {
-  const [axis, setAxis] = useState<Axis>("sector17");
-  const composition = aggregation[axis];
   return (
     <section className="charts" aria-label="業種の構成">
       {composition.status === "computed" ? (
-        <Donut composition={composition} />
+        <Donut donut={composition.donut} />
       ) : (
         <div className="card donut">
           <h2>業種構成</h2>
-          <p className="figure-note">{MESSAGES.notComputable}</p>
+          <p className="figure-note">{notes.notComputable}</p>
         </div>
       )}
       <div className="card-outline bars-card">
@@ -174,7 +151,7 @@ export function SectorCharts({
                   type="button"
                   className="toggle-option"
                   aria-pressed={axis === option.axis}
-                  onClick={() => setAxis(option.axis)}
+                  onClick={() => onAxisChange(option.axis)}
                 >
                   {option.label}
                 </button>
@@ -182,11 +159,9 @@ export function SectorCharts({
             </div>
           </div>
         </div>
-        {composition.status === "computed" && unknownCount > 0 && (
-          <p className="figure-note">{unknownIncluded(unknownCount)}</p>
-        )}
+        {notes.unknownIncluded !== null && <p className="figure-note">{notes.unknownIncluded}</p>}
         {composition.status === "computed" && (
-          <Bars composition={composition} twoColumns={axis === "sector33"} />
+          <Bars bars={composition.bars} twoColumns={axis === "sector33"} />
         )}
       </div>
     </section>

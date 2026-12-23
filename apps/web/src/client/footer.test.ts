@@ -36,6 +36,8 @@ function read(path: string): string {
 
 const source = read("src/client/footer.tsx");
 const dashboard = read("src/client/dashboard.tsx");
+const screenState = read("src/client/screen-state.ts");
+const noticeBand = read("src/client/notice-band.tsx");
 const navigation = read("src/client/navigation.tsx");
 const css = read("app/globals.css");
 
@@ -265,7 +267,7 @@ function headerLine(savedAt: string, name: string, asOf: string): ReactElement {
   return createElement("span", { className: "meta" }, importedLine(savedAt, name, asOf));
 }
 
-/** The line of the notice band as `dashboard.tsx` draws it. */
+/** The line of the notice band as `notice-band.tsx` draws it. */
 function noticeLine(name: string, asOf: string): ReactElement {
   return createElement("p", { className: "notice-rows" }, sourceLine(name, asOf));
 }
@@ -295,24 +297,41 @@ test("出典の文の文字のつなぎ目の印は、ヘッダーで 5 つ、�
   expect(count(notice, "<!-- -->")).toBe(4);
 });
 
-test("dashboard.tsx は、出典の文を文字の並びのまま要素の子に置き、1 つの文字列につながない", () => {
-  const text = code(dashboard);
-  // Neither call is followed by a method (`.join("")`) or put into a string.
-  expect(text).not.toMatch(/(String\(|\$\{)\s*(sourceLine|importedLine)\b/);
-  for (const call of ["sourceLine(", "importedLine("]) {
-    const start = text.indexOf(call);
-    expect(start, call).toBeGreaterThan(-1);
-    // From the call to the end of the element, there is only the call and its closing brace.
-    const rest = text.slice(start, text.indexOf("</", start)).replace(/\s+/g, " ");
-    expect(rest, call).toMatch(/^\w+\([\w\s.,()]*\)\} $/);
-    expect(rest, call).not.toContain(").");
+test("出典の文は、ヘッダーでも通知の帯でも、文字の並びのまま要素の子に置き、1 つの文字列につながない", () => {
+  // Since #355 the line of the notice band is made in `screen-state.ts` (`noticeView`) and drawn
+  // by `notice-band.tsx`; the line of the header is still made and drawn in `dashboard.tsx`.
+  const header = code(dashboard);
+  const texts = code(screenState);
+  const band = code(noticeBand);
+  // Neither call is followed by a method (`.join("")`) or put into a string, in any of the three.
+  for (const text of [header, texts, band]) {
+    expect(text).not.toMatch(/(String\(|\$\{)\s*(sourceLine|importedLine)\b/);
+    expect(text).not.toMatch(/\b(sourceLine|importedLine)\([^;]*\)\s*\.\s*\w/);
   }
-  expect(text.replace(/\s+/g, " ")).toContain(
-    '<p className="notice-rows"> {sourceLine(notice.stockMaster.source, formatAsOf(notice.stockMaster.asOf))} </p>',
+  {
+    const start = header.indexOf("importedLine(");
+    expect(start).toBeGreaterThan(-1);
+    // From the call to the end of the element, there is only the call and its closing brace.
+    const rest = header.slice(start, header.indexOf("</", start)).replace(/\s+/g, " ");
+    expect(rest).toMatch(/^\w+\([\w\s.,()]*\)\} $/);
+    expect(rest).not.toContain(").");
+  }
+  expect(header.replace(/\s+/g, " ")).toContain(
+    '<span className="meta"> {importedLine(figures.savedAt, result.stockMaster.source, asOfText(figures.asOf))} </span>',
   );
-  expect(text.replace(/\s+/g, " ")).toContain(
-    '<span className="meta"> {importedLine( formatSavedAt(result.savedAt), result.stockMaster.source, formatAsOf(result.stockMaster.asOf), )} </span>',
+  // The bundle takes the list of pieces as `sourceLine` returns it, or null.
+  expect(texts.replace(/\s+/g, " ")).toContain(
+    "source: stockMaster === null ? null : sourceLine(stockMaster.source, asOfText(stockMaster.asOf)), };",
   );
+  expect(texts.match(/\bsource\b[^\n]*/g)?.filter((line) => line.includes(".join"))).toEqual([]);
+  // The band puts the list into the element as it is: nothing but the value between the braces.
+  expect(band.match(/.*notice\.source.*/g)?.map((line) => line.trim())).toEqual([
+    '{notice.source !== null && <p className="notice-rows">{notice.source}</p>}',
+  ]);
+  expect(band).not.toMatch(/\.join\(|sourceLine|importedLine/);
+  // `dashboard.tsx` hands the bundle on and does not touch the line.
+  expect(header).not.toContain("sourceLine");
+  expect(header.replace(/\s+/g, " ")).toContain("notice={noticeView(notice)}");
 });
 
 test("「出典：」と「月末時点」の文字は、apps/web と packages/core のテスト以外では messages.ts だけにある", () => {
@@ -335,6 +354,8 @@ test("「出典：」と「月末時点」の文字は、apps/web と packages/c
   ].filter((path) => !/\.test\.tsx?$/.test(path) && !path.startsWith("src/__snapshots__/"));
   expect(files).toContain("src/client/dashboard.tsx");
   expect(files).toContain("src/client/footer.tsx");
+  expect(files).toContain("src/client/notice-band.tsx");
+  expect(files).toContain("src/client/screen-state.ts");
   expect(files).toContain("src/server/current-stock-master.ts");
   expect(files).toContain("next.config.ts");
   expect(files.some((path) => path.startsWith("../../packages/core/src/"))).toBe(true);
@@ -346,11 +367,40 @@ test("「出典：」と「月末時点」の文字は、apps/web と packages/c
   const messages = code(read("src/client/messages.ts"));
   expect(count(messages, "出典：")).toBe(1);
   expect(count(messages, "月末時点")).toBe(1);
-  // The screen builds the sentences with the functions only.
+  // The screen builds the sentences with the functions only: the line of the header in
+  // `dashboard.tsx`, and the line of the notice band in `screen-state.ts` (#355).
   const text = code(dashboard);
   expect(text.match(/\b(asOfMonthEnd|sourceLine|importedLine)\(/g)).toEqual([
     "asOfMonthEnd(",
-    "sourceLine(",
     "importedLine(",
   ]);
+  const texts = code(screenState);
+  expect(texts.match(/\b(asOfMonthEnd|sourceLine|importedLine)\(/g)).toEqual([
+    "asOfMonthEnd(",
+    "sourceLine(",
+  ]);
+  // The date is taken apart on the side of the numbers (`asOfParts` in `result-view.ts`, #354);
+  // each of the two files only hands the year and the month to `asOfMonthEnd`, in one function,
+  // and formats neither the date nor the time of the import itself.
+  expect(text.replace(/\s+/g, " ")).toContain(
+    "function asOfText({ year, month }: AsOfParts): string { return asOfMonthEnd(year, month); }",
+  );
+  expect(text.match(/\b(asOfText|asOfParts)\([^)]*\)/g)).toEqual([
+    "asOfText({ year, month }: AsOfParts)",
+    "asOfText(figures.asOf)",
+  ]);
+  expect(texts.replace(/\s+/g, " ")).toContain(
+    "function asOfText(asOf: string): string { const { year, month } = asOfParts(asOf); return asOfMonthEnd(year, month); }",
+  );
+  expect(texts.match(/\b(asOfText|asOfParts)\([^)]*\)/g)).toEqual([
+    "asOfText(asOf: string)",
+    "asOfParts(asOf)",
+    "asOfText(stockMaster.asOf)",
+  ]);
+  // The part that draws the band builds no sentence and takes no date apart.
+  const band = code(noticeBand);
+  expect(band).not.toMatch(/\b(asOfMonthEnd|sourceLine|importedLine|asOfText|asOfParts)\b/);
+  for (const [name, file] of Object.entries({ text, texts, band })) {
+    expect(file, name).not.toMatch(/\b(Intl|Date|Number)\b|\.split\(/);
+  }
 });

@@ -32,6 +32,602 @@
           }
         }
       }
+    },
+    {
+      "includes": [
+        "apps/web/src/client/**",
+        "apps/web/app/**",
+        "!apps/web/app/api/**",
+        "!**/*.test.{ts,tsx}"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**"],
+                    "message": "This file may not import this. See the map (docs/design.md 2.1)."
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "window": "Only storage.ts and navigation.tsx use window (docs/design.md 2.1).",
+                  "globalThis": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "self": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "document": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "navigator": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "location": "Links and reloads go through navigation.tsx (docs/design.md 2.1).",
+                  "history": "Links and reloads go through navigation.tsx (docs/design.md 2.1).",
+                  "localStorage": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "sessionStorage": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "indexedDB": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "fetch": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "XMLHttpRequest": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "WebSocket": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "confirm": "Only storage.ts asks before deleting, with window.confirm (docs/design.md 2.1).",
+                  "alert": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "setTimeout": "Only submit.ts uses AbortController and timers (docs/design.md 2.1).",
+                  "setInterval": "Only submit.ts uses AbortController and timers (docs/design.md 2.1).",
+                  "Date": "Dates and number formats come from format.ts, sectors.ts and result-view.ts (docs/design.md 2.1).",
+                  "Intl": "Dates and number formats come from format.ts, sectors.ts and result-view.ts (docs/design.md 2.1)."
+                }
+              }
+            }
+          },
+          "correctness": {
+            "noRestrictedElements": {
+              "level": "error",
+              "options": {
+                "elements": {
+                  "a": "Links are written in navigation.tsx, as NavLink (docs/design.md 2.1).",
+                  "img": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "iframe": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "object": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "embed": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "script": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "link": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "form": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "input": "Only dashboard.tsx takes input (docs/design.md 2.1).",
+                  "noscript": "Only dashboard.tsx has noscript (docs/design.md 2.1).",
+                  "video": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "audio": "Screen files may not use this element. See the map (docs/design.md 2.1)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/client/storage.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!./api-response", "!./messages"],
+                    "message": "This file may not import this. See the map (docs/design.md 2.1)."
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "globalThis": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "self": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "document": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "navigator": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "location": "Links and reloads go through navigation.tsx (docs/design.md 2.1).",
+                  "history": "Links and reloads go through navigation.tsx (docs/design.md 2.1).",
+                  "localStorage": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "sessionStorage": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "indexedDB": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "fetch": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "XMLHttpRequest": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "WebSocket": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "confirm": "Only storage.ts asks before deleting, with window.confirm (docs/design.md 2.1).",
+                  "alert": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "setTimeout": "Only submit.ts uses AbortController and timers (docs/design.md 2.1).",
+                  "setInterval": "Only submit.ts uses AbortController and timers (docs/design.md 2.1).",
+                  "Intl": "Dates and number formats come from format.ts, sectors.ts and result-view.ts (docs/design.md 2.1)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/client/submit.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!./api-response"],
+                    "message": "This file may not import this. See the map (docs/design.md 2.1)."
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "window": "Only storage.ts and navigation.tsx use window (docs/design.md 2.1).",
+                  "globalThis": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "self": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "document": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "navigator": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "location": "Links and reloads go through navigation.tsx (docs/design.md 2.1).",
+                  "history": "Links and reloads go through navigation.tsx (docs/design.md 2.1).",
+                  "localStorage": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "sessionStorage": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "indexedDB": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "XMLHttpRequest": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "WebSocket": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "confirm": "Only storage.ts asks before deleting, with window.confirm (docs/design.md 2.1).",
+                  "alert": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "Date": "Dates and number formats come from format.ts, sectors.ts and result-view.ts (docs/design.md 2.1).",
+                  "Intl": "Dates and number formats come from format.ts, sectors.ts and result-view.ts (docs/design.md 2.1)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/client/navigation.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!./messages", "!react"],
+                    "message": "This file may not import this. See the map (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["react"],
+                    "importNamePattern": "[A-Z].*",
+                    "invertImportNamePattern": true,
+                    "message": "Only Fragment and types may be imported from react here (docs/design.md 2.1)."
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "globalThis": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "self": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "document": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "navigator": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "location": "Links and reloads go through navigation.tsx (docs/design.md 2.1).",
+                  "history": "Links and reloads go through navigation.tsx (docs/design.md 2.1).",
+                  "localStorage": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "sessionStorage": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "indexedDB": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "fetch": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "XMLHttpRequest": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "WebSocket": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "confirm": "Only storage.ts asks before deleting, with window.confirm (docs/design.md 2.1).",
+                  "alert": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "setTimeout": "Only submit.ts uses AbortController and timers (docs/design.md 2.1).",
+                  "setInterval": "Only submit.ts uses AbortController and timers (docs/design.md 2.1).",
+                  "Date": "Dates and number formats come from format.ts, sectors.ts and result-view.ts (docs/design.md 2.1).",
+                  "Intl": "Dates and number formats come from format.ts, sectors.ts and result-view.ts (docs/design.md 2.1)."
+                }
+              }
+            }
+          },
+          "correctness": {
+            "noRestrictedElements": {
+              "level": "error",
+              "options": {
+                "elements": {
+                  "img": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "iframe": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "object": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "embed": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "script": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "link": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "form": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "input": "Only dashboard.tsx takes input (docs/design.md 2.1).",
+                  "noscript": "Only dashboard.tsx has noscript (docs/design.md 2.1).",
+                  "video": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "audio": "Screen files may not use this element. See the map (docs/design.md 2.1)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/client/{format,sectors,result-view}.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!./api-response", "!./format", "!./sectors", "!./result-view"],
+                    "message": "This file may not import this. See the map (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["./api-response"],
+                    "importNamePattern": "[A-Z].*[a-z].*",
+                    "invertImportNamePattern": true,
+                    "message": "Only types may be imported from here (docs/design.md 2.1)."
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "window": "Only storage.ts and navigation.tsx use window (docs/design.md 2.1).",
+                  "globalThis": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "self": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "document": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "navigator": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "location": "Links and reloads go through navigation.tsx (docs/design.md 2.1).",
+                  "history": "Links and reloads go through navigation.tsx (docs/design.md 2.1).",
+                  "localStorage": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "sessionStorage": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "indexedDB": "Only storage.ts keeps data, in window.localStorage (docs/design.md 2.1).",
+                  "fetch": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "XMLHttpRequest": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "WebSocket": "Only submit.ts talks to the server, with fetch (docs/design.md 2.1).",
+                  "confirm": "Only storage.ts asks before deleting, with window.confirm (docs/design.md 2.1).",
+                  "alert": "Screen files may not use this global. See the map (docs/design.md 2.1).",
+                  "setTimeout": "Only submit.ts uses AbortController and timers (docs/design.md 2.1).",
+                  "setInterval": "Only submit.ts uses AbortController and timers (docs/design.md 2.1)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/client/{messages,screen-state}.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!./*", "./test-data", "./*.test"],
+                    "message": "This file may not import this. See the map (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["./*", "!./messages", "!./format", "!./sectors", "!./result-view"],
+                    "importNamePattern": "[A-Z].*[a-z].*",
+                    "invertImportNamePattern": true,
+                    "message": "Only types may be imported from here (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["./*"],
+                    "importNamePattern": "Dashboard|Figures|Footer|NavLink|NoticeBand|RenderFailed|SectorCharts",
+                    "message": "Only types may be imported from here (docs/design.md 2.1)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/client/footer.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!./*", "./test-data", "./*.test"],
+                    "message": "This file may not import this. See the map (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": [
+                      "./*",
+                      "!./messages",
+                      "!./navigation",
+                      "!./format",
+                      "!./sectors",
+                      "!./result-view"
+                    ],
+                    "importNamePattern": "[A-Z].*[a-z].*",
+                    "invertImportNamePattern": true,
+                    "message": "Only types may be imported from here (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["./*", "!./navigation"],
+                    "importNamePattern": "Dashboard|Figures|Footer|NavLink|NoticeBand|RenderFailed|SectorCharts",
+                    "message": "Only types may be imported from here (docs/design.md 2.1)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/client/dashboard.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!react", "!./*", "./test-data", "./*.test"],
+                    "message": "This file may not import this. See the map (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["react"],
+                    "importNamePattern": "Fragment|useEffect|useId|useReducer|useRef|useState|[A-Z].*",
+                    "invertImportNamePattern": true,
+                    "message": "Only Fragment, useEffect, useId, useReducer, useRef, useState and types may be imported from react here (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": [
+                      "./*",
+                      "!./storage",
+                      "!./submit",
+                      "!./api-response",
+                      "!./precheck",
+                      "!./navigation",
+                      "!./format",
+                      "!./sectors",
+                      "!./result-view",
+                      "!./messages",
+                      "!./screen-state",
+                      "!./footer",
+                      "!./sector-charts",
+                      "!./figures",
+                      "!./notice-band"
+                    ],
+                    "importNamePattern": "[A-Z].*[a-z].*",
+                    "invertImportNamePattern": true,
+                    "message": "Only types may be imported from here (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["./*"],
+                    "importNamePattern": "RenderFailed",
+                    "message": "Only types may be imported from here (docs/design.md 2.1)."
+                  }
+                ]
+              }
+            }
+          },
+          "correctness": {
+            "noRestrictedElements": {
+              "level": "error",
+              "options": {
+                "elements": {
+                  "a": "Links are written in navigation.tsx, as NavLink (docs/design.md 2.1).",
+                  "img": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "iframe": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "object": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "embed": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "script": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "link": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "form": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "video": "Screen files may not use this element. See the map (docs/design.md 2.1).",
+                  "audio": "Screen files may not use this element. See the map (docs/design.md 2.1)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/client/render-failed.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**",
+                      "!./navigation",
+                      "!./messages",
+                      "!./render-failed",
+                      "!../../app/globals.css",
+                      "!../fonts/noto-sans-jp/noto-sans-jp.css"
+                    ],
+                    "message": "This file may not import this. See the map (docs/design.md 2.1)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/app/{error,global-error}.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**",
+                      "!../src/client/navigation",
+                      "!../src/client/messages",
+                      "!../src/client/render-failed",
+                      "!./globals.css",
+                      "!../src/fonts/noto-sans-jp/noto-sans-jp.css"
+                    ],
+                    "message": "This file may not import this. See the map (docs/design.md 2.1)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/app/{page,layout,not-found}.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**",
+                      "!../src/client/navigation",
+                      "!../src/client/messages",
+                      "!../src/client/dashboard",
+                      "!next/server",
+                      "!next",
+                      "!react",
+                      "!./globals.css",
+                      "!../src/fonts/noto-sans-jp/noto-sans-jp.css"
+                    ],
+                    "message": "This file may not import this. See the map (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["next/server"],
+                    "importNamePattern": "connection",
+                    "invertImportNamePattern": true,
+                    "message": "Only connection may be imported from next/server (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["next", "react"],
+                    "importNamePattern": "[A-Z].*",
+                    "invertImportNamePattern": true,
+                    "message": "Only types may be imported from here (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["react"],
+                    "importNamePattern": "Fragment",
+                    "message": "Only types may be imported from here (docs/design.md 2.1)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/client/sector-charts.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!react", "!./*", "./test-data", "./*.test"],
+                    "message": "This file may not import this. See the map (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["react"],
+                    "importNamePattern": "Fragment|useState|[A-Z].*",
+                    "invertImportNamePattern": true,
+                    "message": "Only Fragment, useState and types may be imported from react here (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["./*"],
+                    "importNamePattern": "[A-Z].*[a-z].*",
+                    "invertImportNamePattern": true,
+                    "message": "Only types may be imported from here (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["./*"],
+                    "importNamePattern": "Dashboard|Figures|Footer|NavLink|NoticeBand|RenderFailed|SectorCharts",
+                    "message": "Only types may be imported from here (docs/design.md 2.1)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/client/{figures,notice-band}.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!react", "!./*", "./test-data", "./*.test"],
+                    "message": "This file may not import this. See the map (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["react"],
+                    "importNamePattern": "[A-Z].*",
+                    "invertImportNamePattern": true,
+                    "message": "Only Fragment and types may be imported from react here (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["./*"],
+                    "importNamePattern": "[A-Z].*[a-z].*",
+                    "invertImportNamePattern": true,
+                    "message": "Only types may be imported from here (docs/design.md 2.1)."
+                  },
+                  {
+                    "group": ["./*"],
+                    "importNamePattern": "Dashboard|Figures|Footer|NavLink|NoticeBand|RenderFailed|SectorCharts",
+                    "message": "Only types may be imported from here (docs/design.md 2.1)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

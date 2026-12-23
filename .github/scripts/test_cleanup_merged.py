@@ -4,7 +4,7 @@ import json
 import unittest
 from datetime import datetime, timezone
 
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote
 
 import cleanup_merged as c
 
@@ -60,7 +60,10 @@ class FakeGitHub:
             return json.dumps(self.closed_by_label.get(label, []) if path.endswith("&page=1") else [])
         if path.startswith(f"repos/{REPO}/issues/") and "/events?" in path:
             number = int(path.split("/")[4])
-            return json.dumps(self.issue_events.get(number, []))
+            query = parse_qs(path.split("?", 1)[1])
+            per_page = int(query.get("per_page", ["30"])[0])
+            start = (int(query.get("page", ["1"])[0]) - 1) * per_page
+            return json.dumps(self.issue_events.get(number, [])[start:start + per_page])
         if path.startswith(f"repos/{REPO}/issues/"):
             number = int(path.rsplit("/", 1)[1])
             if number not in self.issues:
@@ -79,6 +82,11 @@ class FakeGitHub:
 
 def issue(author: str = "gunji-m", state: str = "open", **extra) -> dict:
     return {"user": {"login": author}, "state": state, **extra}
+
+
+def long_history(count: int) -> list[dict]:
+    """merge より前の、古い順の履歴（合成）。"""
+    return [{"event": "labeled", "created_at": "2026-12-01T00:00:00Z"} for _ in range(count)]
 
 
 class CleanupTest(unittest.TestCase):
@@ -185,6 +193,48 @@ class CleanupTest(unittest.TestCase):
         self.fake.issue_events = {9: [{"event": "reopened", "created_at": "2026-12-18T05:00:00Z"}]}
         c.run(REPO, NOW)
         self.assertEqual(self.fake.closed_issues(), [9])
+
+    def test_does_not_close_again_an_issue_reopened_after_the_merge_late_in_a_long_history(self) -> None:
+        self.fake.closed_prs = [pr(1, "x", "s1", body="Closes #9", merged_at="2026-12-19T00:00:00Z")]
+        self.fake.issues = {9: issue()}
+        for earlier in (100, 101, 250):
+            with self.subTest(earlier=earlier):
+                self.fake.calls.clear()
+                self.fake.issue_events = {
+                    9: long_history(earlier) + [{"event": "reopened", "created_at": "2026-12-19T05:00:00Z"}]
+                }
+                c.run(REPO, NOW)
+                self.assertEqual(self.fake.closed_issues(), [])
+
+    def test_does_not_close_again_an_issue_reopened_after_the_merge_before_a_long_tail_of_history(self) -> None:
+        self.fake.closed_prs = [pr(1, "x", "s1", body="Closes #9", merged_at="2026-12-19T00:00:00Z")]
+        self.fake.issues = {9: issue()}
+        later = [{"event": "labeled", "created_at": "2026-12-19T06:00:00Z"} for _ in range(150)]
+        self.fake.issue_events = {
+            9: long_history(50) + [{"event": "reopened", "created_at": "2026-12-19T05:00:00Z"}] + later
+        }
+        c.run(REPO, NOW)
+        self.assertEqual(self.fake.closed_issues(), [])
+
+    def test_closes_an_issue_with_a_long_history_without_a_reopen_after_the_merge(self) -> None:
+        self.fake.closed_prs = [pr(1, "x", "s1", body="Closes #9", merged_at="2026-12-19T00:00:00Z")]
+        self.fake.issues = {9: issue()}
+        for earlier in (99, 100, 250):
+            with self.subTest(earlier=earlier):
+                self.fake.calls.clear()
+                self.fake.issue_events = {
+                    9: long_history(earlier) + [{"event": "reopened", "created_at": "2026-12-18T05:00:00Z"}]
+                }
+                c.run(REPO, NOW)
+                self.assertEqual(self.fake.closed_issues(), [9])
+
+    def test_reads_the_issue_history_to_the_last_page(self) -> None:
+        self.fake.closed_prs = [pr(1, "x", "s1", body="Closes #9")]
+        self.fake.issues = {9: issue()}
+        self.fake.issue_events = {9: long_history(200)}
+        c.run(REPO, NOW)
+        asked = [a[1] for a in self.fake.calls if "/issues/9/events?" in a[1]]
+        self.assertEqual(asked, [f"repos/{REPO}/issues/9/events?per_page=100&page={n}" for n in (1, 2, 3)])
 
     def test_strips_state_place_and_implement_labels_from_closed_issues(self) -> None:
         self.fake.closed_by_label = {
