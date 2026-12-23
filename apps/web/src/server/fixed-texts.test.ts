@@ -73,6 +73,62 @@ test("画面が持つ固定の文言は、それぞれ設計 6.5 の表のどれ
   expect(texts).toContain(unknownIncluded(0).replace("0", "N"));
 });
 
+type ScreenText = keyof typeof MESSAGES | "omittedFindings" | "unknownIncluded";
+
+/**
+ * Which text belongs to which scene of the 6.5 table, in the order of the table. A scene is its
+ * cell without the notes in parentheses at the end. The test above only asks that each text is
+ * somewhere in the table; with this list, two texts put in each other's place and a row that is
+ * only in the table fail as well (#342).
+ */
+const SCENES: readonly (readonly [string, ScreenText])[] = [
+  ["JavaScript が動かないとき", "noScript"],
+  ["空の見出し", "emptyHeading"],
+  ["空の案内", "emptyGuide"],
+  ["受け付ける CSV の条件", "csvCondition"],
+  ["保存の説明", "storageNote"],
+  ["免責（ダッシュボードの下に常に出す）", "disclaimer"],
+  ["免責の横の、第三者のライセンスの表示への導線", "licenses"],
+  ["免責の下：基盤の記録", "serverLogs"],
+  ["免責の下：連絡の方法", "contact"],
+  ["免責の下：ソースの場所へのリンク", "sourceCode"],
+  ["送信中", "sending"],
+  ["送る前の確認：ファイル名", "fileName"],
+  ["送る前の確認：大きさ", "tooLarge"],
+  ["検査 NG の帯の見出し", "inspectionFailed"],
+  ["所見の一覧を一部だけ返されたとき", "omittedFindings"],
+  ["表示している結果に未知の証券コードがあったとき", "unknownIncluded"],
+  ["基盤の 413", "tooLarge"],
+  ["基盤の 504", "timeout"],
+  ["基盤の 429", "rateLimited"],
+  ["基盤のそれ以外の、固定の code を持たない応答", "unavailable"],
+  ["通信の切断", "network"],
+  ["HTTP 200 で形の合わない応答、知らない版", "invalidResponse"],
+  ["保存の失敗", "storageFailed"],
+  ["消す前の確認", "clearConfirm"],
+  ["表示できない保存分が残っているとき", "leftover"],
+  ["消せなかったとき", "clearFailed"],
+  ["評価額の合計が 0 で構成を計算できないとき", "notComputable"],
+  ["存在しないページ", "notFound"],
+  ["画面を描けなかったとき", "renderFailed"],
+];
+
+test("設計 6.5 の表は、場面ごとに画面の文言と一致し、表にだけある行もコードにだけある文言も無い", () => {
+  const texts: Record<ScreenText, string> = {
+    ...MESSAGES,
+    omittedFindings: omittedFindings(0).replace("0", "N"),
+    unknownIncluded: unknownIncluded(0).replace("0", "N"),
+  };
+  const rows = tableRows(doc("docs/design.md"), "| 場面 | 文言 |");
+  // Only notes in parentheses are cut off, so a row with another scene shows up in the difference.
+  const actual = rows.map(([scene = "", text], index) => {
+    const listed = SCENES[index]?.[0];
+    return [listed !== undefined && scene.startsWith(`${listed}（`) ? listed : scene, text];
+  });
+  expect(actual).toEqual(SCENES.map(([scene, name]) => [scene, texts[name]]));
+  expect([...new Set(SCENES.map(([, name]) => name))].sort()).toEqual(Object.keys(texts).sort());
+});
+
 /** The 6.5 table rows whose scene starts with `prefix`, as [scene, text]. */
 function rowsStartingWith(prefix: string): string[][] {
   return tableRows(doc("docs/design.md"), "| 場面 | 文言 |").filter(([scene]) =>

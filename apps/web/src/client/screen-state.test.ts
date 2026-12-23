@@ -108,6 +108,18 @@ test("送信を始めると、表示を残したまま送信中になり、通�
   });
 });
 
+test.each([
+  ["空", empty],
+  ["表示", shown],
+  ["表示と前の通知", reduce(shown, { type: "stopped", text: MESSAGES.tooLarge })],
+])("送る前の確認で止まると、表示（%s）を残して通知を置き換え、送信を終える", (_name, before) => {
+  const stopped = { ...before, notices: [{ kind: "message", text: MESSAGES.fileName }] };
+  expect(stopped.sending).toBe(false);
+  const action: Action = { type: "stopped", text: MESSAGES.fileName };
+  expect(reduce(before, action)).toEqual(stopped);
+  expect(reduce(reduce(before, { type: "started" }), action)).toEqual(stopped);
+});
+
 test("集計できた応答で、今回の結果を表示する", () => {
   expect(shown).toEqual({
     loaded: true,

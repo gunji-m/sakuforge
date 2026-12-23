@@ -20,11 +20,14 @@ import { DEFAULT_STOCK_MASTER_LIMITS } from "./stock-master";
 
 const header = "銘柄,銘柄,銘柄,銘柄,銘柄,銘柄,銘柄,保有株数,取得単価,現在値,予想1株配当";
 
-function post(body: string | null, contentType = "text/csv"): Promise<Response> {
+function post(
+  body: string | Uint8Array<ArrayBuffer> | null,
+  contentType = "text/csv",
+): Promise<Response> {
   return POST(
     new Request("http://localhost/api/inspect", {
       method: "POST",
-      body: body === null ? null : new TextEncoder().encode(body),
+      body: typeof body === "string" ? new TextEncoder().encode(body) : body,
       headers: { "Content-Type": contentType },
     }),
   );
@@ -52,6 +55,19 @@ test.each([
   expect(parsed).not.toBeNull();
   expect(parsed?.result).toBe("aggregated");
   expect(parsed).toEqual(body);
+});
+
+// The longest amount the API returns (docs/design.md 8.4): the largest input values, on so many
+// rows that the total reaches 24 integer digits and still ends in a non-zero 8th decimal.
+test("整数部 24 桁・小数 8 桁の金額を、画面がそのまま読める", async () => {
+  const row = "\n--,--,--,--,9A9A,--,--,9999999999.9999,1000,9999999999.9999,1.0001~999999.9999";
+  const { body, parsed } = await readByScreen(await post(header + row.repeat(9999)));
+  expect(parsed).toEqual(body);
+  if (parsed?.result !== "aggregated") throw new Error("expected aggregated");
+  expect(parsed.aggregation).toMatchObject({
+    totalAssetValue: "999899999999980002000000.00009999",
+    annualDividend: { lower: "99999998999999.00000001", upper: "99989999990000000100.00009999" },
+  });
 });
 
 test("未知の証券コードは、画面の読み取りの後も一覧と件数が残る", async () => {
@@ -84,6 +100,25 @@ test.each([
   expect(parsed).not.toBeNull();
   expect(parsed?.result).toBe("inspection_failed");
   expect(parsed).toEqual(body);
+});
+
+test("文字コードを読み取れない応答（encoding が null）を、画面がそのまま読める", async () => {
+  // A lone 0x81 can be read neither as UTF-8 nor as CP932.
+  const { body, parsed } = await readByScreen(await post(new Uint8Array([0x81])));
+  expect(parsed).toEqual(body);
+  expect(parsed).toMatchObject({
+    result: "inspection_failed",
+    inspection: { encoding: null, findings: [{ code: "csv_encoding_unsupported" }] },
+  });
+});
+
+test("1 行目（見出しの行）を指す所見の応答を、画面がそのまま読める", async () => {
+  const { body, parsed } = await readByScreen(await post(`"${header}`));
+  expect(parsed).toEqual(body);
+  expect(parsed).toMatchObject({
+    result: "inspection_failed",
+    inspection: { findings: [{ code: "csv_structure_invalid", row: 1 }] },
+  });
 });
 
 test.each(Object.keys(ERRORS) as (keyof typeof ERRORS)[])(
