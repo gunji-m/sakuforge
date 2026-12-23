@@ -268,18 +268,23 @@ test("seven stock headings separated by an unused heading are unsupported", () =
   });
 });
 
-test.each(['"unclosed', 'before"after', '"closed"after', '"closed" ', '"closed"\t'])(
-  "invalid syntax stops at its record start",
-  (bad) => {
-    const result = checked(`${header}\n${data}\n\n${bad}\nnext`);
-    expect(result).toMatchObject({
-      profile: null,
-      records: [],
-      rowsScanned: 1,
-      findings: [createFinding("csv_structure_invalid", { row: 4 })],
-    });
-  },
-);
+test.each([
+  '"unclosed',
+  'before"after',
+  '"closed"after',
+  '"closed" ',
+  '"closed"\t',
+  '"two\nlines"after',
+  '"two\r\nlines",before"after',
+])("invalid syntax stops at its record start: %j", (bad) => {
+  const result = checked(`${header}\n${data}\n\n${bad}\nnext`);
+  expect(result).toMatchObject({
+    profile: null,
+    records: [],
+    rowsScanned: 1,
+    findings: [createFinding("csv_structure_invalid", { row: 4 })],
+  });
+});
 
 test.each(["\u0000", "\u000B", "\u001F", "\u007F", "\u0085", "\u009F"])(
   "forbidden Cc character %j stops before syntax checks",
