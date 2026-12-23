@@ -330,8 +330,20 @@ test("軸の状態は dashboard.tsx の、結果があるときだけ描かれ�
       "</> ); } export function Dashboard() {",
     ].join(" "),
   );
-  // The one effect of the file reads the stored results after the first render.
-  expect(dashboard.match(/\buseEffect\(/g)).toEqual(["useEffect("]);
+  // The two effects of the file, whole: one reads the stored results after the first render, the
+  // other moves the focus after the first import (#221). Neither touches the axis.
+  expect(dashboard.match(/\buseEffect\(/g)).toHaveLength(2);
+  expect(dashboard.match(/\buseEffect\(.*?\}, \[[^\]]*\]\);/g)).toEqual([
+    [
+      'useEffect(() => { dispatch({ type: "restored", stored: loadLatestResult() });',
+      "setStored(hasStoredData()); }, []);",
+    ].join(" "),
+    [
+      "useEffect(() => { const page = focusedPageRef.current; focusedPageRef.current = null;",
+      'if (!hasResult || page === null || page.matches(":focus-within")) return;',
+      'page.querySelector<HTMLInputElement>(".file-input")?.focus(); }, [hasResult]);',
+    ].join(" "),
+  ]);
   expect(dashboard.match(/\bsetAxis\b/g)).toHaveLength(2);
   // `Result` is drawn exactly while there is a result, in one place and without a key, so the
   // axis is kept by another import and starts again at 17 sectors after the results are cleared.
@@ -344,4 +356,33 @@ test("軸の状態は dashboard.tsx の、結果があるときだけ描かれ�
     'useState<SectorAxis>("sector17");',
     "useState(false);",
   ]);
+});
+
+// The file input is not disabled while an import is sent (#221), so these lines alone keep it to
+// one request at a time (docs/design.md 6.5), and leave a focus that went somewhere else alone.
+// A drawing without a browser runs none of them, so they are compared as they are written.
+test("dashboard.tsx は、送信中のクリックと 2 件目のファイルを受け付けず、input にあったフォーカスだけを移す", () => {
+  const dashboard = code(read("src/client/dashboard.tsx")).replace(/\s+/g, " ");
+  const start = dashboard.indexOf("async function onFileChange(");
+  const onFileChange = dashboard.slice(start, dashboard.indexOf("function onClear()", start));
+  // The check comes before the mark, and the mark before the only request of the file.
+  const steps = [
+    "if (file === undefined || sendingRef.current) return;",
+    "sendingRef.current = true;",
+    "const outcome = await submitCsv(file);",
+    "} finally { sendingRef.current = false; } }",
+  ].map((step) => onFileChange.indexOf(step));
+  expect(steps).not.toContain(-1);
+  expect(steps).toEqual([...steps].sort((a, b) => a - b));
+  expect(dashboard.match(/\bsubmitCsv\(/g)).toHaveLength(1);
+  expect(dashboard.match(/\bsendingRef\.current = \w+/g)).toEqual([
+    "sendingRef.current = true",
+    "sendingRef.current = false",
+  ]);
+  expect(dashboard).toContain(
+    "onClick={(event) => { if (sendingRef.current) event.preventDefault(); }} onChange={onFileChange} />",
+  );
+  expect(onFileChange).toContain(
+    'focusedPageRef.current = input.matches(":focus") ? input.closest(".page") : null; dispatch(',
+  );
 });

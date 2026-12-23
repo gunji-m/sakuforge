@@ -70,7 +70,7 @@ core の外（`apps/web` のサーバー関数）に残るもの:
 画面側のコードを移しても画面の出力が変わらないことは、`apps/web/src/dashboard-render.test.ts` が確かめます（#359）。
 Dashboard 全体を状態ごとに描き、HTML を期待値のファイル（`apps/web/src/__snapshots__/`。承認の対象）と比べます。
 守るのは出力する HTML（文言、数字、属性、弧の値、色）と、免責などの 4 行がどの状態でも noscript の外にあることです。
-クリックの後、effect の中の動き（保存の読み書き、読めない保存分の案内）、CSS の見た目、Dashboard の外の画面
+クリックの後、effect の中の動き（保存の読み書き、読めない保存分の案内、取り込みの後のフォーカスの移動）、CSS の見た目、Dashboard の外の画面
 （`render-failed.tsx` と `app/not-found.tsx` の出力）は守りません。
 `app/page.tsx` と `app/not-found.tsx` が `await connection()` で要求を待つことは、
 `apps/web/src/server/page-config.test.ts` が確かめます（[7.1](#71-応答ヘッダー)）。
@@ -95,7 +95,7 @@ API と読み込み先は、使えないものとして扱います。
 | 移動・リンク | `navigation.tsx` | `window.location.reload`、`<a>` 要素 | `messages`、react |
 | 数字 | `format.ts`、`sectors.ts`、`result-view.ts` | `Intl`、`Date`（整形だけ） | `api-response` の型、数字の側どうし |
 | 免責・文言 | `messages.ts`、`screen-state.ts`、`footer.tsx` | なし | 型、`messages`、`navigation`（`footer.tsx` だけ）、数字の側 |
-| つなぎ役 | `dashboard.tsx` | DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない）、`<noscript>` 要素、`<input>` 要素 | 上の全部と、見た目の部品 |
+| つなぎ役 | `dashboard.tsx` | DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない）、取り込みの `<input>` のフォーカスを見て移すこと（`matches`・`closest`・`querySelector`・`focus`）、`<noscript>` 要素、`<input>` 要素 | 上の全部と、見た目の部品 |
 | つなぎ役（ブラウザ側） | `render-failed.tsx`、`app/error.tsx`、`app/global-error.tsx` | なし | `navigation`、`messages`、`render-failed`、CSS |
 | つなぎ役（サーバー側の部品） | `app/page.tsx`、`app/layout.tsx`、`app/not-found.tsx` | なし。サーバー側の出口（`process.env`、`next/headers`、Node の `fetch`、`fs`）も使わない | `navigation`、`messages`、`dashboard`、`next/server`、`next` と `react` の型、CSS |
 | 見た目だけ | `sector-charts.tsx`、`figures.tsx`、`notice-band.tsx` | なし。`<a>` も書かない | react と型だけ（hook は `sector-charts.tsx` の `useState` だけ） |
@@ -644,6 +644,10 @@ stateDiagram-v2
 - 構成を色だけで区別しない。ドーナツの区分には凡例の業種名と構成比を、横棒には業種名と構成比を、必ず文字で出す
 - 図には、同じ内容の文字の一覧がある（凡例と横棒の一覧）。図の色は文字の補助で、図だけに頼る情報を置かない
 - 操作は、キーボードだけでできる。操作できる部品は `button`・`input`・`summary` と、同じ出所へのリンク（`a`）、免責の下のソースの場所への GitHub のリンク（`a`、[6.5](#65-状態と移り方)。#123）だけで、Tab で届き、フォーカスが見える
+- 取り込みの間も後も、フォーカスを外さない（#221）。送信中のファイルの `input` は `disabled` にせず、`aria-disabled` を付けて、
+  押してもファイルを選ぶ画面を開かない。空の状態から集計できたときは、`input` が案内ごと入れ替わるので、`dashboard.tsx` が
+  ヘッダーの「CSV を取り込む」の `input` へフォーカスを移す（下へスクロールしていても、画面の先頭へ戻る）。利用者が別の場所へ
+  移していたら、動かさない。ただし、この入れ替わりのときに別のタブやウィンドウを見ていると、移せずにフォーカスが外れる
 - 文字と地のコントラストは、WCAG 2.2 の AA（本文 4.5:1 以上）を目安にする
 
 2026-11-16 に、本番の build を Chromium で開いて確かめた結果:
