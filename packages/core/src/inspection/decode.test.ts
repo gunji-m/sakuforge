@@ -5,6 +5,9 @@ test.each([
   [new Uint8Array([0x41, 0xe3, 0x81, 0x82]), "Aあ"],
   [new Uint8Array([0xef, 0xbb, 0xbf, 0x41]), "A"],
   [new Uint8Array([0xef, 0xbb, 0xbf, 0xef, 0xbb, 0xbf, 0x41]), "\uFEFFA"],
+  // These two are also valid Shift_JIS, so they tell the order of the attempts.
+  [new Uint8Array([0x41]), "A"],
+  [new Uint8Array([0xe3, 0x81, 0x82, 0xe3, 0x81, 0x82]), "ああ"],
 ] as const)("UTF-8 is tried first, with only the leading BOM removed", (bytes, text) => {
   expect(decodeCsv(bytes, bytes.length)).toEqual({ kind: "decoded", text, encoding: "utf-8" });
 });
