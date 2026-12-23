@@ -41,6 +41,8 @@ export function Dashboard() {
   const [state, dispatch] = useReducer(reduce, INITIAL_STATE);
   const inputId = useId();
   const sendingRef = useRef(false);
+  // The page element when the file input had the focus as an import gave a result, or null.
+  const focusedPageRef = useRef<Element | null>(null);
   // Whether the browser keeps anything, including data this version cannot show.
   const [stored, setStored] = useState(false);
 
@@ -49,6 +51,16 @@ export function Dashboard() {
     dispatch({ type: "restored", stored: loadLatestResult() });
     setStored(hasStoredData());
   }, []);
+
+  // The first result replaces the empty guide, and the focused file input with it. The input in
+  // the header takes the focus over, unless it has gone somewhere else (docs/design.md 6.6).
+  const hasResult = state.result !== null;
+  useEffect(() => {
+    const page = focusedPageRef.current;
+    focusedPageRef.current = null;
+    if (!hasResult || page === null || page.matches(":focus-within")) return;
+    page.querySelector<HTMLInputElement>(".file-input")?.focus();
+  }, [hasResult]);
 
   async function onFileChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -67,6 +79,7 @@ export function Dashboard() {
     try {
       const outcome = await submitCsv(file);
       if (outcome.kind === "response" && outcome.response.result === "aggregated") {
+        focusedPageRef.current = input.matches(":focus") ? input.closest(".page") : null;
         dispatch({ type: "finished", outcome, saved: saveResult(outcome.response) });
         setStored(hasStoredData());
       } else {
@@ -86,6 +99,8 @@ export function Dashboard() {
 
   const { loaded, result, sending, notices } = state;
   const figures = result === null ? null : resultView(result);
+  // The input keeps the focus while sending, so it is not disabled: a click, the label's and the
+  // keyboard's included, opens no file dialog, and `onFileChange` drops a file that still arrives.
   const chooser = (
     <>
       <input
@@ -93,7 +108,10 @@ export function Dashboard() {
         className="file-input"
         type="file"
         accept=".csv,text/csv"
-        disabled={sending}
+        aria-disabled={sending || undefined}
+        onClick={(event) => {
+          if (sendingRef.current) event.preventDefault();
+        }}
         onChange={onFileChange}
       />
       <label htmlFor={inputId} className="button button-primary" aria-disabled={sending}>
@@ -132,12 +150,13 @@ export function Dashboard() {
             {MESSAGES.sending}
           </p>
         )}
-        {notices.map((notice, index) => (
+        {notices.map((notice) => (
           <NoticeBand
-            // biome-ignore lint/suspicious/noArrayIndexKey: notices have no identity beyond their position
-            key={index}
+            key={notice.id}
             notice={noticeView(notice)}
-            onClose={() => dispatch({ type: "notice_closed", index })}
+            onClose={({ detail }) =>
+              dispatch({ type: "notice_closed", id: notice.id, clicks: detail })
+            }
           />
         ))}
         {loaded && result === null && (

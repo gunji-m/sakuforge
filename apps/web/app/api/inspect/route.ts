@@ -15,7 +15,7 @@ export async function POST(request: Request): Promise<Response> {
       .split(";", 1)[0]
       ?.trim()
       .replace(/[A-Z]/g, (letter) => letter.toLowerCase());
-    if (mediaType !== "text/csv" && mediaType !== "application/vnd.ms-excel") {
+    if (mediaType !== "text/csv") {
       return errorResponse("unsupported_media_type");
     }
 

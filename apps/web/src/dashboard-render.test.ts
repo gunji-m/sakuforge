@@ -253,7 +253,13 @@ test.each(Object.keys(STATES))(
 );
 
 test("描く状態は、名前のとおりの状態になっている", () => {
-  expect(INITIAL_STATE).toEqual({ loaded: false, result: null, sending: false, notices: [] });
+  expect(INITIAL_STATE).toEqual({
+    loaded: false,
+    result: null,
+    sending: false,
+    notices: [],
+    lastNoticeId: 0,
+  });
   expect(EMPTY).toMatchObject({ loaded: true, result: null, sending: false, notices: [] });
   for (const name of Object.keys(STATES).filter((key) => key.startsWith("result-"))) {
     expect(STATES[name]?.result, name).not.toBeNull();
@@ -262,7 +268,7 @@ test("描く状態は、名前のとおりの状態になっている", () => {
     "unknown_codes",
   ]);
   expect(STATES["result-storage-failed"]?.notices).toEqual([
-    { kind: "message", text: MESSAGES.storageFailed },
+    { kind: "message", text: MESSAGES.storageFailed, id: 1 },
   ]);
   expect(STATES["result-two-notices"]?.notices.map(({ kind }) => kind)).toEqual([
     "unknown_codes",
@@ -291,6 +297,20 @@ test("描く状態は、名前のとおりの状態になっている", () => {
   expect(STATES["sending-empty"]).toMatchObject({ sending: true, result: null });
   expect(STATES["sending-with-result"]?.sending).toBe(true);
   expect(STATES["sending-with-result"]?.result).not.toBeNull();
+});
+
+// A disabled input loses the focus, and it does not come back when the import ends (#221). That
+// the focus stays is seen in a browser only; `client/sector-charts.test.ts` keeps the code of it.
+test("送信中のファイルの input は disabled にせず、aria-disabled で伝える", () => {
+  const input = (name: string) => render(STATES[name]).match(/<input [^>]*>/)?.[0];
+  for (const name of ["sending-empty", "sending-with-result"]) {
+    expect(input(name), name).toMatch(/ aria-disabled="true"/);
+    expect(input(name), name).not.toMatch(/ disabled=/);
+  }
+  for (const name of ["empty", "result-dividend-range"]) {
+    expect(input(name), name).toMatch(/^<input /);
+    expect(input(name), name).not.toMatch(/disabled/);
+  }
 });
 
 // ---------------------------------------------------------------------------------------------

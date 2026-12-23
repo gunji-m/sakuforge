@@ -54,3 +54,9 @@ jobs:
         run: pnpm build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+
+      # build した物を起動し、ページの応答ヘッダーと script の nonce を確かめる（docs/design.md 7.1、#116）
+      - name: Check built page
+        run: node apps/web/scripts/check-built-page.mjs
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
