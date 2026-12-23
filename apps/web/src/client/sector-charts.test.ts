@@ -203,6 +203,8 @@ test("文と図は、計算できたかの同じ値で分かれる（chartNotes 
       expect(count(text, MESSAGES.notComputable)).toBe(computed ? 0 : 1);
       expect(count(text, '<svg class="donut-figure"')).toBe(computed ? 1 : 0);
       expect(count(text, '<ul class="bars')).toBe(computed ? 1 : 0);
+      expect(count(text, 'class="toggle-option"')).toBe(computed ? 2 : 0);
+      expect(count(text, "持っていない業種は点線")).toBe(computed ? 1 : 0);
       const unknown = computed && figures.unknownCount > 0;
       expect(count(text, "銘柄マスターに無い証券コード")).toBe(unknown ? 1 : 0);
     }
@@ -210,6 +212,17 @@ test("文と図は、計算できたかの同じ値で分かれる（chartNotes 
   expect(renderToStaticMarkup(drawn(UNKNOWN, "sector17"))).toContain(
     `<p class="figure-note">${unknownIncluded(3)}</p>`,
   );
+});
+
+test("構成を計算できないとき、横棒のカードは見出しだけになる（軸の切替と注記を出さない。#266）", () => {
+  // Both axes: the axis chosen before the import is kept, and either one may be the chosen one.
+  for (const axis of ["sector17", "sector33"] as const) {
+    const text = renderToStaticMarkup(drawn(NOT_COMPUTABLE, axis));
+    expect(text).toContain(
+      '<div class="card-outline bars-card"><div class="bars-head"><h2>業種別の構成比、%</h2></div></div></section>',
+    );
+    expect(text).not.toContain("<button");
+  }
 });
 
 test("「—」「その他」「%」と色は、束の値がそのまま出る（部品は持たない）", () => {

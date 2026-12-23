@@ -142,22 +142,25 @@ export function SectorCharts({
       <div className="card-outline bars-card">
         <div className="bars-head">
           <h2>業種別の構成比、%</h2>
-          <div className="bars-tools">
-            <span className="figure-note bars-note">持っていない業種は点線</span>
-            <div className="toggle">
-              {AXES.map((option) => (
-                <button
-                  key={option.axis}
-                  type="button"
-                  className="toggle-option"
-                  aria-pressed={axis === option.axis}
-                  onClick={() => onAxisChange(option.axis)}
-                >
-                  {option.label}
-                </button>
-              ))}
+          {/* Both axes share one total, so when one cannot be computed the other cannot either. */}
+          {composition.status === "computed" && (
+            <div className="bars-tools">
+              <span className="figure-note bars-note">持っていない業種は点線</span>
+              <div className="toggle">
+                {AXES.map((option) => (
+                  <button
+                    key={option.axis}
+                    type="button"
+                    className="toggle-option"
+                    aria-pressed={axis === option.axis}
+                    onClick={() => onAxisChange(option.axis)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
         {notes.unknownIncluded !== null && <p className="figure-note">{notes.unknownIncluded}</p>}
         {composition.status === "computed" && (
