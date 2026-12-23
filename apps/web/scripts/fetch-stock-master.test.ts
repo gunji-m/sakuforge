@@ -37,6 +37,23 @@ test("本番の build では、トークンを付けて取得し、決めた場�
   expect(init.redirect).toBe("error");
 });
 
+test("取得には 60 秒の時間切れを付け、時間切れは固定の理由で失敗する", async () => {
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
+  const fetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+    init?.signal?.throwIfAborted();
+    return new Response(body);
+  });
+  try {
+    expect(await fetchStockMaster({ env, fetch, root })).toEqual({
+      kind: "failed",
+      reason: "fetch_failed",
+    });
+    expect(timeout.mock.calls).toEqual([[60_000]]);
+  } finally {
+    timeout.mockRestore();
+  }
+});
+
 test.each([{}, { VERCEL_ENV: "preview" }, { VERCEL_ENV: "development" }])(
   "本番以外（%o）では取得しない",
   async (other) => {

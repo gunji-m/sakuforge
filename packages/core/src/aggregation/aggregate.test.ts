@@ -363,6 +363,20 @@ test.each([
   });
 });
 
+test.each([null, undefined, "entry"])(
+  "an entry no row uses that is not an object rejects the master: %j",
+  (value) => {
+    const master = new Map<string, unknown>([
+      ["1001", entry("1")],
+      ["1002", value],
+    ]) as unknown as StockMaster;
+    expect(aggregateHoldings([row("1001", "1")], master)).toEqual({
+      kind: "rejected",
+      reason: "invalid_stock_master",
+    });
+  },
+);
+
 test.each([
   { rows: [], lower: "0", upper: "0" },
   { rows: [row("1001", "10", "0", "1~2")], lower: "0", upper: "0" },
