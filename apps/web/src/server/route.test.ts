@@ -116,7 +116,7 @@ test("関数の最大実行時間は10秒、リージョンは vercel.json の h
   expect(config.regions).toEqual(["hnd1"]);
 });
 
-test.each(["text/csv", " Text/CSV ; charset=utf-8", "APPLICATION/VND.MS-EXCEL"])(
+test.each(["text/csv", " Text/CSV ; charset=utf-8", "TEXT/CSV"])(
   "%sを受け付け、集計の10進値を文字列で返す",
   async (contentType) => {
     const response = await POST(request(new TextEncoder().encode(csv()), contentType));
@@ -187,15 +187,20 @@ test("4 MiB+1 byteでcancelし、後続チャンクをpullしない", async () =
   expect(cancel).toHaveBeenCalledOnce();
 });
 
-test.each([null, "application/json", "text/plain", "text/csvx"])(
-  "Content-Type %sは本文を読まず415で返す",
-  async (contentType) => {
-    const pull = vi.fn();
-    const body = new ReadableStream<Uint8Array>({ pull }, { highWaterMark: 0 });
-    await expectError(await POST(request(body, contentType)), "unsupported_media_type");
-    expect(pull).not.toHaveBeenCalled();
-  },
-);
+test.each([
+  null,
+  "application/json",
+  "text/plain",
+  "text/csvx",
+  "application/vnd.ms-excel",
+  "APPLICATION/VND.MS-EXCEL",
+  " Application/Vnd.Ms-Excel ; charset=utf-8",
+])("Content-Type %sは本文を読まず415で返す", async (contentType) => {
+  const pull = vi.fn();
+  const body = new ReadableStream<Uint8Array>({ pull }, { highWaterMark: 0 });
+  await expectError(await POST(request(body, contentType)), "unsupported_media_type");
+  expect(pull).not.toHaveBeenCalled();
+});
 
 test("列数の上限超過を422で返す", async () => {
   const input = Array<string>(core.DEFAULT_INSPECTION_LIMITS.maxColumns + 1)

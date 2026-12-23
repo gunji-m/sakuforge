@@ -18,7 +18,8 @@ from unittest import mock
 
 import approval_gate as g
 
-APPROVAL_PATHS = Path(__file__).resolve().parent.parent / "approval-paths"
+ROOT = Path(__file__).resolve().parents[2]
+APPROVAL_PATHS = ROOT / ".github" / "approval-paths"
 
 
 class ApprovalPathsTest(unittest.TestCase):
@@ -36,6 +37,8 @@ class ApprovalPathsTest(unittest.TestCase):
             "vitest.config.mts",
             "apps/web/vitest.config.ts",
             "vite.config.ts",
+            "apps/web/vitest.config.test.ts",
+            "packages/core/vite.config.test.ts",
             "biome.json",
             "biome.jsonc",
             ".gitignore",
@@ -57,6 +60,131 @@ class ApprovalPathsTest(unittest.TestCase):
         ]:
             with self.subTest(path=path):
                 self.assertFalse(self.needs(path))
+
+    def test_documents_outside_the_rules_stay_outside(self) -> None:
+        for path in [
+            "README.md",
+            "LICENSE",
+            "SECURITY.md",
+            "docs/design.md",
+            "docs/operations.md",
+        ]:
+            with self.subTest(path=path):
+                self.assertFalse(self.needs(path))
+
+    def test_the_lines_that_exclude_are_only_these(self) -> None:
+        lines = [line.strip() for line in APPROVAL_PATHS.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([line for line in lines if line.startswith("!")], [
+            "!/README.md",
+            "!/LICENSE",
+            "!/SECURITY.md",
+            "!docs/design.md",
+            "!docs/operations.md",
+            "!apps/web/**/*.test.ts",
+            "!packages/core/**/*.test.ts",
+            "!apps/web/src/client/test-data.ts",
+            "!apps/web/src/server/test-stock-master.ts",
+        ])
+
+    def test_the_files_to_protect_exist_and_need_approval(self) -> None:
+        """実物のパスを並べる。名前の打ち間違いや移動に気付けるよう、ファイルがあることも見る。"""
+        for path in [
+            # 規則の正本
+            "AGENTS.md",
+            "docs/decisions/0001-declaration-and-origin.md",
+            "docs/decisions/0007-client-boundary-map.md",
+            "docs/domain-rules.md",
+            "docs/input-trust-principles.md",
+            "docs/external-data-policy.md",
+            "docs/git-workflow.md",
+            "docs/layer-operations.md",
+            # 関門とワークフロー
+            ".github/approval-paths",
+            ".github/dependabot.yml",
+            ".github/pull_request_template.md",
+            ".github/scripts/approval_gate.py",
+            ".github/scripts/cleanup_merged.py",
+            ".github/scripts/implement_gate.py",
+            ".github/scripts/test_approval_gate.py",
+            ".github/workflows/approval-gate.yml",
+            ".github/workflows/auto-merge.yml",
+            ".github/workflows/ci.yml",
+            ".github/workflows/claude-review.yml",
+            ".github/workflows/cleanup.yml",
+            ".github/workflows/implement.yml",
+            # 境界のテスト
+            "apps/web/src/client-boundary.test.ts",
+            "apps/web/src/import-boundary.test.ts",
+            # 依存、install、配備、開発環境の設定
+            "package.json",
+            "apps/web/package.json",
+            "packages/core/package.json",
+            "pnpm-lock.yaml",
+            "pnpm-workspace.yaml",
+            ".node-version",
+            ".gitignore",
+            "biome.json",
+            "tsconfig.base.json",
+            "apps/web/tsconfig.json",
+            "packages/core/tsconfig.json",
+            "apps/web/vercel.json",
+            ".devcontainer/devcontainer.json",
+            # 計算の中身
+            "packages/core/src/aggregation/aggregate.ts",
+            "packages/core/src/inspection/inspect.ts",
+            "apps/web/src/client/format.ts",
+            "apps/web/src/client/sectors.ts",
+            # データの扱い
+            "apps/web/app/api/inspect/route.ts",
+            "apps/web/next.config.ts",
+            "apps/web/proxy.ts",
+            "apps/web/scripts/fetch-stock-master.mjs",
+            "apps/web/src/client/storage.ts",
+            "apps/web/src/client/submit.ts",
+            "apps/web/src/server/read-body.ts",
+            "apps/web/src/server/response.ts",
+            "apps/web/src/server/security-headers.ts",
+            "apps/web/src/server/stock-master.ts",
+            # 画面、文言、見た目の指定
+            "apps/web/app/globals.css",
+            "apps/web/app/layout.tsx",
+            "apps/web/app/page.tsx",
+            "apps/web/src/client/dashboard.tsx",
+            "apps/web/src/client/footer.tsx",
+            "apps/web/src/client/messages.ts",
+            "apps/web/src/__snapshots__/initial.html",
+        ]:
+            with self.subTest(path=path):
+                self.assertTrue((ROOT / path).is_file())
+                self.assertTrue(self.needs(path))
+
+    def test_kinds_of_files_that_no_line_names_need_approval(self) -> None:
+        for path in [
+            # 新しい設定ファイル
+            "turbo.json",
+            ".editorconfig",
+            ".tool-versions",
+            "apps/web/postcss.config.mjs",
+            "apps/web/instrumentation.ts",
+            # 新しいディレクトリ
+            "tools/check.py",
+            "tools/check.test.ts",
+            "packages/other/src/index.ts",
+            "packages/other/src/index.test.ts",
+            "apps/other/app/page.tsx",
+            # 新しいワークフロー
+            ".github/workflows/new.yml",
+            ".github/workflows/check.test.ts",
+            ".github/actions/setup/action.yml",
+            # 新しい文書と見た目の指定
+            "docs/new.md",
+            "docs/decisions/9999-new.md",
+            "apps/web/app/other.css",
+            "apps/web/src/client/other.module.css",
+            "apps/web/public/other.svg",
+        ]:
+            with self.subTest(path=path):
+                self.assertTrue(self.needs(path))
 
     def test_shipped_code_needs_approval(self) -> None:
         for path in ["apps/web/src/client/dashboard.tsx", "apps/web/app/page.tsx", "AGENTS.md"]:
@@ -86,6 +214,8 @@ class ApprovalPathsTest(unittest.TestCase):
             ".claude/settings.json",
             ".claude/skills/x/SKILL.md",
             ".claude/hooks/check.test.ts",
+            "apps/web/.claude/hooks/check.test.ts",
+            "packages/core/src/.claude/check.test.ts",
             "docs/.claude/settings.json",
             "CLAUDE.md",
             "docs/CLAUDE.md",
@@ -112,11 +242,36 @@ class ApprovalPathsTest(unittest.TestCase):
             ".husky/pre-commit",
             "docs/.husky",
             "docs/.husky/pre-commit",
+            "apps/web/.husky/check.test.ts",
+            "apps/web/.husky/_/check.test.ts",
+            "packages/core/src/.husky/_/check.test.ts",
         ]:
             with self.subTest(path=path):
                 self.assertTrue(self.needs(path))
 
-    def test_names_that_only_look_similar_stay_outside(self) -> None:
+    def test_names_that_only_look_similar_to_an_excluded_one_need_approval(self) -> None:
+        for path in [
+            "docs/README.md",
+            "apps/web/README.md",
+            "packages/core/LICENSE",
+            "docs/SECURITY.md",
+            "design.md",
+            "docs/deep/design.md",
+            "docs/design.md.bak",
+            "docs/design.mdx",
+            "x/docs/operations.md",
+            "apps/web/src/client/x.test.tsx",
+            "apps/web/src/client/x.test.ts.bak",
+            "apps/web/src/client/xtest.ts",
+            "apps/web/src/client/test-data.tsx",
+            "apps/web/src/client/deep/test-data.ts",
+            "apps/web/src/server/test-data.ts",
+            "apps/web/src/client/test-stock-master.ts",
+        ]:
+            with self.subTest(path=path):
+                self.assertTrue(self.needs(path))
+
+    def test_names_that_only_look_similar_to_a_config_need_approval_too(self) -> None:
         for path in [
             "docs/claude-notes.md",
             "docs/CLAUDE.md.bak",
@@ -138,10 +293,9 @@ class ApprovalPathsTest(unittest.TestCase):
             "docs/ripgreprc",
             "docs/gitmodules.md",
             "docs/husky/notes.md",
-            "apps/web/src/client/storage.test.ts",
         ]:
             with self.subTest(path=path):
-                self.assertFalse(self.needs(path))
+                self.assertTrue(self.needs(path))
 
 
 class RulesTest(unittest.TestCase):
@@ -358,6 +512,30 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("承認が要るパスに触れていない", out)
 
+    def test_with_the_real_rules_a_pr_of_excluded_files_only_passes(self) -> None:
+        self.RULES = APPROVAL_PATHS.read_text(encoding="utf-8")
+        for files in [
+            ["docs/design.md"],
+            ["docs/design.md", "README.md", "apps/web/src/client/footer.test.ts"],
+        ]:
+            with self.subTest(files=files):
+                self.assertEqual(self.run_main(files=files), (0, "承認が要るパスに触れていない。\n"))
+
+    def test_with_the_real_rules_one_other_file_makes_the_pr_wait(self) -> None:
+        self.RULES = APPROVAL_PATHS.read_text(encoding="utf-8")
+        for path in [
+            "packages/core/src/aggregation/aggregate.ts",
+            "apps/web/src/client/storage.ts",
+            "pnpm-lock.yaml",
+            "apps/web/src/client/messages.ts",
+            "apps/web/app/globals.css",
+            "tools/new.toml",
+        ]:
+            with self.subTest(path=path):
+                self.assertEqual(self.run_main(files=["docs/design.md", path]), (
+                    1, f"承認が要るパスに触れている：\n  {path}\n"
+                       "本人が「本人承認」ラベルを付けるまで止める。\n"))
+
     def test_a_pr_into_another_branch_fails_before_the_judgement(self) -> None:
         code, _ = self.run_main(files=["docs/design.md"], base_ref="other")
         self.assertEqual(code, 1)
@@ -509,11 +687,15 @@ class MainTest(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertEqual(out, "承認が要るパスに触れている：\n  apps/web/x.ts\n"
                                       "本人が「本人承認」ラベルを付けるまで止める。\n")
-                self.assertNotIn(f"repos/{self.REPO}/issues/7/events?per_page=100", self.calls)
+                self.assertEqual(self.calls, [
+                    f"repos/{self.REPO}/pulls/7",
+                    f"repos/{self.REPO}/contents/.github/approval-paths?ref=base-sha",
+                    f"repos/{self.REPO}/pulls/7/files?per_page=100&page=1",
+                ])
 
     def test_the_label_history_is_read_for_this_pr(self) -> None:
         self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), labeled_by=("gunji-m",))
-        self.assertEqual(self.gh_args[-1], ("api", f"repos/{self.REPO}/issues/7/events?per_page=100"))
+        self.assertEqual(self.gh_args[-1], ("api", f"repos/{self.REPO}/issues/7/events?per_page=100&page=1"))
 
     def test_the_last_one_who_added_the_label_must_be_the_owner(self) -> None:
         stopped = "承認が要るパスに触れている：\n  apps/web/x.ts\n「本人承認」ラベルを最後に付けたのが本人ではないので止める。\n"
@@ -612,7 +794,7 @@ class MainTest(unittest.TestCase):
             ("api", f"repos/{self.REPO}/contents/.github/approval-paths?ref=base-sha",
              "-H", "Accept: application/vnd.github.raw"),
             ("api", f"repos/{self.REPO}/pulls/7/files?per_page=100&page=1"),
-            ("api", f"repos/{self.REPO}/issues/7/events?per_page=100"),
+            ("api", f"repos/{self.REPO}/issues/7/events?per_page=100&page=1"),
         ])
 
     def test_run_as_a_script_a_failed_read_fails_the_gate(self) -> None:
@@ -622,6 +804,100 @@ class MainTest(unittest.TestCase):
                 respond = self.fake_gh(files=["apps/web/x.ts"], labels=("本人承認",), labeled_by=("gunji-m",))
                 with self.assertRaises(subprocess.CalledProcessError):
                     self.run_as_script(respond, failing=failing)
+
+    # ここから下は #344 の 6（100 件を超えるラベルの履歴）。履歴は古い順に、100 件ずつ返る。
+
+    CLOSED = {"event": "closed", "actor": {"login": "gunji-m"}}
+
+    def history_pages(self, count: int) -> list[str]:
+        return [f"repos/{self.REPO}/issues/7/events?per_page=100&page={page}" for page in range(1, count + 1)]
+
+    def test_a_long_label_history_is_read_to_the_end(self) -> None:
+        for count, expected in [(1, 1), (99, 1), (100, 2), (101, 2), (199, 2), (200, 3), (201, 3), (250, 3)]:
+            with self.subTest(count=count):
+                events = [self.labeled("gunji-m")] + [self.CLOSED] * (count - 1)
+                code, _ = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual(code, 0)
+                self.assertEqual(self.calls[3:], self.history_pages(expected))
+
+    def test_the_owners_label_after_the_first_page_of_the_history_passes(self) -> None:
+        for count in [101, 150, 200, 201, 250]:
+            with self.subTest(count=count):
+                events = [self.labeled("someone")] + [self.CLOSED] * (count - 2) + [self.labeled("gunji-m")]
+                code, out = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual((code, out), (0, "承認が要るパスに触れている：\n  apps/web/x.ts\n本人の承認がある。\n"))
+
+    def test_someone_elses_label_after_the_first_page_of_the_history_stops(self) -> None:
+        for count in [101, 150, 200, 201, 250]:
+            with self.subTest(count=count):
+                events = [self.labeled("gunji-m")] + [self.CLOSED] * (count - 2) + [self.labeled("someone")]
+                code, out = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual((code, out), (1, "承認が要るパスに触れている：\n  apps/web/x.ts\n"
+                                                  "「本人承認」ラベルを最後に付けたのが本人ではないので止める。\n"))
+
+    def test_the_last_label_in_the_whole_history_decides_at_the_page_borders(self) -> None:
+        for count in [100, 101, 200]:
+            for position in sorted({0, 98, 99, count - 2, count - 1}):
+                for last, expected in [("gunji-m", 0), ("someone", 1)]:
+                    with self.subTest(count=count, position=position, last=last):
+                        first = "someone" if last == "gunji-m" else "gunji-m"
+                        events = [self.CLOSED] * count
+                        if position > 0:
+                            events[0] = self.labeled(first)
+                        events[position] = self.labeled(last)
+                        code, _ = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                        self.assertEqual(code, expected)
+
+    def test_other_events_after_the_first_page_do_not_change_the_judgement(self) -> None:
+        later = [self.labeled("gunji-m", name="実装"), self.labeled("gunji-m", event="unlabeled"),
+                 self.labeled("gunji-m", name="本人承認待ち"), self.CLOSED]
+        for who, expected in [("gunji-m", 0), ("someone", 1)]:
+            for other in later:
+                with self.subTest(who=who, other=other):
+                    events = [self.labeled(who)] + [self.CLOSED] * 99 + [other] * 50
+                    code, _ = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                    self.assertEqual(code, expected)
+
+    def test_a_label_history_without_the_approval_label_on_any_page_stops(self) -> None:
+        events = [self.labeled("gunji-m", name="実装")] * 250
+        code, out = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+        self.assertEqual(code, 1)
+        self.assertTrue(out.endswith("「本人承認」ラベルを最後に付けたのが本人ではないので止める。\n"))
+        self.assertEqual(self.calls[3:], self.history_pages(3))
+
+    def test_a_label_history_longer_than_the_gate_reads_stops(self) -> None:
+        limit = g.EVENTS_PAGE_LIMIT * 100
+        stopped = "承認が要るパスに触れている：\n  apps/web/x.ts\nラベルの履歴を読み切れなかったので止める。\n"
+        for count, expected in [(limit - 1, 0), (limit, 1), (limit + 1, 1)]:
+            with self.subTest(count=count):
+                events = [self.CLOSED] * (count - 1) + [self.labeled("gunji-m")]
+                code, out = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual(code, expected)
+                self.assertEqual(self.calls[3:], self.history_pages(g.EVENTS_PAGE_LIMIT))
+                if expected:
+                    self.assertEqual(out, stopped)
+        events = [self.labeled("gunji-m")] * (limit + 1)
+        self.assertEqual(self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events), (1, stopped))
+
+    def test_the_number_of_history_pages_the_gate_reads_is_fixed(self) -> None:
+        self.assertEqual(g.EVENTS_PAGE_LIMIT, 100)
+
+    def test_run_as_a_script_a_failed_read_of_a_later_history_page_fails_the_gate(self) -> None:
+        for page in [2, 3]:
+            with self.subTest(page=page):
+                events = [self.labeled("gunji-m")] + [self.CLOSED] * 249
+                respond = self.fake_gh(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                with self.assertRaises(subprocess.CalledProcessError):
+                    self.run_as_script(respond, failing=f"repos/{self.REPO}/issues/7/events?per_page=100&page={page}")
+
+    def test_run_as_a_script_a_long_label_history_decides_the_exit_code(self) -> None:
+        for last, expected in [("gunji-m", 0), ("someone", 1)]:
+            with self.subTest(last=last):
+                first = "someone" if last == "gunji-m" else "gunji-m"
+                events = [self.labeled(first)] + [self.CLOSED] * 148 + [self.labeled(last)]
+                respond = self.fake_gh(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual(self.run_as_script(respond)[0], expected)
+                self.assertEqual(self.calls[3:], self.history_pages(2))
 
 
 if __name__ == "__main__":
