@@ -240,6 +240,13 @@ button,
   color: inherit;
 }
 
+/* Less space at the bottom, so that a result with unclassified stocks fits 1440x900 (#343). */
+@media (min-width: 901px) {
+  .footer {
+    padding-bottom: 10px;
+  }
+}
+
 @media (max-width: 640px) {
   .header,
   .main {
@@ -291,6 +298,14 @@ button,
   font-size: 14px;
 }
 
+/* A contrast theme replaces the ground but keeps the fill of SVG text, so follow its text colour. */
+@media (forced-colors: active) {
+  .donut-count,
+  .donut-total {
+    fill: CanvasText;
+  }
+}
+
 .legend {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -304,6 +319,7 @@ button,
 
 .legend li {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
