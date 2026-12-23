@@ -509,11 +509,15 @@ class MainTest(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertEqual(out, "承認が要るパスに触れている：\n  apps/web/x.ts\n"
                                       "本人が「本人承認」ラベルを付けるまで止める。\n")
-                self.assertNotIn(f"repos/{self.REPO}/issues/7/events?per_page=100", self.calls)
+                self.assertEqual(self.calls, [
+                    f"repos/{self.REPO}/pulls/7",
+                    f"repos/{self.REPO}/contents/.github/approval-paths?ref=base-sha",
+                    f"repos/{self.REPO}/pulls/7/files?per_page=100&page=1",
+                ])
 
     def test_the_label_history_is_read_for_this_pr(self) -> None:
         self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), labeled_by=("gunji-m",))
-        self.assertEqual(self.gh_args[-1], ("api", f"repos/{self.REPO}/issues/7/events?per_page=100"))
+        self.assertEqual(self.gh_args[-1], ("api", f"repos/{self.REPO}/issues/7/events?per_page=100&page=1"))
 
     def test_the_last_one_who_added_the_label_must_be_the_owner(self) -> None:
         stopped = "承認が要るパスに触れている：\n  apps/web/x.ts\n「本人承認」ラベルを最後に付けたのが本人ではないので止める。\n"
@@ -612,7 +616,7 @@ class MainTest(unittest.TestCase):
             ("api", f"repos/{self.REPO}/contents/.github/approval-paths?ref=base-sha",
              "-H", "Accept: application/vnd.github.raw"),
             ("api", f"repos/{self.REPO}/pulls/7/files?per_page=100&page=1"),
-            ("api", f"repos/{self.REPO}/issues/7/events?per_page=100"),
+            ("api", f"repos/{self.REPO}/issues/7/events?per_page=100&page=1"),
         ])
 
     def test_run_as_a_script_a_failed_read_fails_the_gate(self) -> None:
@@ -622,6 +626,100 @@ class MainTest(unittest.TestCase):
                 respond = self.fake_gh(files=["apps/web/x.ts"], labels=("本人承認",), labeled_by=("gunji-m",))
                 with self.assertRaises(subprocess.CalledProcessError):
                     self.run_as_script(respond, failing=failing)
+
+    # ここから下は #344 の 6（100 件を超えるラベルの履歴）。履歴は古い順に、100 件ずつ返る。
+
+    CLOSED = {"event": "closed", "actor": {"login": "gunji-m"}}
+
+    def history_pages(self, count: int) -> list[str]:
+        return [f"repos/{self.REPO}/issues/7/events?per_page=100&page={page}" for page in range(1, count + 1)]
+
+    def test_a_long_label_history_is_read_to_the_end(self) -> None:
+        for count, expected in [(1, 1), (99, 1), (100, 2), (101, 2), (199, 2), (200, 3), (201, 3), (250, 3)]:
+            with self.subTest(count=count):
+                events = [self.labeled("gunji-m")] + [self.CLOSED] * (count - 1)
+                code, _ = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual(code, 0)
+                self.assertEqual(self.calls[3:], self.history_pages(expected))
+
+    def test_the_owners_label_after_the_first_page_of_the_history_passes(self) -> None:
+        for count in [101, 150, 200, 201, 250]:
+            with self.subTest(count=count):
+                events = [self.labeled("someone")] + [self.CLOSED] * (count - 2) + [self.labeled("gunji-m")]
+                code, out = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual((code, out), (0, "承認が要るパスに触れている：\n  apps/web/x.ts\n本人の承認がある。\n"))
+
+    def test_someone_elses_label_after_the_first_page_of_the_history_stops(self) -> None:
+        for count in [101, 150, 200, 201, 250]:
+            with self.subTest(count=count):
+                events = [self.labeled("gunji-m")] + [self.CLOSED] * (count - 2) + [self.labeled("someone")]
+                code, out = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual((code, out), (1, "承認が要るパスに触れている：\n  apps/web/x.ts\n"
+                                                  "「本人承認」ラベルを最後に付けたのが本人ではないので止める。\n"))
+
+    def test_the_last_label_in_the_whole_history_decides_at_the_page_borders(self) -> None:
+        for count in [100, 101, 200]:
+            for position in sorted({0, 98, 99, count - 2, count - 1}):
+                for last, expected in [("gunji-m", 0), ("someone", 1)]:
+                    with self.subTest(count=count, position=position, last=last):
+                        first = "someone" if last == "gunji-m" else "gunji-m"
+                        events = [self.CLOSED] * count
+                        if position > 0:
+                            events[0] = self.labeled(first)
+                        events[position] = self.labeled(last)
+                        code, _ = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                        self.assertEqual(code, expected)
+
+    def test_other_events_after_the_first_page_do_not_change_the_judgement(self) -> None:
+        later = [self.labeled("gunji-m", name="実装"), self.labeled("gunji-m", event="unlabeled"),
+                 self.labeled("gunji-m", name="本人承認待ち"), self.CLOSED]
+        for who, expected in [("gunji-m", 0), ("someone", 1)]:
+            for other in later:
+                with self.subTest(who=who, other=other):
+                    events = [self.labeled(who)] + [self.CLOSED] * 99 + [other] * 50
+                    code, _ = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                    self.assertEqual(code, expected)
+
+    def test_a_label_history_without_the_approval_label_on_any_page_stops(self) -> None:
+        events = [self.labeled("gunji-m", name="実装")] * 250
+        code, out = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+        self.assertEqual(code, 1)
+        self.assertTrue(out.endswith("「本人承認」ラベルを最後に付けたのが本人ではないので止める。\n"))
+        self.assertEqual(self.calls[3:], self.history_pages(3))
+
+    def test_a_label_history_longer_than_the_gate_reads_stops(self) -> None:
+        limit = g.EVENTS_PAGE_LIMIT * 100
+        stopped = "承認が要るパスに触れている：\n  apps/web/x.ts\nラベルの履歴を読み切れなかったので止める。\n"
+        for count, expected in [(limit - 1, 0), (limit, 1), (limit + 1, 1)]:
+            with self.subTest(count=count):
+                events = [self.CLOSED] * (count - 1) + [self.labeled("gunji-m")]
+                code, out = self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual(code, expected)
+                self.assertEqual(self.calls[3:], self.history_pages(g.EVENTS_PAGE_LIMIT))
+                if expected:
+                    self.assertEqual(out, stopped)
+        events = [self.labeled("gunji-m")] * (limit + 1)
+        self.assertEqual(self.run_main(files=["apps/web/x.ts"], labels=("本人承認",), events=events), (1, stopped))
+
+    def test_the_number_of_history_pages_the_gate_reads_is_fixed(self) -> None:
+        self.assertEqual(g.EVENTS_PAGE_LIMIT, 100)
+
+    def test_run_as_a_script_a_failed_read_of_a_later_history_page_fails_the_gate(self) -> None:
+        for page in [2, 3]:
+            with self.subTest(page=page):
+                events = [self.labeled("gunji-m")] + [self.CLOSED] * 249
+                respond = self.fake_gh(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                with self.assertRaises(subprocess.CalledProcessError):
+                    self.run_as_script(respond, failing=f"repos/{self.REPO}/issues/7/events?per_page=100&page={page}")
+
+    def test_run_as_a_script_a_long_label_history_decides_the_exit_code(self) -> None:
+        for last, expected in [("gunji-m", 0), ("someone", 1)]:
+            with self.subTest(last=last):
+                first = "someone" if last == "gunji-m" else "gunji-m"
+                events = [self.labeled(first)] + [self.CLOSED] * 148 + [self.labeled(last)]
+                respond = self.fake_gh(files=["apps/web/x.ts"], labels=("本人承認",), events=events)
+                self.assertEqual(self.run_as_script(respond)[0], expected)
+                self.assertEqual(self.calls[3:], self.history_pages(2))
 
 
 if __name__ == "__main__":

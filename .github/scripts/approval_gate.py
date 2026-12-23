@@ -13,6 +13,8 @@ OWNER = "gunji-m"
 APPROVAL_LABEL = "本人承認"
 # PR のファイル一覧の API が返す件数の上限。ここに届いたら、一覧を読み切れていないものとして扱う。
 FILES_API_LIMIT = 3000
+# ラベルの履歴を読むページ数の上限（1 ページは 100 件）。ここまで読んでも終わらなければ、履歴を読み切れていないものとして扱う。
+EVENTS_PAGE_LIMIT = 100
 
 
 def gh(*args: str) -> str:
@@ -73,6 +75,17 @@ def file_list_is_complete(read_count: int, changed_files: object) -> bool:
     return type(changed_files) is int and read_count == changed_files and read_count < FILES_API_LIMIT
 
 
+def read_events(repo: str, number: str) -> list[dict] | None:
+    """PR の履歴を、古い順に最後のページまで読む。読み切れないときは None。"""
+    events: list[dict] = []
+    for page in range(1, EVENTS_PAGE_LIMIT + 1):
+        batch = json.loads(gh("api", f"repos/{repo}/issues/{number}/events?per_page=100&page={page}"))
+        events.extend(batch)
+        if len(batch) < 100:
+            return events
+    return None
+
+
 def main() -> int:
     repo = os.environ["REPO"]
     number = os.environ["PR_NUMBER"]
@@ -123,7 +136,11 @@ def main() -> int:
         print(f"本人が「{APPROVAL_LABEL}」ラベルを付けるまで止める。")
         return 1
 
-    events = json.loads(gh("api", f"repos/{repo}/issues/{number}/events?per_page=100"))
+    events = read_events(repo, number)
+    if events is None:
+        print("ラベルの履歴を読み切れなかったので止める。")
+        return 1
+
     last = [e for e in events if e["event"] == "labeled" and e["label"]["name"] == APPROVAL_LABEL]
     if not last or last[-1]["actor"]["login"] != OWNER:
         print(f"「{APPROVAL_LABEL}」ラベルを最後に付けたのが本人ではないので止める。")
