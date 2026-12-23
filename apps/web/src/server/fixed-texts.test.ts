@@ -129,6 +129,13 @@ test("設計 6.5 の表は、場面ごとに画面の文言と一致し、表に
   expect([...new Set(SCENES.map(([, name]) => name))].sort()).toEqual(Object.keys(texts).sort());
 });
 
+test("ファイルの選び直しを促す文は、通信の失敗の文言の最後にだけ付く", () => {
+  const advice = "直らないときは、ファイルを選び直してください。";
+  const withAdvice = Object.entries(MESSAGES).filter(([, text]) => text.includes(advice));
+  expect(withAdvice.map(([name]) => name)).toEqual(["network"]);
+  expect(MESSAGES.network.endsWith(`もう一度お試しください。${advice}`)).toBe(true);
+});
+
 /** The 6.5 table rows whose scene starts with `prefix`, as [scene, text]. */
 function rowsStartingWith(prefix: string): string[][] {
   return tableRows(doc("docs/design.md"), "| 場面 | 文言 |").filter(([scene]) =>
