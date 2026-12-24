@@ -8,6 +8,8 @@
 - 出自: 出自は tfdata-api の main `4a25bc93e8dba5b8bce866d6707bce6415ec61da`。判断の履歴はそちら。
 - 全体の入口: #45 sakuforge の段階と進め方
 
+![全体の流れ。ブラウザが CSV を送り、サーバー関数が検査と集計をして、結果の JSON だけを返す。サーバーは何も保存しない。銘柄マスターは月 1 回作り、build のときに関数へ入れる](docs/images/overview.svg)
+
 ## 開発環境（Dev Container）
 
 [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) で、手元に Node や pnpm を入れずに、`.node-version` と同じ Node と lockfile どおりの依存で動かせる。Vercel の実行環境を再現するものではない。
@@ -56,6 +58,8 @@ Dependabot（月 1 回）が見るのは npm の依存と GitHub Actions だけ�
 | [docs/layer-operations.md](docs/layer-operations.md) | Issue運用と開発体制（計画・実装・レビュー・自動 merge）の手続き |
 | [AGENTS.md](AGENTS.md) | agent 向けの作業規則 |
 | [SECURITY.md](SECURITY.md) | 脆弱性の連絡方法 |
+
+文書の図は `docs/images/` にある。SVG を手で直さず、`docs/images/src/` の同じ名前のファイルを直して `python3 docs/images/src/build.py` で作り直す。SVG と元のファイルが食い違うと、`validate` が落ちる。
 
 ## ライセンスと免責
 

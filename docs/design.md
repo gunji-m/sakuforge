@@ -5,26 +5,22 @@ ADR 0003（言語は TypeScript）と ADR 0004（Vercel と Next.js、検査と�
 それを形にします。規則（上限値、所見 code、構成計算）は[ドメイン規則](domain-rules.md)を正本とし、
 ここに再掲しません。上限値だけは、5 節で Vercel の上限と比べるために写します。
 
+| 知りたいこと | 節 |
+| --- | --- |
+| CSV を送ってから結果が出るまでの全体 | [1](#1-全体の流れ) |
+| 検査と集計の関数に置いてよいもの、パッケージの分け方 | [2](#2-純粋関数の境界)、[3](#3-パッケージ構成) |
+| 画面のファイルごとに、使ってよい機能 | [2.1](#21-画面側のファイルの地図) |
+| 銘柄マスターの作り方と、失敗したときの動き | [4](#4-銘柄マスター-json-の流れ) |
+| 大きさや時間の上限 | [5](#5-vercel-の関数で処理するときの上限) |
+| 画面の部品、保存、状態、文言、読みやすさ | [6](#6-ブラウザ側の結果と履歴) |
+| 何を、どの層が守るか。応答ヘッダー | [7](#7-層ごとの守りの分担) |
+| 検査 API の要求と応答、保存する JSON の形 | [8](#8-要求応答保存する-json-の形) |
+
+細かい説明は折りたたんであります。▶ の行を押すと開きます。
+
 ## 1. 全体の流れ
 
-```mermaid
-flowchart LR
-  subgraph browser["利用者のブラウザ"]
-    direction TB
-    pick["保有 CSV を選ぶ"]
-    view["ダッシュボードを描く"]
-    keep["結果 JSON を保持<br/>次回以降の比較（#4）"]
-  end
-  subgraph vercel["Vercel のサーバー関数（検査 API）"]
-    direction TB
-    core["検査と集計<br/>packages/core"]
-  end
-  local["非公開のリポジトリ<br/>月1回 銘柄マスター JSON を生成"]
-  pick -- CSV --> core
-  core -- 結果 JSON --> view
-  view --> keep
-  local -- build のときに取得 --> core
-```
+![全体の流れ。ブラウザが CSV を送り、サーバー関数が検査と集計をして、結果の JSON だけを返す。サーバーは何も保存しない。銘柄マスターは月 1 回作り、build のときに関数へ入れる](images/overview.svg)
 
 ブラウザは CSV をサーバー関数へ送り、関数は core で検査と集計をして結果を JSON で返します。サーバーは CSV も
 結果も保存しません。銘柄マスターは関数の中だけで使い、ブラウザへ配りません（ADR 0004）。招待の確認は
@@ -82,6 +78,8 @@ Dashboard 全体を状態ごとに描き、HTML を期待値のファイル（`a
 ファイルごとの表と、表を守るテストの説明を置きます。コードは、#328 の子の Issue（#350 から #355）で、この表の形に
 移し終えました。
 
+![画面側のファイルの地図。保存は storage.ts、通信は submit.ts、移動は navigation.tsx だけができ、数字・見た目・文言のファイルは外へ出られない](images/screen-map.svg)
+
 「ファイル」の列は、`app/` と書いたもの以外は `apps/web/src/client/` のファイルです。「import してよいもの」の
 列でコードの書体にした名前は、`next/server` と `next` と `react` を除いて、`src/client/` のファイルの名前から
 拡張子を除いたものです。react、`next/server`、`next` はパッケージで、CSS は CSS のファイルです。表に書いていない
@@ -100,6 +98,9 @@ API と読み込み先は、使えないものとして扱います。
 | つなぎ役（サーバー側の部品） | `app/page.tsx`、`app/layout.tsx`、`app/not-found.tsx` | なし。サーバー側の出口（`process.env`、`next/headers`、Node の `fetch`、`fs`）も使わない | `navigation`、`messages`、`dashboard`、`next/server`、`next` と `react` の型、CSS |
 | 見た目だけ | `sector-charts.tsx`、`figures.tsx`、`notice-band.tsx` | なし。`<a>` も書かない | react と型だけ（hook は `sector-charts.tsx` の `useState` だけ） |
 | テスト専用 | `test-data.ts` | なし | なし。テスト以外から import しない |
+
+<details>
+<summary>ファイルごとの中身と、その形にした理由</summary>
 
 `navigation.tsx` は作りました（#352）。中身は、行き先の一覧（トップ、ライセンスの表示、ソースの場所の 3 つ）、
 行き先を一覧のキーで選ぶリンクの部品、再読み込みの関数です。
@@ -147,9 +148,14 @@ API と読み込み先は、使えないものとして扱います。
 まま）、結果を消すと 17 業種に戻ります。保有の無い業種の折りたたみの状態と、弧の長さの計算は、
 `sector-charts.tsx` に残しています。
 
+</details>
+
 **地図を守るテスト。** 地図は `apps/web/src/client-boundary.test.ts` が守ります（#348）。上の表は、テストの中にもデータとして持っています。
 表の行とテストのデータが違うと、テストが落ちます。表を直すときは、同じ PR でテストのデータも直します
 （このテストは承認の対象です）。
+
+<details>
+<summary>テストが見る点の一覧</summary>
 
 テストは Biome に頼らず、`src/client/` と `app/` を自分で歩いて全ファイルを読みます。歩く外のファイルも、
 画面側から import で辿れるなら読みます。コードは、文字で探さずに構文木で読みます（Vitest が持つ `parseAst` を使い、
@@ -207,9 +213,14 @@ API と読み込み先は、使えないものとして扱います。
 - **そのほか**：構文として読めないファイル、`"use client"` 以外の指示（`"use server"` など）、型だけでは済まない
   TypeScript の書き方（`enum`、`namespace`）は落とす
 
+</details>
+
 **止められない書き方**（[ADR 0007](decisions/0007-client-boundary-map.md) の「検査が止める範囲」）。
 テストが止めるのは、うっかりと素直な書き換えまでです。次の道は残ります。わざと隠した追加は、PR の差分を人が見て
 止めます。
+
+<details>
+<summary>テストでは止められない書き方の一覧</summary>
 
 - 渡された関数を部品が呼ぶこと。引数や props で受け取った保存先や通信の関数を呼んでも、テストには見えない。
   引数や props で受け取った部品や要素名を JSX の名前に使うことも同じ
@@ -228,11 +239,16 @@ API と読み込み先は、使えないものとして扱います。
 - `app/layout.tsx` の `metadata` に書く外の URL（`icons` など）。要素を書かないので、テストには見えない
 - 地図の外のファイル（CSS、フォントの CSS、アイコン、リンク先の固定のファイル）
 
+</details>
+
 **Biome の規則。** 地図のうち、うっかり書きやすいグローバルの名前と要素、許していない import は、`biome.json` の
 `noRestrictedGlobals`、`noRestrictedElements`、`noRestrictedImports` でも error にし、エディタと `pnpm lint` で
 その場で気付くための手前の網にしています。関門は上のテストで、網はテストより粗くできています（名前の一覧は短く、
 `window` の先は見ず、型だけの import は名前の形で見分ける）。抑止コメント、ignore ファイル、文字を組み立てる
 アクセス、一覧に無い出口は、この規則では止まりません。表を直すときは、同じ PR で `biome.json` も直します（#356）。
+
+<details>
+<summary>既知の例外と、「テストが落ちたとき」の直し方</summary>
 
 **既知の例外。** 移している間は、表と違う点を、テストが「ファイルと違反の種類の組」と、その組がファイルの中に
 出る数で、既知の例外の一覧に持っていました。#355 で一覧は空になりました。今は、表と違う点が 1 つでもあれば、
@@ -272,6 +288,8 @@ API と読み込み先は、使えないものとして扱います。
   （#349 の決定は、「—」「その他」「%」を束に入れ、見出しとボタンの名前を JSX に残すことだけを決めた）
 - `app/layout.tsx` の `metadata` と `viewport` の中身（外の URL を書いていないこと）
 
+</details>
+
 表のうち、`app/page.tsx`・`app/layout.tsx`・`app/not-found.tsx` は `"use client"` の無い、サーバー側で動く部品です。
 ブラウザへは配りませんが、画面を組み立てるファイルとして地図に入れ、`client-boundary.test.ts` と
 `import-boundary.test.ts` の両方の入口に入れています（#348）。2 節の終わりのほうの「画面側のコード」
@@ -279,6 +297,9 @@ API と読み込み先は、使えないものとして扱います。
 
 地図の外に置いているファイルは、`app/globals.css`、フォントの CSS（`src/fonts/noto-sans-jp/`）、`app/icon.svg`、
 リンク先の `public/third-party-notices.txt` です。TypeScript ではないので、表に入れていません。
+
+<details>
+<summary>置き場所を決めた点の一覧（#349）</summary>
 
 次の行は、置き場所を決めました（#349、2026-12-22）。コード、上の表のセル、境界のテストの許す一覧は、「直す Issue」の
 PR で、この決まりに合わせました（最後は #355）。境界のテストは名前を見るだけなので、「決まり」のうち使い方の限定は、
@@ -302,6 +323,8 @@ PR で、この決まりに合わせました（最後は #355）。境界のテ
 `sector-charts.tsx` の文言と色の読み込み（`messages` と `sectors` を読み込むと落ちる）、`<noscript>` と `<input>`
 （`dashboard.tsx` だけを通す）、ファイルの中身を読む呼び出しです。#355 で、どれも例外ではなく、許す一覧の決まりに
 なりました。
+
+</details>
 
 ## 3. パッケージ構成
 
@@ -332,25 +355,7 @@ path を 1 つずつ理由つきで足します。`data/stock-master/` の下と
 
 ### 4.1 流れ
 
-```mermaid
-flowchart LR
-  subgraph priv["非公開のリポジトリ（月1回の定期実行）"]
-    direction TB
-    fetch["東証の月次 Excel を取得"]
-    gen["検証して JSON に変換"]
-    put["JSON を commit"]
-    fetch --> gen --> put
-  end
-  subgraph build["Vercel の build（本番）"]
-    direction TB
-    get["読み取り専用のトークンで JSON を取得"]
-    check["検証して配備物に含める"]
-    get --> check
-  end
-  fn["サーバー関数<br/>読み込み → 検証 → core へ渡す"]
-  put -- Deploy Hook --> get
-  check --> fn
-```
+![銘柄マスターの流れ。生成、build、サーバー関数の 3 段で確かめる。生成か build で失敗すると前の配備が残り、サーバー関数で失敗すると集計を返さない](images/stock-master.svg)
 
 1. 月1回、非公開のリポジトリの定期実行が、東証の月次 Excel を取得・検証し、必要な列だけの JSON を生成して
    commit する（[外部データとの約束](external-data-policy.md)の2節）。続けて Vercel の Deploy Hook を呼ぶ
@@ -549,20 +554,7 @@ CSV の検査に比べて小さいので、読み込みの回数は減らして�
 ページは 1 つで、ダッシュボードを家にします（#101、2026-11-12）。CSV の取り込みはダッシュボードの中の操作で、
 取り込むとその場で表示が更新されます。推移（#4）を足すときに、骨組みを変えないためです。
 
-```mermaid
-stateDiagram-v2
-  state "空" as Empty
-  state "表示" as Shown
-  state "送信中" as Sending
-  [*] --> Empty: 保存した結果が無い
-  [*] --> Shown: 保存した結果がある
-  Empty --> Sending: ファイルを選ぶ
-  Shown --> Sending: ファイルを選ぶ
-  Sending --> Shown: 集計できた（保存して表示）
-  Sending --> Shown: 取り込めなかった（前回の結果を残す）
-  Sending --> Empty: 取り込めなかった（前回の結果が無い）
-  Shown --> Empty: 保存した結果を消す
-```
+![画面の状態。空・送信中・表示の 3 つを行き来する。集計できたら表示に移り、取り込めなかったら前の結果を残して元の画面に戻る。保存した結果を消すと空に戻る](images/screen-states.svg)
 
 | 状態 | 画面 |
 | --- | --- |
@@ -602,7 +594,8 @@ stateDiagram-v2
 
 名前の表記：利用者に見せる文（画面の見出し、ページの題名、免責の文言）は `SakuForge`、リポジトリ・パッケージ・コード・ブラウザの保存のキーは `sakuforge` と書きます。
 
-画面が持つ固定の文言（応答の message とは別に、画面が用意するもの）:
+<details>
+<summary>画面が持つ固定の文言の一覧（応答の message とは別に、画面が用意するもの）</summary>
 
 | 場面 | 文言 |
 | --- | --- |
@@ -636,7 +629,9 @@ stateDiagram-v2
 | 存在しないページ | ページが見つかりません |
 | 画面を描けなかったとき（想定外の例外） | 表示できませんでした。ページを再読み込みしてください。 |
 
-画面を描けなかったときは、この文言と「再読み込み」の操作だけを出します。例外の文字列、スタックトレース、保存していた値は表示せず、外部へも送りません。保存した結果は消しません。
+</details>
+
+画面を描けなかったとき（想定外の例外）は、上の一覧にあるその文言と「再読み込み」の操作だけを出します。例外の文字列、スタックトレース、保存していた値は表示せず、外部へも送りません。保存した結果は消しません。
 
 ### 6.6 読みやすさの基準
 
@@ -685,6 +680,8 @@ stateDiagram-v2
 守る対象ごとに、どの層が主に受け持ち、どの層が安全網になるかを決めます（#48、2026-11-07）。ここには
 受け持ちだけを書き、規則の中身は右端の正本に書きます。「—」の層は、その対象を受け持ちません。
 
+![守る対象 6 つと層 5 つの表を図にしたもの。塗りは主に受け持つ層、枠線は安全網。中身は下の表と同じ](images/defense-layers.svg)
+
 | 守る対象 | Vercel（基盤） | サーバー関数 | core（`packages/core`） | 画面 | 開発者（生成・配備・運用） | 規則の正本 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1. 要求が続くことによる資源・無料枠の枯渇 | 主：基盤の DDoS 対策と、検査 API とページへの WAF のレート制限 | — | — | — | 安全網：使用量を確かめる手順と、手で止める・戻す手順 | — |
@@ -720,6 +717,9 @@ stateDiagram-v2
 | 第三者のライセンスの表示（`/third-party-notices.txt`） | `Content-Security-Policy` | 検査 API と同じ値。ページ用の nonce 付きの値は付けない（#73） |
 | ページへの `GET`・`HEAD` 以外の要求（存在しない path と、検査 API 以外の `/api/` の下の path を含む） | `Content-Security-Policy`、`Allow` | 405 を返し、検査 API と同じ CSP と `Allow: GET, HEAD` を付ける。Next.js まで通さないので、Server Action の形の `POST` で要求のヘッダーの文字とスタックトレースが関数のログに書かれることはない（`apps/web/proxy.ts`、#257） |
 
+<details>
+<summary>応答ヘッダーの細かい決まりと、Vercel の上での動き</summary>
+
 - ページには `robots` の meta（`noindex, nofollow`）も入れる
 - `robots.txt` は置かない。`Disallow` にするとクローラーがページを読まず、`noindex` を読めないため（#237）
 - nonce を応答ごとに変えるため、ページは要求のたびに描画する（静的に生成しない）
@@ -736,6 +736,8 @@ stateDiagram-v2
 - 配備した先でヘッダーが付いていることは、[運用手順](operations.md)の 2 節の手順で確かめる（#114）
 - build した物を起動して確かめる検査が CI にある（`apps/web/scripts/check-built-page.mjs`、#116）。`next start` で起動し、ページ（`/`）と存在しない path の 404 を 2 回ずつ取得して、状態、上の表の共通のヘッダー、CSP に応答ごとの nonce があり `'unsafe-eval'` と `'unsafe-inline'` が無いこと、HTML の中のすべての `script` にその nonce が付くこと、nonce が応答ごとに変わることを見る。`not-found.tsx` の `await connection()` が外れて 404 のページが要求の前に描かれるようになったことは、404 の取得の側で分かる（`page.tsx` の側だけが外れても `/` は要求ごとの描画のままで、検査は通る。行があることは `apps/web/src/server/page-config.test.ts` が見る）。ブラウザでの表示と、Vercel の上の応答は見ない
 
+</details>
+
 ## 8. 要求・応答・保存する JSON の形
 
 検査 API の要求と応答、ブラウザに保存する JSON の形を決めます（#21、2026-11-11）。core の戻り値はそのまま
@@ -749,6 +751,9 @@ stateDiagram-v2
   画面がファイルを選ばせるときに確かめる
 
 ### 8.2 応答（検査まで進んだとき、HTTP 200）
+
+<details>
+<summary>応答の例（JSON の全文。合成データ）</summary>
 
 ```json
 {
@@ -798,6 +803,8 @@ stateDiagram-v2
   "stockMaster": { "source": "株式会社東京証券取引所「東証上場銘柄一覧」", "asOf": "2026-10-31" }
 }
 ```
+
+</details>
 
 | 項目 | 内容 |
 | --- | --- |

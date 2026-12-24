@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 572" width="960" height="572" role="img" aria-labelledby="t d" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',Meiryo,'IPAPGothic',sans-serif">
+<title id="t">Issue から main に入るまでの、担当ごとの流れ</title>
+<desc id="d">本人が Issue を書く。そのあとの道は 2 つある。本人に頼まれた AI が本人の名義で PR を出す道と、本人が『実装』ラベルを付け、実装役のボットがボットの名義で PR を出す道。PR を開くと、必須のチェック approval-gate・validate・claude-review が自動で動く。承認が要る PR では、本人が『本人承認』ラベルを付けるまで approval-gate が通らない。チェックやレビューで直す所が見つかったら、同じ PR で直す。commit を足すと承認は外れる。同じ Issue で 2 回失敗したら、止めて本人に戻す。3 つとも通ると GitHub が自動で merge し、merge 済みの branch と閉じ残った Issue は定時に片付ける。</desc>
+<defs><marker id="plain" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#57606a"/></marker><marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2a5db0"/></marker><marker id="fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b3401e"/></marker></defs>
+<rect x="0.5" y="0.5" width="959" height="571" rx="12" fill="#ffffff" stroke="#d9dee3"/>
+<rect x="28" y="88" width="904" height="104" rx="10" fill="#f6f8fa" stroke="#d9dee3"/>
+<rect x="28" y="204" width="904" height="112" rx="10" fill="#f6f8fa" stroke="#d9dee3"/>
+<rect x="28" y="336" width="904" height="212" rx="10" fill="#f6f8fa" stroke="#d9dee3"/>
+<rect x="164" y="352" width="540" height="104" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<path d="M304 140 L344 140" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M234 176 L234 220" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M414 176 L414 220" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M234 300 L234 352" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M414 300 L414 352" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M672 176 L672 390" fill="none" stroke="#2a5db0" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#main)"/>
+<path d="M548 352 L548 300" fill="none" stroke="#b3401e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fail)"/>
+<path d="M620 300 L620 352" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M704 402 L752 402" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M834 432 L834 460" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#plain)"/>
+<text x="28" y="40" font-size="20" font-weight="700" fill="#1f2429" text-anchor="start">本人の出番は、始めるときと承認のとき</text>
+<text x="28" y="64" font-size="14" fill="#57606a" text-anchor="start">実装は AI が行い、3 つのチェックがすべて通ると GitHub が自動で main に入れる。青い箱＝本人の出番</text>
+<text x="44" y="114" font-size="15" font-weight="700" fill="#1f2429" text-anchor="start">本人</text>
+<text x="44" y="134" font-size="14" fill="#57606a" text-anchor="start">決める・認める</text>
+<text x="44" y="230" font-size="15" font-weight="700" fill="#1f2429" text-anchor="start">実装役（AI）</text>
+<text x="44" y="250" font-size="14" fill="#57606a" text-anchor="start">作って直す</text>
+<text x="44" y="362" font-size="15" font-weight="700" fill="#1f2429" text-anchor="start">GitHub</text>
+<text x="44" y="382" font-size="14" fill="#57606a" text-anchor="start">自動で動く</text>
+<rect x="164" y="104" width="140" height="72" rx="8" fill="#e6eef9" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="234" y="135.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">Issue を書く</text>
+<text x="234" y="155.4" font-size="14" fill="#57606a" text-anchor="middle">目的と完了条件</text>
+<rect x="344" y="104" width="140" height="72" rx="8" fill="#e6eef9" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="414" y="135.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">『実装』ラベル</text>
+<text x="414" y="155.4" font-size="14" fill="#57606a" text-anchor="middle">ボットへの合図</text>
+<rect x="572" y="104" width="200" height="72" rx="8" fill="#e6eef9" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="672" y="135.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">『本人承認』ラベル</text>
+<text x="672" y="155.4" font-size="14" fill="#57606a" text-anchor="middle">一部の文書とテスト以外</text>
+<rect x="164" y="220" width="140" height="80" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="234" y="255.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">本人が頼んだ AI</text>
+<text x="234" y="275.4" font-size="14" fill="#57606a" text-anchor="middle">本人名義で PR</text>
+<rect x="344" y="220" width="140" height="80" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="414" y="255.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">実装役のボット</text>
+<text x="414" y="275.4" font-size="14" fill="#57606a" text-anchor="middle">ボット名義で PR</text>
+<rect x="516" y="220" width="136" height="80" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="584" y="245.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">同じ PR で直す</text>
+<text x="584" y="265.4" font-size="14" fill="#57606a" text-anchor="middle">直すとチェックは</text>
+<text x="584" y="285.4" font-size="14" fill="#57606a" text-anchor="middle">もう一度動く</text>
+<text x="180" y="376" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">必須のチェック 3 つ</text>
+<rect x="176" y="390" width="168" height="54" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="260" y="412.04" font-size="14" font-weight="700" fill="#1f2429" text-anchor="middle">validate</text>
+<text x="260" y="432.04" font-size="14" fill="#57606a" text-anchor="middle">テストとビルド</text>
+<rect x="352" y="390" width="164" height="54" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="434" y="412.04" font-size="14" font-weight="700" fill="#1f2429" text-anchor="middle">claude-review</text>
+<text x="434" y="432.04" font-size="14" fill="#57606a" text-anchor="middle">AI のレビュー</text>
+<rect x="524" y="390" width="168" height="54" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="608" y="412.04" font-size="14" font-weight="700" fill="#1f2429" text-anchor="middle">approval-gate</text>
+<text x="608" y="432.04" font-size="14" fill="#57606a" text-anchor="middle">本人の承認を確かめる</text>
+<rect x="752" y="352" width="164" height="80" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="834" y="377.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">自動で merge</text>
+<text x="834" y="397.4" font-size="14" fill="#57606a" text-anchor="middle">3 つとも通ったら</text>
+<text x="834" y="417.4" font-size="14" fill="#57606a" text-anchor="middle">main に入る</text>
+<rect x="752" y="460" width="164" height="72" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="834" y="481.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">定時の片付け</text>
+<text x="834" y="501.4" font-size="14" fill="#57606a" text-anchor="middle">branch を消し</text>
+<text x="834" y="521.4" font-size="14" fill="#57606a" text-anchor="middle">Issue を閉じる</text>
+<text x="324" y="331" font-size="14" fill="#57606a" text-anchor="middle">PR を開く</text>
+<text x="540" y="331" font-size="14" fill="#b3401e" text-anchor="end">直す所がある</text>
+<text x="164" y="484" font-size="14" fill="#57606a" text-anchor="start">commit を足すと承認は外れ、付け直しになる。破線は、あとから定時に動くもの。</text>
+<text x="164" y="505" font-size="14" fill="#57606a" text-anchor="start">決まり：直しは自動では始まらない。同じ Issue で 2 回失敗したら、止めて本人に戻す。</text>
+</svg>

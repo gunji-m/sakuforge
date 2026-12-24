@@ -38,6 +38,10 @@ jobs:
       - name: Test .github scripts
         run: python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'
 
+      # docs/images の SVG が、元の docs/images/src の .py から作ったものと同じかを確かめる（#402）
+      - name: Check docs figures
+        run: python3 docs/images/src/build.py --check
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
