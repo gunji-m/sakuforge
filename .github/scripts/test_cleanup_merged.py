@@ -49,7 +49,10 @@ class FakeGitHub:
         if path.startswith(f"repos/{REPO}/pulls?state=closed"):
             return json.dumps(self.closed_prs if path.endswith("page=1") else [])
         if path.startswith(f"repos/{REPO}/pulls?state=open"):
-            return json.dumps(self.open_prs)
+            query = parse_qs(path.split("?", 1)[1])
+            per_page = int(query.get("per_page", ["30"])[0])
+            start = (int(query.get("page", ["1"])[0]) - 1) * per_page
+            return json.dumps(self.open_prs[start:start + per_page])
         if path.startswith(f"repos/{REPO}/git/ref/heads/"):
             ref = path.removeprefix(f"repos/{REPO}/git/ref/heads/")
             if ref not in self.refs:
@@ -135,6 +138,32 @@ class CleanupTest(unittest.TestCase):
         self.fake.open_prs = [{"head": {"ref": "docs/9-x"}}]
         c.run(REPO, NOW)
         self.assertEqual(self.fake.deleted_refs(), [])
+
+    def test_keeps_a_branch_used_by_an_open_pr_beyond_the_first_page(self) -> None:
+        self.fake.closed_prs = [pr(1, "docs/9-x", "s1")]
+        self.fake.refs = {"docs/9-x": "s1"}
+        self.fake.open_prs = [{"head": {"ref": f"other/{i}"}} for i in range(100)]
+        self.fake.open_prs.append({"head": {"ref": "docs/9-x"}})
+        c.run(REPO, NOW)
+        self.assertEqual(self.fake.deleted_refs(), [])
+
+    def test_closes_an_issue_named_after_a_keyword_with_a_colon(self) -> None:
+        for keyword in ["Closes: #9", "fixes: #9", "RESOLVES: #9"]:
+            with self.subTest(keyword=keyword):
+                self.fake.calls = []
+                self.fake.closed_prs = [pr(1, "docs/9-x", "s1", body=keyword)]
+                self.fake.issues = {9: issue()}
+                c.run(REPO, NOW)
+                self.assertEqual(self.fake.closed_issues(), [9])
+
+    def test_does_not_close_an_issue_only_mentioned(self) -> None:
+        for body in ["Refs #9", "Refs: #9", "Closes#9", "Closes the gap in #9"]:
+            with self.subTest(body=body):
+                self.fake.calls = []
+                self.fake.closed_prs = [pr(1, "docs/9-x", "s1", body=body)]
+                self.fake.issues = {9: issue()}
+                c.run(REPO, NOW)
+                self.assertEqual(self.fake.closed_issues(), [])
 
     def test_ignores_prs_from_others_and_forks(self) -> None:
         self.fake.closed_prs = [

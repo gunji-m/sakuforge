@@ -86,6 +86,7 @@ class JudgeTest(unittest.TestCase):
         cases = [
             {"body": f"Closes #{NUMBER}", "head": {"ref": "x"}},
             {"body": f"fixes #{NUMBER}.", "head": {"ref": "x"}},
+            {"body": f"Closes: #{NUMBER}", "head": {"ref": "x"}},
             {"body": "", "head": {"ref": f"chore/{NUMBER}-impl"}},
         ]
         for pr in cases:

@@ -27,7 +27,7 @@ from urllib.parse import quote
 OWNER = "gunji-m"
 PR_AUTHORS = {OWNER, "sakuforge-impl[bot]"}
 LOOKBACK_DAYS = 30
-CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b", re.I)
+CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)\b", re.I)
 LABELS_TO_DROP = [
     "次の作業", "作業中", "データ待ち", "ユーザー確認待ち", "保留",
     "作業：本人", "作業：ローカル", "作業：クラウド", "実装",
@@ -62,6 +62,18 @@ def recent_merged_prs(repo: str, now: datetime) -> list[dict]:
                 prs.append(pr)
         if len(batch) < 100 or (batch and batch[-1]["updated_at"] < since.isoformat()):
             return prs
+        page += 1
+
+
+def open_pr_heads(repo: str) -> set[str]:
+    """Open の PR が使っている branch の名前。最後の頁まで読む。"""
+    heads: set[str] = set()
+    page = 1
+    while True:
+        batch = gh_json(f"repos/{repo}/pulls?state=open&per_page=100&page={page}")
+        heads.update(pr["head"]["ref"] for pr in batch)
+        if len(batch) < 100:
+            return heads
         page += 1
 
 
@@ -149,9 +161,7 @@ def run(repo: str, now: datetime) -> list[str]:
     """片付けを行い、行ったことの一覧を返す。"""
     done: list[str] = []
     default_branch = gh_json(f"repos/{repo}")["default_branch"]
-    open_heads = {
-        pr["head"]["ref"] for pr in gh_json(f"repos/{repo}/pulls?state=open&per_page=100")
-    }
+    open_heads = open_pr_heads(repo)
     for pr in recent_merged_prs(repo, now):
         if not eligible(pr, repo, default_branch):
             continue
