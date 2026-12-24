@@ -3,7 +3,11 @@
  * the browser. These tests pass what the server function actually returns through those
  * parsers, so that the two sides cannot drift apart unnoticed (docs/design.md section 8).
  */
-import { DEFAULT_INSPECTION_LIMITS } from "@sakuforge/core";
+import {
+  DEFAULT_INSPECTION_LIMITS,
+  inspectAndAggregateHoldingsCsv,
+  type StockMaster,
+} from "@sakuforge/core";
 import { expect, test } from "vitest";
 import { POST } from "../../app/api/inspect/route";
 import {
@@ -15,7 +19,7 @@ import {
 } from "../client/api-response";
 import { MAX_CSV_BYTES } from "../client/precheck";
 import { ERRORS, errorResponse } from "./errors";
-import { RESPONSE_SCHEMA_VERSION } from "./response";
+import { aggregatedResponse, RESPONSE_SCHEMA_VERSION } from "./response";
 import { DEFAULT_STOCK_MASTER_LIMITS } from "./stock-master";
 
 const header = "銘柄,銘柄,銘柄,銘柄,銘柄,銘柄,銘柄,保有株数,取得単価,現在値,予想1株配当";
@@ -130,6 +134,42 @@ test.each(Object.keys(ERRORS) as (keyof typeof ERRORS)[])(
     expect(parseApiError(body)).toEqual({ code, message: ERRORS[code].message });
   },
 );
+
+// The cut list and its three numbers are plain numbers and a boolean, so a mix-up between them
+// passes the type check; past the limit the screen would then refuse the whole response.
+test("所見が上限を超えた応答は、上限までの一覧と、本当の件数を、画面が読める", async () => {
+  const row = "\n--,--,--,--,9A9A,--,--,abc,1000,1200,40";
+  const { body, parsed } = await readByScreen(await post(header + row.repeat(MAX_FINDINGS + 1)));
+  expect(parsed).toEqual(body);
+  if (parsed?.result !== "inspection_failed") throw new Error("expected inspection_failed");
+  expect(parsed.inspection.findings).toHaveLength(MAX_FINDINGS);
+  expect(parsed.inspection).toMatchObject({
+    totalCount: MAX_FINDINGS + 1,
+    returnedCount: MAX_FINDINGS,
+    truncated: true,
+  });
+});
+
+// The two axes have the same type, and the synthetic master gives both the same codes and names,
+// so only a master whose axes differ shows that they are not swapped on the way.
+test("17 業種と 33 業種の構成は、入れ替わらずに画面へ届く", async () => {
+  const stockMaster: StockMaster = new Map([
+    [
+      "9A9A",
+      { sector17: { code: "1", name: "合成17業種" }, sector33: { code: "50", name: "合成33業種" } },
+    ],
+  ]);
+  const csv = `${header}\n--,--,--,--,9A9A,--,--,100,1000,1200,40`;
+  const result = inspectAndAggregateHoldingsCsv(csv, stockMaster);
+  if (result.kind !== "aggregated") throw new Error("expected aggregated");
+  const attribution = { source: "合成データ", asOf: "2026-01-01" };
+  const { parsed } = await readByScreen(
+    aggregatedResponse(result.inspection, result.aggregation, attribution),
+  );
+  if (parsed?.result !== "aggregated") throw new Error("expected aggregated");
+  expect(parsed.aggregation.sector17.sectors).toMatchObject([{ code: "1", name: "合成17業種" }]);
+  expect(parsed.aggregation.sector33.sectors).toMatchObject([{ code: "50", name: "合成33業種" }]);
+});
 
 test("サーバー関数が返した 415 を、画面がそのまま読める", async () => {
   const response = await post(
