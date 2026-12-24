@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**/*.{js,mjs,jsx,ts,tsx,json,jsonc}"]
+    "includes": ["**/*.{js,mjs,jsx,ts,tsx,json,jsonc,css}", "!apps/web/src/fonts"]
   },
   "formatter": {
     "enabled": true,
@@ -18,7 +18,8 @@
     "rules": {
       "preset": "recommended",
       "suspicious": {
-        "noConsole": "error"
+        "noConsole": "error",
+        "noSkippedTests": "error"
       }
     }
   },
