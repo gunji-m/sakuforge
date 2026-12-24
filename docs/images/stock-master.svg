@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 670" width="960" height="670" role="img" aria-labelledby="t d" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',Meiryo,'IPAPGothic',sans-serif">
+<title id="t">銘柄マスターの流れと、失敗したときに残るもの</title>
+<desc id="d">銘柄マスターは、生成、build、サーバー関数の 3 段を通る。生成は月 1 回、非公開のリポジトリで東証の月次 Excel を JSON に変え、形を確かめて置き、build を呼ぶ。失敗したら JSON を置かず build も呼ばないので、前の JSON と前の配備が残る。Vercel の build は JSON を取得して全項目を検証し、通ったら配備物に含める。取得か検証に失敗したら build を失敗させ、前の配備が残る。サーバー関数は要求のたびに JSON を読み、全項目を検証し直す。失敗したら固定の code の internal_error で拒否し、集計を返さない。残るものは無い。build が通っても、本人が公開の操作をするまで、本番には出ない。</desc>
+<defs><marker id="plain" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#57606a"/></marker><marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2a5db0"/></marker><marker id="fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b3401e"/></marker></defs>
+<rect x="0.5" y="0.5" width="959" height="669" rx="12" fill="#ffffff" stroke="#d9dee3"/>
+<rect x="28" y="88" width="264" height="236" rx="10" fill="#f6f8fa" stroke="#d9dee3"/>
+<rect x="348" y="88" width="264" height="236" rx="10" fill="#f6f8fa" stroke="#d9dee3"/>
+<rect x="668" y="88" width="264" height="236" rx="10" fill="#f6f8fa" stroke="#d9dee3"/>
+<path d="M160 212 L160 240" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M160 304 L160 384" fill="none" stroke="#b3401e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fail)"/>
+<path d="M160 448 L160 500" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M276 272 L320 272 L320 180 L364 180" fill="none" stroke="#2a5db0" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#main)"/>
+<path d="M480 212 L480 240" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M480 304 L480 384" fill="none" stroke="#b3401e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fail)"/>
+<path d="M480 448 L480 500" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M596 272 L640 272 L640 180 L684 180" fill="none" stroke="#2a5db0" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#main)"/>
+<path d="M800 212 L800 240" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M800 304 L800 384" fill="none" stroke="#b3401e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fail)"/>
+<path d="M800 448 L800 500" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<text x="28" y="40" font-size="20" font-weight="700" fill="#1f2429" text-anchor="start">検証に通らない銘柄マスターは、集計に使われない</text>
+<text x="28" y="64" font-size="14" fill="#57606a" text-anchor="start">証券コードと業種の一覧を、月 1 回作り直す。全項目の検証（青い箱）は、build とサーバー関数の両方で行う</text>
+<text x="44" y="114" font-size="15" font-weight="700" fill="#1f2429" text-anchor="start">生成（月 1 回）</text>
+<text x="44" y="134" font-size="14" fill="#57606a" text-anchor="start">非公開のリポジトリ</text>
+<rect x="44" y="148" width="232" height="64" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="160" y="175.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">月次 Excel を JSON に変換</text>
+<text x="160" y="195.4" font-size="14" fill="#57606a" text-anchor="middle">東証の一覧から、要る列だけ</text>
+<rect x="44" y="240" width="232" height="64" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="160" y="267.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">JSON の形を確かめて置く</text>
+<text x="160" y="287.4" font-size="14" fill="#57606a" text-anchor="middle">続けて build を呼ぶ</text>
+<rect x="105" y="339" width="110" height="22" rx="4" fill="#ffffff"/>
+<text x="160" y="354.5" font-size="14" fill="#b3401e" text-anchor="middle">形の確認に失敗</text>
+<rect x="44" y="384" width="232" height="64" rx="8" fill="#fdf0eb" stroke="#b3401e" stroke-width="1.5"/>
+<text x="160" y="411.4" font-size="15" font-weight="700" fill="#b3401e" text-anchor="middle">JSON を置かない</text>
+<text x="160" y="431.4" font-size="14" fill="#57606a" text-anchor="middle">build も呼ばない</text>
+<rect x="44" y="500" width="232" height="64" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="160" y="527.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">前の JSON と前の配備</text>
+<text x="160" y="547.4" font-size="14" fill="#57606a" text-anchor="middle">そのまま残る</text>
+<rect x="126" y="460" width="68" height="22" rx="4" fill="#ffffff"/>
+<text x="160" y="475.5" font-size="14" fill="#57606a" text-anchor="middle">残るもの</text>
+<text x="364" y="114" font-size="15" font-weight="700" fill="#1f2429" text-anchor="start">build（本番）</text>
+<text x="364" y="134" font-size="14" fill="#57606a" text-anchor="start">Vercel で、配備物を作る</text>
+<rect x="364" y="148" width="232" height="64" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="480" y="175.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">JSON を取得</text>
+<text x="480" y="195.4" font-size="14" fill="#57606a" text-anchor="middle">読み取り専用のトークンを使う</text>
+<rect x="364" y="240" width="232" height="64" rx="8" fill="#e6eef9" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="480" y="267.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">全項目を検証</text>
+<text x="480" y="287.4" font-size="14" fill="#57606a" text-anchor="middle">通ったら配備物に含める</text>
+<rect x="418" y="339" width="124" height="22" rx="4" fill="#ffffff"/>
+<text x="480" y="354.5" font-size="14" fill="#b3401e" text-anchor="middle">取得か検証に失敗</text>
+<rect x="364" y="384" width="232" height="64" rx="8" fill="#fdf0eb" stroke="#b3401e" stroke-width="1.5"/>
+<text x="480" y="411.4" font-size="15" font-weight="700" fill="#b3401e" text-anchor="middle">build を失敗させる</text>
+<text x="480" y="431.4" font-size="14" fill="#57606a" text-anchor="middle">新しい配備はできない</text>
+<rect x="364" y="500" width="232" height="64" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="480" y="527.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">前の配備</text>
+<text x="480" y="547.4" font-size="14" fill="#57606a" text-anchor="middle">そのまま残る</text>
+<rect x="446" y="460" width="68" height="22" rx="4" fill="#ffffff"/>
+<text x="480" y="475.5" font-size="14" fill="#57606a" text-anchor="middle">残るもの</text>
+<text x="684" y="114" font-size="15" font-weight="700" fill="#1f2429" text-anchor="start">サーバー関数</text>
+<text x="684" y="134" font-size="14" fill="#57606a" text-anchor="start">CSV が送られるたびに</text>
+<rect x="684" y="148" width="232" height="64" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="800" y="175.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">配備物の JSON を読む</text>
+<text x="800" y="195.4" font-size="14" fill="#57606a" text-anchor="middle">ブラウザへは配らない</text>
+<rect x="684" y="240" width="232" height="64" rx="8" fill="#e6eef9" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="800" y="267.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">全項目を検証し直す</text>
+<text x="800" y="287.4" font-size="14" fill="#57606a" text-anchor="middle">通ったら集計に使う</text>
+<rect x="724" y="339" width="152" height="22" rx="4" fill="#ffffff"/>
+<text x="800" y="354.5" font-size="14" fill="#b3401e" text-anchor="middle">読み込みか検証に失敗</text>
+<rect x="684" y="384" width="232" height="64" rx="8" fill="#fdf0eb" stroke="#b3401e" stroke-width="1.5"/>
+<text x="800" y="411.4" font-size="15" font-weight="700" fill="#b3401e" text-anchor="middle">集計を返さない</text>
+<text x="800" y="431.4" font-size="14" fill="#57606a" text-anchor="middle">internal_error で拒否する</text>
+<rect x="684" y="500" width="232" height="64" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="800" y="527.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">なし</text>
+<text x="800" y="547.4" font-size="14" fill="#57606a" text-anchor="middle">その要求は、エラーで終わる</text>
+<rect x="766" y="460" width="68" height="22" rx="4" fill="#ffffff"/>
+<text x="800" y="475.5" font-size="14" fill="#57606a" text-anchor="middle">残るもの</text>
+<text x="28" y="602" font-size="14" fill="#57606a" text-anchor="start">build が通っても、本人が公開の操作（Promote）をするまで、本番には出ない。</text>
+<text x="28" y="623" font-size="14" fill="#57606a" text-anchor="start">基準日が古いだけでは止めない。画面に出典と基準日を出す。</text>
+<text x="28" y="644" font-size="14" fill="#57606a" text-anchor="start">本番だけの流れ。Preview（確認用の配備）・手元・CI は、合成の銘柄マスターを使う。</text>
+</svg>

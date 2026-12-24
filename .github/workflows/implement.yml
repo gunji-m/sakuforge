@@ -2,7 +2,7 @@ name: implement
 
 # 本人が Issue に「実装」ラベルを付けたら、実装役が GitHub App sakuforge-impl の名義で
 # commit と PR を出す（#325・#327）。
-# 付けたのが本人でなければ（ボット自身を含む）、何もせずに終わる。拾う条件に合わなければ、
+# 付けたのが本人でなければ（ボット自身を含む）、ラベルを外すだけで終わる。拾う条件に合わなければ、
 # PR を出さずに理由を Issue にコメントして終わる。判定は .github/scripts/implement_gate.py。
 # App の鍵は Environment「implement」（main だけ）にあり、実装役（モデル）には渡さない。
 
@@ -61,6 +61,15 @@ jobs:
           body=$(printf '実装役は動きませんでした（拾う条件に合わない）：%s\n\n`実装` ラベルを外しました。条件は `.github/scripts/implement_gate.py` と `docs/layer-operations.md` の開発体制にあります。直したら `実装` ラベルを付け直してください。' "$REASON")
           gh issue comment "$ISSUE_NUMBER" --repo "$REPO" --body "$body"
           gh api -X DELETE "repos/$REPO/issues/$ISSUE_NUMBER/labels/%E5%AE%9F%E8%A3%85" || true
+
+      # 本人以外が付けた「実装」も、残すと同時に進める件数の上限に数えられ続けるので外す。コメントはしない。
+      - name: Remove the label added by someone else
+        if: steps.judge.outputs.result == 'skip'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: gh api -X DELETE "repos/$REPO/issues/$ISSUE_NUMBER/labels/%E5%AE%9F%E8%A3%85" || true
 
   implement:
     name: implement

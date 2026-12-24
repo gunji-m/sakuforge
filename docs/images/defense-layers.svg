@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 646" width="960" height="646" role="img" aria-labelledby="t d" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',Meiryo,'IPAPGothic',sans-serif">
+<title id="t">層ごとの守りの分担</title>
+<desc id="d">守る対象 6 つと層 5 つの表。1 要求が続くことによる枯渇：主は Vercel、安全網は開発者。2 1 回の要求での使いすぎ：主はサーバー関数と core、安全網は Vercel と開発者。3 利用者データ・秘密・銘柄マスターの保存・流出：主はサーバー関数と core と画面、安全網は開発者。4 銘柄マスターの誤りによる誤分類：主はサーバー関数と開発者、安全網は core と画面。5 不正・途中の結果の表示：主はサーバー関数と core と画面、安全網は無い。6 外部の文字列がコードとして動くこと：主は画面、安全網は画面の CSP とサーバー関数と開発者。</desc>
+<defs><marker id="plain" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#57606a"/></marker><marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2a5db0"/></marker><marker id="fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b3401e"/></marker></defs>
+<rect x="0.5" y="0.5" width="959" height="645" rx="12" fill="#ffffff" stroke="#d9dee3"/>
+<rect x="28" y="170" width="904" height="68" fill="#f6f8fa"/>
+<path d="M28 170 H932" stroke="#d9dee3"/>
+<path d="M28 238 H932" stroke="#d9dee3"/>
+<rect x="28" y="306" width="904" height="68" fill="#f6f8fa"/>
+<path d="M28 306 H932" stroke="#d9dee3"/>
+<path d="M28 374 H932" stroke="#d9dee3"/>
+<rect x="28" y="442" width="904" height="68" fill="#f6f8fa"/>
+<path d="M28 442 H932" stroke="#d9dee3"/>
+<path d="M28 510 H932" stroke="#d9dee3"/>
+<path d="M28 578 H932" stroke="#d9dee3"/>
+<text x="28" y="40" font-size="20" font-weight="700" fill="#1f2429" text-anchor="start">6 つの守る対象は、どれも 2 つ以上の層で受け持つ</text>
+<text x="28" y="64" font-size="14" fill="#57606a" text-anchor="start">主に受け持つ対象がいちばん多いのは、サーバー関数（6 つのうち 4 つ）</text>
+<rect x="594" y="86" width="26" height="18" rx="7" fill="#2a5db0" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="628" y="100" font-size="13" fill="#1f2429" text-anchor="start">主に受け持つ</text>
+<rect x="726" y="86" width="26" height="18" rx="7" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="760" y="100" font-size="13" fill="#1f2429" text-anchor="start">安全網</text>
+<text x="832" y="100" font-size="13" fill="#8c959f" text-anchor="start">—</text>
+<text x="932" y="100" font-size="13" fill="#1f2429" text-anchor="end">受け持たない</text>
+<text x="40" y="150" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">守る対象</text>
+<text x="302" y="140" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">Vercel</text>
+<text x="302" y="159" font-size="13" fill="#57606a" text-anchor="middle">基盤</text>
+<text x="442" y="140" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">サーバー関数</text>
+<text x="442" y="159" font-size="13" fill="#57606a" text-anchor="middle">検査 API</text>
+<text x="582" y="140" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">core</text>
+<text x="582" y="159" font-size="13" fill="#57606a" text-anchor="middle">検査と集計の部品</text>
+<text x="722" y="140" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">画面</text>
+<text x="722" y="159" font-size="13" fill="#57606a" text-anchor="middle">ブラウザ</text>
+<text x="862" y="140" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">開発者</text>
+<text x="862" y="159" font-size="13" fill="#57606a" text-anchor="middle">生成・配備・運用</text>
+<text x="40" y="209" font-size="14" font-weight="700" fill="#57606a" text-anchor="start">1</text>
+<text x="60" y="199" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">要求が続いて、</text>
+<text x="60" y="219" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">無料枠を使い切る</text>
+<rect x="238" y="176" width="128" height="56" rx="7" fill="#2a5db0" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="302" y="199.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">大量アクセスの</text>
+<text x="302" y="217.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">対策と回数制限</text>
+<text x="442" y="209" font-size="14" fill="#8c959f" text-anchor="middle">—</text>
+<text x="582" y="209" font-size="14" fill="#8c959f" text-anchor="middle">—</text>
+<text x="722" y="209" font-size="14" fill="#8c959f" text-anchor="middle">—</text>
+<rect x="798" y="176" width="128" height="56" rx="7" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="862" y="199.7" font-size="14" fill="#1f2429" text-anchor="middle">使用量を見て、</text>
+<text x="862" y="217.7" font-size="14" fill="#1f2429" text-anchor="middle">手で止める・戻す</text>
+<text x="40" y="277" font-size="14" font-weight="700" fill="#57606a" text-anchor="start">2</text>
+<text x="60" y="267" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">1 回の要求で、時間や</text>
+<text x="60" y="287" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">メモリを使いすぎる</text>
+<rect x="238" y="244" width="128" height="56" rx="7" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="302" y="267.7" font-size="14" fill="#1f2429" text-anchor="middle">大きさ・時間・</text>
+<text x="302" y="285.7" font-size="14" fill="#1f2429" text-anchor="middle">メモリの上限</text>
+<rect x="378" y="244" width="128" height="56" rx="7" fill="#2a5db0" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="442" y="267.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">上限を超える分は</text>
+<text x="442" y="285.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">読まない</text>
+<rect x="518" y="244" width="128" height="56" rx="7" fill="#2a5db0" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="582" y="267.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">行・列の上限で</text>
+<text x="582" y="285.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">止める</text>
+<text x="722" y="277" font-size="14" fill="#8c959f" text-anchor="middle">—</text>
+<rect x="798" y="244" width="128" height="56" rx="7" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="862" y="267.7" font-size="14" fill="#1f2429" text-anchor="middle">時間の上限などを</text>
+<text x="862" y="285.7" font-size="14" fill="#1f2429" text-anchor="middle">コードに書く</text>
+<text x="40" y="345" font-size="14" font-weight="700" fill="#57606a" text-anchor="start">3</text>
+<text x="60" y="335" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">利用者データ・秘密・</text>
+<text x="60" y="355" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">銘柄の一覧が漏れる</text>
+<text x="302" y="345" font-size="14" fill="#8c959f" text-anchor="middle">—</text>
+<rect x="378" y="312" width="128" height="56" rx="7" fill="#2a5db0" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="442" y="335.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">CSV と結果を</text>
+<text x="442" y="353.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">残さない</text>
+<rect x="518" y="312" width="128" height="56" rx="7" fill="#2a5db0" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="582" y="335.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">明細と原文を</text>
+<text x="582" y="353.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">返さない</text>
+<rect x="658" y="312" width="128" height="56" rx="7" fill="#2a5db0" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="722" y="335.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">結果を外部へ</text>
+<text x="722" y="353.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">送らない</text>
+<rect x="798" y="312" width="128" height="56" rx="7" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="862" y="335.7" font-size="14" fill="#1f2429" text-anchor="middle">秘密と一覧を</text>
+<text x="862" y="353.7" font-size="14" fill="#1f2429" text-anchor="middle">公開しない</text>
+<text x="40" y="413" font-size="14" font-weight="700" fill="#57606a" text-anchor="start">4</text>
+<text x="60" y="403" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">銘柄マスターの誤りで、</text>
+<text x="60" y="423" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">業種を間違える</text>
+<text x="302" y="413" font-size="14" fill="#8c959f" text-anchor="middle">—</text>
+<rect x="378" y="380" width="128" height="56" rx="7" fill="#2a5db0" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="442" y="403.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">検証してから</text>
+<text x="442" y="421.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">core へ渡す</text>
+<rect x="518" y="380" width="128" height="56" rx="7" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="582" y="403.7" font-size="14" fill="#1f2429" text-anchor="middle">不正なら</text>
+<text x="582" y="421.7" font-size="14" fill="#1f2429" text-anchor="middle">集計しない</text>
+<rect x="658" y="380" width="128" height="56" rx="7" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="722" y="403.7" font-size="14" fill="#1f2429" text-anchor="middle">出典と基準日を</text>
+<text x="722" y="421.7" font-size="14" fill="#1f2429" text-anchor="middle">表示する</text>
+<rect x="798" y="380" width="128" height="56" rx="7" fill="#2a5db0" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="862" y="403.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">build で</text>
+<text x="862" y="421.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">全項目を検証</text>
+<text x="40" y="481" font-size="14" font-weight="700" fill="#57606a" text-anchor="start">5</text>
+<text x="60" y="471" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">不正・途中の結果を、</text>
+<text x="60" y="491" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">正しい集計に見せる</text>
+<text x="302" y="481" font-size="14" fill="#8c959f" text-anchor="middle">—</text>
+<rect x="378" y="448" width="128" height="56" rx="7" fill="#2a5db0" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="442" y="471.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">成功したときだけ</text>
+<text x="442" y="489.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">集計を返す</text>
+<rect x="518" y="448" width="128" height="56" rx="7" fill="#2a5db0" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="582" y="471.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">error があれば</text>
+<text x="582" y="489.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">集計しない</text>
+<rect x="658" y="448" width="128" height="56" rx="7" fill="#2a5db0" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="722" y="471.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">成功した応答</text>
+<text x="722" y="489.7" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">だけを映す</text>
+<text x="862" y="481" font-size="14" fill="#8c959f" text-anchor="middle">—</text>
+<text x="40" y="549" font-size="14" font-weight="700" fill="#57606a" text-anchor="start">6</text>
+<text x="60" y="539" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">外部の文字列が、画面で</text>
+<text x="60" y="559" font-size="14" font-weight="700" fill="#1f2429" text-anchor="start">コードとして動く</text>
+<text x="302" y="549" font-size="14" fill="#8c959f" text-anchor="middle">—</text>
+<rect x="378" y="516" width="128" height="56" rx="7" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="442" y="539.7" font-size="14" fill="#1f2429" text-anchor="middle">JSON で返し、</text>
+<text x="442" y="557.7" font-size="14" fill="#1f2429" text-anchor="middle">原文を入れない</text>
+<text x="582" y="549" font-size="14" fill="#8c959f" text-anchor="middle">—</text>
+<rect x="658" y="516" width="128" height="25" rx="7" fill="#2a5db0" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="722" y="533.2" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">文字として描く</text>
+<rect x="658" y="547" width="128" height="25" rx="7" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="722" y="564.2" font-size="14" fill="#1f2429" text-anchor="middle">CSP で絞る</text>
+<rect x="798" y="516" width="128" height="56" rx="7" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="862" y="539.7" font-size="14" fill="#1f2429" text-anchor="middle">業種の名前の</text>
+<text x="862" y="557.7" font-size="14" fill="#1f2429" text-anchor="middle">文字を検証する</text>
+<text x="28" y="605" font-size="14" fill="#57606a" text-anchor="start">CSP：画面で動いてよいコードを限る応答ヘッダー。　銘柄マスター（銘柄の一覧）：証券コードと業種。</text>
+<text x="28" y="626" font-size="14" fill="#57606a" text-anchor="start">受け持ちの決まりを示す図。今の設定の値は、運用手順の 1 節にある。</text>
+</svg>

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 552" width="960" height="552" role="img" aria-labelledby="t d" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',Meiryo,'IPAPGothic',sans-serif">
+<title id="t">画面側のファイルの地図</title>
+<desc id="d">画面のコードのうち、保存は storage.ts、通信は submit.ts、移動とリンクは navigation.tsx だけができる。つなぎ役の dashboard.tsx は画面の操作を受けて、保存と通信の担当に頼み、選んだ CSV の中身は読まない。数字、見た目だけ、免責・文言のファイルは外へ出られず、リンクは footer.tsx が navigation.tsx の部品を使って出す。</desc>
+<defs><marker id="plain" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#57606a"/></marker><marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2a5db0"/></marker><marker id="fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b3401e"/></marker></defs>
+<rect x="0.5" y="0.5" width="959" height="551" rx="12" fill="#ffffff" stroke="#d9dee3"/>
+<rect x="28" y="88" width="244" height="364" rx="10" fill="#f6f8fa" stroke="#d9dee3"/>
+<rect x="540" y="88" width="228" height="364" rx="10" fill="#f6f8fa" stroke="#d9dee3"/>
+<path d="M320 194 L260 194" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M320 294 L260 294" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M320 368 L260 368" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M492 194 L554 194" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M492 294 L554 294" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M754 194 L824 194" fill="none" stroke="#2a5db0" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#main)"/>
+<path d="M754 294 L824 294" fill="none" stroke="#2a5db0" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#main)"/>
+<path d="M754 394 L824 394" fill="none" stroke="#2a5db0" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#main)"/>
+<path d="M260 416 L554 416" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<text x="28" y="40" font-size="20" font-weight="700" fill="#1f2429" text-anchor="start">保存・通信・移動ができるのは、3 つのファイルだけ</text>
+<text x="28" y="64" font-size="14" fill="#57606a" text-anchor="start">画面の外へ出る操作は、担当を 1 つずつに決めている。ほかのファイルにうっかり書き足すと、テストが落ちて気付ける</text>
+<text x="44" y="114" font-size="15" font-weight="700" fill="#1f2429" text-anchor="start">外へ出られない</text>
+<text x="44" y="134" font-size="14" fill="#57606a" text-anchor="start">受け取った値を扱うだけ</text>
+<rect x="40" y="152" width="220" height="84" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="150" y="179.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">数字</text>
+<text x="150" y="199.4" font-size="14" fill="#57606a" text-anchor="middle">result-view.ts ほか 2 つ</text>
+<text x="150" y="219.4" font-size="14" fill="#57606a" text-anchor="middle">金額や日付の書き方を整える</text>
+<rect x="40" y="252" width="220" height="84" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="150" y="279.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">見た目だけ</text>
+<text x="150" y="299.4" font-size="14" fill="#57606a" text-anchor="middle">figures.tsx ほか 2 つ</text>
+<text x="150" y="319.4" font-size="14" fill="#57606a" text-anchor="middle">受け取った値を並べる</text>
+<rect x="40" y="352" width="220" height="84" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="150" y="379.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">免責・文言</text>
+<text x="150" y="399.4" font-size="14" fill="#57606a" text-anchor="middle">footer.tsx ほか 2 つ</text>
+<text x="150" y="419.4" font-size="14" fill="#57606a" text-anchor="middle">画面に出す文を持つ</text>
+<rect x="320" y="152" width="172" height="232" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="406" y="233.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">つなぎ役</text>
+<text x="406" y="253.4" font-size="14" fill="#57606a" text-anchor="middle">dashboard.tsx</text>
+<text x="406" y="273.4" font-size="14" fill="#57606a" text-anchor="middle">画面の操作を受ける</text>
+<text x="406" y="293.4" font-size="14" fill="#57606a" text-anchor="middle">保存と通信は頼む</text>
+<text x="406" y="313.4" font-size="14" fill="#57606a" text-anchor="middle">CSV の中身は読まない</text>
+<text x="556" y="114" font-size="15" font-weight="700" fill="#1f2429" text-anchor="start">外へ出られる</text>
+<text x="556" y="134" font-size="14" fill="#57606a" text-anchor="start">ここだけができること</text>
+<rect x="554" y="152" width="200" height="84" rx="8" fill="#e6eef9" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="654" y="179.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">保存：storage.ts</text>
+<text x="654" y="199.4" font-size="14" fill="#57606a" text-anchor="middle">結果の保存と読み出し</text>
+<text x="654" y="219.4" font-size="14" fill="#57606a" text-anchor="middle">消す前の確認</text>
+<rect x="554" y="252" width="200" height="84" rx="8" fill="#e6eef9" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="654" y="279.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">通信：submit.ts</text>
+<text x="654" y="299.4" font-size="14" fill="#57606a" text-anchor="middle">CSV を送り、結果を受ける</text>
+<text x="654" y="319.4" font-size="14" fill="#57606a" text-anchor="middle">60 秒で打ち切る</text>
+<rect x="554" y="352" width="200" height="84" rx="8" fill="#e6eef9" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="654" y="379.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">移動：navigation.tsx</text>
+<text x="654" y="399.4" font-size="14" fill="#57606a" text-anchor="middle">リンク</text>
+<text x="654" y="419.4" font-size="14" fill="#57606a" text-anchor="middle">ページの再読み込み</text>
+<text x="878" y="114" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">行き先</text>
+<rect x="824" y="162" width="108" height="64" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="878" y="189.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">保存領域</text>
+<text x="878" y="209.4" font-size="14" fill="#57606a" text-anchor="middle">ブラウザの中</text>
+<rect x="824" y="262" width="108" height="64" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="878" y="289.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">サーバー</text>
+<text x="878" y="309.4" font-size="14" fill="#57606a" text-anchor="middle">検査 API</text>
+<rect x="824" y="362" width="108" height="64" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="878" y="389.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">ページ</text>
+<text x="878" y="409.4" font-size="14" fill="#57606a" text-anchor="middle">移動・再読込</text>
+<text x="406" y="407" font-size="14" fill="#57606a" text-anchor="middle">footer.tsx から使う</text>
+<text x="28" y="482" font-size="14" fill="#57606a" text-anchor="start">青い箱と矢印は、外へ出る道。灰色の矢印は、呼び出して使う向き（主なもの）。</text>
+<text x="28" y="503" font-size="14" fill="#57606a" text-anchor="start">通信の種類には precheck.ts（送る前の確認）と api-response.ts（応答の形の確認）もある。この 2 つは外へ出られない。</text>
+<text x="28" y="524" font-size="14" fill="#57606a" text-anchor="start">ページの外枠（app/ のファイル）、描けなかったときの画面、テスト用のデータは省いた。</text>
+</svg>

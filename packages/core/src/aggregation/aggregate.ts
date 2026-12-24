@@ -84,13 +84,16 @@ export function aggregateHoldings(
     reason = "invalid_stock_master";
     if (!(stockMaster instanceof Map)) return { kind: "rejected", reason };
     reason = "invalid_input";
+    // The two checks above narrow the contents to any, so take the declared types back.
+    const holdings: readonly HoldingRow[] = rows;
+    const master: StockMaster = stockMaster;
 
     let totalAssetValue = new Arithmetic("0");
     let lowerDividend = new Arithmetic("0");
     let upperDividend = new Arithmetic("0");
     const sector17Totals = new Map<string | null, SectorTotal>();
     const sector33Totals = new Map<string | null, SectorTotal>();
-    for (const row of rows) {
+    for (const row of holdings) {
       if (row === null || typeof row !== "object") return { kind: "rejected", reason };
       const { stockCode, holdingCount, currentPrice, dividendPerShare } = row;
       if (
@@ -110,8 +113,8 @@ export function aggregateHoldings(
       reason = "invalid_stock_master";
       let sector17: StockMasterSector | null = null;
       let sector33: StockMasterSector | null = null;
-      if (stockMaster.has(stockCode)) {
-        const entry = stockMaster.get(stockCode);
+      if (master.has(stockCode)) {
+        const entry = master.get(stockCode);
         if (entry === null || typeof entry !== "object") return { kind: "rejected", reason };
         const parsed17 = readSector(entry.sector17, "sector17");
         const parsed33 = readSector(entry.sector33, "sector33");
@@ -134,7 +137,7 @@ export function aggregateHoldings(
     reason = "invalid_stock_master";
     const masterSectors17 = new Map<string, StockMasterSector>();
     const masterSectors33 = new Map<string, StockMasterSector>();
-    for (const entry of stockMaster.values()) {
+    for (const entry of master.values()) {
       if (entry === null || typeof entry !== "object") return { kind: "rejected", reason };
       const parsed17 = readSector(entry.sector17, "sector17");
       const parsed33 = readSector(entry.sector33, "sector33");

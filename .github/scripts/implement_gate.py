@@ -2,7 +2,8 @@
 
 入力は環境変数で受け取り、GitHub の API は gh で読む。結果は GITHUB_OUTPUT に書く。
 - result=run：実装役を動かす
-- result=skip：何もせずに終わる（ラベルを付けたのが本人でない。ボット自身が付けた場合を含む）
+- result=skip：実装役を動かさずに終わる（ラベルを付けたのが本人でない。ボット自身が付けた場合を含む）。
+  コメントはせず、`実装` ラベルだけを外す（外すのはワークフロー）
 - result=refuse：PR を出さずに、reason を Issue にコメントし、`実装` ラベルを外して終わる（外すのはワークフロー）
 
 判定は main にあるこのファイルとワークフローの定義で行う。Issue の本文やコメントに書かれた文では変えない。
@@ -46,7 +47,7 @@ def has_checkable_conditions(body: str) -> bool:
 def handles_issue(pr: dict, number: int) -> bool:
     """Open の PR が、この Issue を扱っているか（本文の Closes 等、または branch 名の番号）。"""
     body = pr.get("body") or ""
-    if re.search(rf"\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#{number}\b", body, re.I):
+    if re.search(rf"\b(close[sd]?|fix(e[sd])?|resolve[sd]?):?\s+#{number}\b", body, re.I):
         return True
     return re.match(rf"^[a-z]+/{number}-", pr["head"]["ref"]) is not None
 

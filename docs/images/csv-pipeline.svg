@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 764" width="960" height="764" role="img" aria-labelledby="t d" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',Meiryo,'IPAPGothic',sans-serif">
+<title id="t">保有 CSV を確かめる順番と、止まる所</title>
+<desc id="d">保有 CSV は、大きさと文字、見出しと行、値、銘柄マスターとの照合の順に確かめる。大きさ・行・列の上限を超えたら、処理上限として拒否し、検査結果も返さない。読み取れない、見出しや列の数が違う、値に誤りがあるときは、error の所見を返し、1 件でもあれば集計しない。銘柄マスターに無い証券コードは warning で、止まらずに「未分類」として続く。error が 0 件のときだけ、業種の構成と年間配当見込みを計算する。</desc>
+<defs><marker id="plain" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#57606a"/></marker><marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2a5db0"/></marker><marker id="fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b3401e"/></marker></defs>
+<rect x="0.5" y="0.5" width="959" height="763" rx="12" fill="#ffffff" stroke="#d9dee3"/>
+<rect x="28" y="556" width="904" height="134" rx="10" fill="#f6f8fa" stroke="#d9dee3"/>
+<path d="M228 196 L228 228" fill="none" stroke="#2a5db0" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#main)"/>
+<path d="M228 304 L228 336" fill="none" stroke="#2a5db0" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#main)"/>
+<path d="M228 412 L228 444" fill="none" stroke="#2a5db0" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#main)"/>
+<path d="M228 520 L228 556" fill="none" stroke="#2a5db0" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#main)"/>
+<path d="M428 120 L640 120" fill="none" stroke="#b3401e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fail)"/>
+<path d="M428 180 L640 180" fill="none" stroke="#b3401e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fail)"/>
+<path d="M428 266 L640 266" fill="none" stroke="#b3401e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fail)"/>
+<path d="M428 374 L640 374" fill="none" stroke="#b3401e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fail)"/>
+<path d="M428 482 L640 482" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#plain)"/>
+<path d="M786 520 L786 556" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#plain)"/>
+<path d="M28 724 H64" stroke="#2a5db0" stroke-width="1.8"/>
+<path d="M200 724 H236" stroke="#b3401e" stroke-width="1.8"/>
+<path d="M400 724 H436" stroke="#57606a" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="28" y="40" font-size="20" font-weight="700" fill="#1f2429" text-anchor="start">誤りが 1 つでもあれば集計しない。一覧に無い証券コードでは止めない</text>
+<text x="28" y="64" font-size="14" fill="#57606a" text-anchor="start">保有 CSV を上から順に確かめ、error（誤り）が無ければ、業種の構成と年間配当見込みを計算する</text>
+<rect x="28" y="92" width="400" height="104" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="228" y="119.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">大きさと文字</text>
+<text x="228" y="139.4" font-size="14" fill="#57606a" text-anchor="middle">4 MiB・10,000 行・100 列まで</text>
+<text x="228" y="159.4" font-size="14" fill="#57606a" text-anchor="middle">文字コードは UTF-8 か CP932（Shift_JIS）</text>
+<text x="228" y="179.4" font-size="14" fill="#57606a" text-anchor="middle">使えない文字や、引用符の閉じ忘れが無いか</text>
+<rect x="28" y="228" width="400" height="76" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="228" y="251.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">見出しと行</text>
+<text x="228" y="271.4" font-size="14" fill="#57606a" text-anchor="middle">使う列を、見出しの名前で探す</text>
+<text x="228" y="291.4" font-size="14" fill="#57606a" text-anchor="middle">保有銘柄の行があり、列の数が見出しと同じか</text>
+<rect x="28" y="336" width="400" height="76" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="228" y="359.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">値</text>
+<text x="228" y="379.4" font-size="14" fill="#57606a" text-anchor="middle">証券コードの形式、数値の書き方と桁</text>
+<text x="228" y="399.4" font-size="14" fill="#57606a" text-anchor="middle">予想 1 株配当の「--」は 0 とみなす</text>
+<rect x="28" y="444" width="400" height="76" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="228" y="467.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">銘柄マスターとの照合</text>
+<text x="228" y="487.4" font-size="14" fill="#57606a" text-anchor="middle">証券コードと業種の一覧に、あるかを探す</text>
+<text x="228" y="507.4" font-size="14" fill="#57606a" text-anchor="middle">列の数と証券コードの形式が、全部正しいときだけ</text>
+<circle cx="50" cy="112" r="11" fill="#2a5db0"/>
+<text x="50" y="116.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<circle cx="50" cy="248" r="11" fill="#2a5db0"/>
+<text x="50" y="252.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<circle cx="50" cy="356" r="11" fill="#2a5db0"/>
+<text x="50" y="360.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<circle cx="50" cy="464" r="11" fill="#2a5db0"/>
+<text x="50" y="468.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<rect x="640" y="92" width="292" height="56" rx="8" fill="#fdf0eb" stroke="#b3401e" stroke-width="1.5"/>
+<text x="786" y="115.4" font-size="15" font-weight="700" fill="#b3401e" text-anchor="middle">処理上限として拒否</text>
+<text x="786" y="135.4" font-size="14" fill="#57606a" text-anchor="middle">検査結果も返さない</text>
+<rect x="640" y="164" width="292" height="248" rx="8" fill="#fdf0eb" stroke="#b3401e" stroke-width="1.5"/>
+<text x="786" y="273.4" font-size="15" font-weight="700" fill="#b3401e" text-anchor="middle">集計しない</text>
+<text x="786" y="293.4" font-size="14" fill="#57606a" text-anchor="middle">誤りの種類と位置を返す</text>
+<text x="786" y="313.4" font-size="14" fill="#57606a" text-anchor="middle">全件を数え、先頭の 200 件まで</text>
+<rect x="480" y="109" width="96" height="22" rx="4" fill="#ffffff"/>
+<text x="528" y="124.5" font-size="14" fill="#b3401e" text-anchor="middle">上限を超えた</text>
+<rect x="480" y="169" width="96" height="22" rx="4" fill="#ffffff"/>
+<text x="528" y="184.5" font-size="14" fill="#b3401e" text-anchor="middle">読み取れない</text>
+<rect x="452" y="255" width="152" height="22" rx="4" fill="#ffffff"/>
+<text x="528" y="270.5" font-size="14" fill="#b3401e" text-anchor="middle">見出しや行が合わない</text>
+<rect x="473" y="363" width="110" height="22" rx="4" fill="#ffffff"/>
+<text x="528" y="378.5" font-size="14" fill="#b3401e" text-anchor="middle">値に誤りがある</text>
+<rect x="640" y="444" width="292" height="76" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="786" y="467.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">「未分類」として続ける</text>
+<text x="786" y="487.4" font-size="14" fill="#57606a" text-anchor="middle">注意（warning）を 1 件付ける</text>
+<text x="786" y="507.4" font-size="14" fill="#57606a" text-anchor="middle">評価額と配当の合計にも含める</text>
+<rect x="452" y="471" width="152" height="22" rx="4" fill="#ffffff"/>
+<text x="528" y="486.5" font-size="14" fill="#57606a" text-anchor="middle">一覧に無い証券コード</text>
+<circle cx="59" cy="577" r="11" fill="#2a5db0"/>
+<text x="59" y="581.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+<text x="78" y="582" font-size="15" font-weight="700" fill="#1f2429" text-anchor="start">error が 0 件のときだけ、計算する</text>
+<rect x="48" y="598" width="420" height="76" rx="8" fill="#e6eef9" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="258" y="621.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">業種の構成</text>
+<text x="258" y="641.4" font-size="14" fill="#57606a" text-anchor="middle">評価額（保有株数 × 現在値）の割合</text>
+<text x="258" y="661.4" font-size="14" fill="#57606a" text-anchor="middle">17 業種と 33 業種を、別々に集計する</text>
+<rect x="492" y="598" width="420" height="76" rx="8" fill="#e6eef9" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="702" y="621.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">年間配当見込み</text>
+<text x="702" y="641.4" font-size="14" fill="#57606a" text-anchor="middle">保有株数 × 予想 1 株配当（税引前）の合計</text>
+<text x="702" y="661.4" font-size="14" fill="#57606a" text-anchor="middle">下限と上限の 2 つを出す</text>
+<text x="74" y="728.5" font-size="14" fill="#57606a" text-anchor="start">次の確認へ</text>
+<text x="246" y="728.5" font-size="14" fill="#57606a" text-anchor="start">集計へ進まない</text>
+<text x="446" y="728.5" font-size="14" fill="#57606a" text-anchor="start">止まらずに続く</text>
+</svg>
