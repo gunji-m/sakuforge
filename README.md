@@ -59,7 +59,7 @@ Dependabot（月 1 回）が見るのは npm の依存と GitHub Actions だけ�
 | [AGENTS.md](AGENTS.md) | agent 向けの作業規則 |
 | [SECURITY.md](SECURITY.md) | 脆弱性の連絡方法 |
 
-文書の図は `docs/images/` にある。SVG を手で直さず、`docs/images/src/` の同じ名前のファイルを直して `python3 docs/images/src/build.py` で作り直す。
+文書の図は `docs/images/` にある。SVG を手で直さず、`docs/images/src/` の同じ名前のファイルを直して `python3 docs/images/src/build.py` で作り直す。SVG と元のファイルが食い違うと、`validate` が落ちる。
 
 ## ライセンスと免責
 
