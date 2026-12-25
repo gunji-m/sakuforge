@@ -4,12 +4,12 @@ SakuForge's own code is licensed under the MIT License. The pages sent to your
 browser also contain the following third-party software and font. Their
 copyright notices and license texts are reproduced below.
 
-- Next.js 16.4.6 (MIT): client runtime, Turbopack runtime, polyfill-module
+- Next.js 16.5.3 (MIT): client runtime, Turbopack runtime, polyfill-module
 - React, React DOM, scheduler, react-server-dom-turbopack
-  19.3.0-canary-278794d7-20261002, as bundled in Next.js (MIT)
+  19.3.0-canary-89d7b2b4-20261123, as bundled in Next.js (MIT)
 - process, as bundled in Next.js (MIT)
-- @swc/helpers 0.5.23 (Apache-2.0)
-- polyfill-nomodule of Next.js 16.4.6, sent only to browsers without module
+- @swc/helpers 0.5.24 (Apache-2.0)
+- polyfill-nomodule of Next.js 16.5.3, sent only to browsers without module
   support, which contains:
   - core-js 3.38.1 (MIT)
   - whatwg-fetch 3.0.0 (MIT)
@@ -18,7 +18,7 @@ copyright notices and license texts are reproduced below.
   (SIL Open Font License 1.1)
 
 ================================================================================
-Next.js 16.4.6
+Next.js 16.5.3
 ================================================================================
 
 The MIT License (MIT)
@@ -44,7 +44,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-React, React DOM, scheduler, react-server-dom-turbopack 19.3.0-canary-278794d7-20261002
+React, React DOM, scheduler, react-server-dom-turbopack 19.3.0-canary-89d7b2b4-20261123
 ================================================================================
 
 MIT License
@@ -97,7 +97,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-@swc/helpers 0.5.23
+@swc/helpers 0.5.24
 ================================================================================
 
                               Apache License
