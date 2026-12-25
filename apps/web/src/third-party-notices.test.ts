@@ -4,6 +4,7 @@
  * relying on the README note alone. They read the real files and do not inspect the build output.
  */
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
@@ -24,6 +25,25 @@ test("the notices name the next version in apps/web/package.json", () => {
   expect(next).toMatch(/^[0-9]+\.[0-9]+\.[0-9]+$/);
   expect(notices).toContain(`- Next.js ${next} (MIT)`);
   expect(notices).toContain(`polyfill-nomodule of Next.js ${next}`);
+});
+
+test("the notices name the versions of what Next.js brings to the browser", () => {
+  // The app's own react is not what the browser gets: Next.js bundles its own build of it.
+  const nextRoot = dirname(createRequire(import.meta.url).resolve("next/package.json"));
+  const reactDom = readFileSync(
+    resolve(nextRoot, "dist/compiled/react-dom/cjs/react-dom-client.production.js"),
+    "utf8",
+  );
+  const react = /\b[0-9]+\.[0-9]+\.[0-9]+-canary-[0-9a-f]+-[0-9]{8}\b/.exec(reactDom)?.[0];
+  expect(react).toBeDefined();
+  expect(notices).toContain(`  ${react}, as bundled in Next.js (MIT)`);
+
+  const { dependencies } = JSON.parse(readFileSync(resolve(nextRoot, "package.json"), "utf8")) as {
+    dependencies: Record<string, string>;
+  };
+  const helpers = dependencies["@swc/helpers"];
+  expect(helpers).toMatch(/^[0-9]+\.[0-9]+\.[0-9]+$/);
+  expect(notices).toContain(`- @swc/helpers ${helpers} (Apache-2.0)`);
 });
 
 test("the notices name the font package version written in the bundled font CSS", () => {
