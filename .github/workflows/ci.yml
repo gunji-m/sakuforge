@@ -64,3 +64,9 @@ jobs:
         run: node apps/web/scripts/check-built-page.mjs
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+
+      # build した物を、実行環境に入っている Chrome で開いて操作する（docs/design.md 7.2、#406）
+      - name: Check in a browser
+        run: node apps/web/scripts/check-browser.mjs
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"

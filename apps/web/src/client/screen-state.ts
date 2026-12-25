@@ -42,6 +42,8 @@ export interface State {
   readonly loaded: boolean;
   readonly result: ShownResult | null;
   readonly sending: boolean;
+  /** Whether the last thing the user did was an import that gave a result (#406). */
+  readonly imported: boolean;
   readonly notices: readonly NumberedNotice[];
   /** The number of the newest notice so far. It only goes up, so no number is used twice. */
   readonly lastNoticeId: number;
@@ -72,6 +74,7 @@ export const INITIAL_STATE: State = {
   loaded: false,
   result: null,
   sending: false,
+  imported: false,
   notices: [],
   lastNoticeId: 0,
 };
@@ -127,9 +130,9 @@ export function reduce(state: State, action: Action): State {
         result: action.stored === null ? null : shown(action.stored),
       };
     case "started":
-      return { ...state, sending: true, notices: [] };
+      return { ...state, sending: true, imported: false, notices: [] };
     case "stopped":
-      return withNotices({ ...state, sending: false }, [message(action.text)]);
+      return withNotices({ ...state, sending: false, imported: false }, [message(action.text)]);
     case "notice_closed":
       // The next band moves up to where the closed one was, with its button under the pointer, so
       // the second click of a double click would close a notice nobody has read (#367).
@@ -137,7 +140,7 @@ export function reduce(state: State, action: Action): State {
       return { ...state, notices: state.notices.filter(({ id }) => id !== action.id) };
     case "cleared":
       return action.ok
-        ? { ...state, result: null, notices: [] }
+        ? { ...state, result: null, imported: false, notices: [] }
         : withNotices(state, [message(MESSAGES.clearFailed)]);
     case "finished": {
       const { outcome, saved } = action;
@@ -165,7 +168,10 @@ export function reduce(state: State, action: Action): State {
       const unknown = unknownCodesNotice(response);
       if (unknown !== null) notices.push(unknown);
       if (!saved.ok) notices.push(message(MESSAGES.storageFailed));
-      return withNotices({ ...state, sending: false, result: shown(saved.entry) }, notices);
+      return withNotices(
+        { ...state, sending: false, imported: true, result: shown(saved.entry) },
+        notices,
+      );
     }
   }
 }

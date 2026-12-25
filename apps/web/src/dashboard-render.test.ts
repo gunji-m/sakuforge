@@ -257,6 +257,7 @@ test("描く状態は、名前のとおりの状態になっている", () => {
     loaded: false,
     result: null,
     sending: false,
+    imported: false,
     notices: [],
     lastNoticeId: 0,
   });
