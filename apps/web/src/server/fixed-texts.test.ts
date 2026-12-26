@@ -93,6 +93,7 @@ const SCENES: readonly (readonly [string, ScreenText])[] = [
   ["免責の下：連絡の方法", "contact"],
   ["免責の下：ソースの場所へのリンク", "sourceCode"],
   ["送信中", "sending"],
+  ["取り込めたとき（読み上げの道具にだけ伝える。#406）", "imported"],
   ["送る前の確認：ファイル名", "fileName"],
   ["送る前の確認：大きさ", "tooLarge"],
   ["検査 NG の帯の見出し", "inspectionFailed"],

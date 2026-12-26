@@ -331,17 +331,19 @@ test("軸の状態は dashboard.tsx の、結果があるときだけ描かれ�
     ].join(" "),
   );
   // The two effects of the file, whole: one reads the stored results after the first render, the
-  // other moves the focus after the first import (#221). Neither touches the axis.
+  // other moves the focus when the part that had it is gone (#221, #406). Neither touches the axis.
   expect(dashboard.match(/\buseEffect\(/g)).toHaveLength(2);
-  expect(dashboard.match(/\buseEffect\(.*?\}, \[[^\]]*\]\);/g)).toEqual([
+  expect(
+    dashboard.match(/\buseEffect\(.*?\}(?:, \[[^\]]*\])?\);(?= (?:\/\/|const|async|useEffect))/g),
+  ).toEqual([
     [
       'useEffect(() => { dispatch({ type: "restored", stored: loadLatestResult() });',
       "setStored(hasStoredData()); }, []);",
     ].join(" "),
     [
       "useEffect(() => { const page = focusedPageRef.current; focusedPageRef.current = null;",
-      'if (!hasResult || page === null || page.matches(":focus-within")) return;',
-      'page.querySelector<HTMLInputElement>(".file-input")?.focus(); }, [hasResult]);',
+      'if (page === null || page.matches(":focus-within")) return;',
+      'page.querySelector<HTMLInputElement>(".file-input")?.focus(); });',
     ].join(" "),
   ]);
   expect(dashboard.match(/\bsetAxis\b/g)).toHaveLength(2);
@@ -352,7 +354,7 @@ test("軸の状態は dashboard.tsx の、結果があるときだけ描かれ�
   expect(dashboard).toContain("const figures = result === null ? null : resultView(result);");
   expect(dashboard.match(/\bkey=\{[^}]*\}/g)).toEqual(["key={notice.id}"]);
   expect(dashboard.match(/\buseState\b[^;]*;/g)).toEqual([
-    'useState } from "react";',
+    'useState, } from "react";',
     'useState<SectorAxis>("sector17");',
     "useState(false);",
   ]);
@@ -364,7 +366,7 @@ test("軸の状態は dashboard.tsx の、結果があるときだけ描かれ�
 test("dashboard.tsx は、送信中のクリックと 2 件目のファイルを受け付けず、input にあったフォーカスだけを移す", () => {
   const dashboard = code(read("src/client/dashboard.tsx")).replace(/\s+/g, " ");
   const start = dashboard.indexOf("async function onFileChange(");
-  const onFileChange = dashboard.slice(start, dashboard.indexOf("function onClear()", start));
+  const onFileChange = dashboard.slice(start, dashboard.indexOf("function onClear(", start));
   // The check comes before the mark, and the mark before the only request of the file.
   const steps = [
     "if (file === undefined || sendingRef.current) return;",

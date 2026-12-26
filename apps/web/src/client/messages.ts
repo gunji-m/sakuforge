@@ -3,6 +3,7 @@ export const MESSAGES = {
   noScript: "この画面を使うには、ブラウザで JavaScript を有効にしてください。",
   emptyHeading: "保有資産のCSVを選んでください",
   sending: "CSVを検査しています…",
+  imported: "CSVを取り込みました。",
   notComputable: "評価額の合計が 0 のため、構成を計算できません。",
   notFound: "ページが見つかりません",
   emptyGuide:

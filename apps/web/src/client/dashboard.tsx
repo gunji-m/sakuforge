@@ -1,6 +1,14 @@
 "use client";
 
-import { type ChangeEvent, useEffect, useId, useReducer, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  type MouseEvent,
+  useEffect,
+  useId,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { Figures } from "./figures";
 import { Footer } from "./footer";
 import { asOfMonthEnd, importedLine, MESSAGES } from "./messages";
@@ -41,7 +49,7 @@ export function Dashboard() {
   const [state, dispatch] = useReducer(reduce, INITIAL_STATE);
   const inputId = useId();
   const sendingRef = useRef(false);
-  // The page element when the file input had the focus as an import gave a result, or null.
+  // The page element when the part that had the focus is about to go away, or null.
   const focusedPageRef = useRef<Element | null>(null);
   // Whether the browser keeps anything, including data this version cannot show.
   const [stored, setStored] = useState(false);
@@ -52,15 +60,16 @@ export function Dashboard() {
     setStored(hasStoredData());
   }, []);
 
-  // The first result replaces the empty guide, and the focused file input with it. The input in
-  // the header takes the focus over, unless it has gone somewhere else (docs/design.md 6.6).
-  const hasResult = state.result !== null;
+  // The first result replaces the empty guide, and the focused file input with it; clearing the
+  // stored results takes the pressed button away. The file input then on the page takes the focus
+  // over, unless it has gone somewhere else (docs/design.md 6.6). It runs after every render, so
+  // that a page kept for one render never moves the focus in a later one.
   useEffect(() => {
     const page = focusedPageRef.current;
     focusedPageRef.current = null;
-    if (!hasResult || page === null || page.matches(":focus-within")) return;
+    if (page === null || page.matches(":focus-within")) return;
     page.querySelector<HTMLInputElement>(".file-input")?.focus();
-  }, [hasResult]);
+  });
 
   async function onFileChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -90,9 +99,11 @@ export function Dashboard() {
     }
   }
 
-  function onClear() {
+  function onClear(event: MouseEvent<HTMLButtonElement>) {
+    const button = event.currentTarget;
     const outcome = clearResults();
     if (outcome === "cancelled") return;
+    focusedPageRef.current = button.matches(":focus") ? button.closest(".page") : null;
     dispatch({ type: "cleared", ok: outcome === "cleared" });
     setStored(hasStoredData());
   }
@@ -145,6 +156,11 @@ export function Dashboard() {
         <noscript>
           <p className="notice notice-title">{MESSAGES.noScript}</p>
         </noscript>
+        {/* Always on the page and empty until an import gives a result: a screen reader reads what
+            changes in it. The figures show the same to the eye, so it is not drawn (#406). */}
+        <p className="announcement" role="status">
+          {state.imported && MESSAGES.imported}
+        </p>
         {sending && (
           <p className="sending" role="status">
             {MESSAGES.sending}

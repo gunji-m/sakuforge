@@ -80,6 +80,7 @@ test("保存を読むまでは、空の案内も結果も出さない", () => {
     loaded: false,
     result: null,
     sending: false,
+    imported: false,
     notices: [],
     lastNoticeId: 0,
   });
@@ -90,6 +91,7 @@ test("保存した結果が無ければ空、あれば最新の 1 件を表示�
     loaded: true,
     result: null,
     sending: false,
+    imported: false,
     notices: [],
     lastNoticeId: 0,
   });
@@ -128,7 +130,7 @@ test.each([
   // The new notice takes the next number; a number is not used again (#367).
   const id = before.lastNoticeId + 1;
   const notice = { kind: "message", text: MESSAGES.fileName, id };
-  const stopped = { ...before, notices: [notice], lastNoticeId: id };
+  const stopped = { ...before, imported: false, notices: [notice], lastNoticeId: id };
   expect(stopped.sending).toBe(false);
   const action: Action = { type: "stopped", text: MESSAGES.fileName };
   expect(reduce(before, action)).toEqual(stopped);
@@ -139,10 +141,24 @@ test("集計できた応答で、今回の結果を表示する", () => {
   expect(shown).toEqual({
     loaded: true,
     sending: false,
+    imported: true,
     notices: [],
     lastNoticeId: 0,
     result: { aggregation: aggregation(), stockMaster, rowsScanned: 3, unknownCount: 0, savedAt },
   });
+});
+
+test("取り込めたことを伝えるのは、取り込みが結果を出した直後だけ（#406）", () => {
+  expect(shown.imported).toBe(true);
+  expect(finished(empty, unknownCodes, false).imported).toBe(true);
+  // A result read from the browser is not an import.
+  expect(reduce(INITIAL_STATE, { type: "restored", stored: stored() }).imported).toBe(false);
+  const started = reduce(shown, { type: "started" });
+  expect(started.imported).toBe(false);
+  expect(finished(shown, inspectionFailed()).imported).toBe(false);
+  expect(finished(started, aggregated()).imported).toBe(true);
+  expect(reduce(shown, { type: "stopped", text: MESSAGES.fileName }).imported).toBe(false);
+  expect(reduce(shown, { type: "cleared", ok: true }).imported).toBe(false);
 });
 
 test("未知の証券コードがあれば、結果を表示して注意の帯にコードの一覧を出す", () => {
@@ -228,6 +244,7 @@ test.each([
   });
   expect(state).toEqual({
     ...shown,
+    imported: false,
     notices: [{ kind: "message", text, id: 1 }],
     lastNoticeId: 1,
   });
@@ -240,6 +257,7 @@ test("API の誤りでは、前回の結果を残して応答の message を出�
   });
   expect(state).toEqual({
     ...shown,
+    imported: false,
     notices: [{ kind: "message", text: "合成の固定文言", id: 1 }],
     lastNoticeId: 1,
   });

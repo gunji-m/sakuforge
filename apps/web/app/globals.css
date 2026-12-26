@@ -103,8 +103,10 @@ button,
   outline-offset: 2px;
 }
 
-/* The native input stays in the tab order; its label is the visible button. */
-.file-input {
+/* The native input stays in the tab order; its label is the visible button. The announcement is
+   for screen readers only. */
+.file-input,
+.announcement {
   position: absolute;
   width: 1px;
   height: 1px;
