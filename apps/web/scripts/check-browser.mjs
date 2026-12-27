@@ -460,8 +460,9 @@ async function main() {
   if (problems.length > 0) {
     // biome-ignore lint/suspicious/noConsole: CI log of fixed problem words only; never the page's text or exception text.
     console.error(`browser check failed: ${problems.join(", ")}`);
-    process.exitCode = 1;
-    return;
+    // Ends here, not when nothing is left to wait for: after `timed_out`, a Chrome that stopped
+    // answering would keep this process alive until CI gives up (#412). `withChrome` kills it on exit.
+    process.exit(1);
   }
   // biome-ignore lint/suspicious/noConsole: CI log of a fixed status line only.
   console.log("browser check passed");
