@@ -3,7 +3,7 @@ name: 進行Issue
 about: 全体目的・作業順・依存関係・受入条件を管理する
 labels: ["進行管理"]
 ---
-<!-- 正本：agent-workflows の templates/github/ISSUE_TEMPLATE/progress.md（同期日：2026-11-05） -->
+<!-- 正本：agent-workflows の templates/github/ISSUE_TEMPLATE/progress.md（同期日：2026-12-27） -->
 
 <!-- タイトルは実現すること・作業内容を書き、種類は「進行管理」ラベルで示す。全体の入口として使うときは、ピン留めし、「今後の進め方」の表の列を「段階 | 目的 | 終わりの条件 | 段階の進行Issue」に置き換えて段階の一覧にし、「管理するIssue」には段階の進行Issueだけを並べる。本文には今の状態だけを書き、経緯はコメントに書く。 -->
 
@@ -32,12 +32,6 @@ labels: ["進行管理"]
 <!-- 必要な作業だけを順に書く。未起票の予定は「未起票」と書き、前提の Issue や始める条件を添える。 -->
 
 ## 管理するIssue
-
-### 開発Issue
-
-- [ ] #
-
-### 検証Issue
 
 - [ ] #
 
