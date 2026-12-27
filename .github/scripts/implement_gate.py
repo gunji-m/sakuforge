@@ -18,7 +18,7 @@ from urllib.parse import quote
 
 OWNER = "gunji-m"
 LABEL = "実装"
-BLOCKING_LABELS = ["作業：本人", "保留", "ユーザー確認待ち", "データ待ち", "検討候補"]
+BLOCKING_LABELS = ["作業：本人", "保留", "検討候補"]
 MAX_IN_PROGRESS = 5
 
 
