@@ -29,7 +29,7 @@ PR_AUTHORS = {OWNER, "sakuforge-impl[bot]"}
 LOOKBACK_DAYS = 30
 CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)\b", re.I)
 LABELS_TO_DROP = [
-    "次の作業", "作業中", "データ待ち", "ユーザー確認待ち", "保留",
+    "次の作業", "作業中", "保留",
     "作業：本人", "作業：ローカル", "作業：クラウド", "実装",
 ]
 

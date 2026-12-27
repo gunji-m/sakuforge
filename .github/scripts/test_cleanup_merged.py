@@ -268,7 +268,7 @@ class CleanupTest(unittest.TestCase):
     def test_strips_state_place_and_implement_labels_from_closed_issues(self) -> None:
         self.fake.closed_by_label = {
             "作業：クラウド": [{"number": 5}, {"number": 6}],
-            "ユーザー確認待ち": [{"number": 5}],
+            "保留": [{"number": 5}],
             "実装": [{"number": 7}],
             "作業：本人": [{"number": 8, "pull_request": {}}],
         }
@@ -278,7 +278,7 @@ class CleanupTest(unittest.TestCase):
             for a in self.fake.calls
             if a[1:3] == ("-X", "DELETE") and "/labels/" in a[3]
         )
-        self.assertEqual(removed, ["5/labels/ユーザー確認待ち", "5/labels/作業：クラウド", "6/labels/作業：クラウド", "7/labels/実装"])
+        self.assertEqual(removed, ["5/labels/作業：クラウド", "5/labels/保留", "6/labels/作業：クラウド", "7/labels/実装"])
         self.assertEqual(len([d for d in done if d.startswith("stripped")]), 3)
 
     def test_asks_only_for_closed_issues_and_never_for_kind_or_field_labels(self) -> None:
