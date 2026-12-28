@@ -117,6 +117,14 @@ class PlanTest(unittest.TestCase):
         self.fake.issues[11] = issue(state="closed", state_reason="completed")
         self.assertEqual(self.decide()[0]["issue"], 12)
 
+    def test_stops_when_a_closed_issue_still_has_an_open_pr(self) -> None:
+        self.fake.issues[11] = issue(state="closed", state_reason="completed")
+        self.fake.pulls = [pull(20, "docs/11-x")]
+        self.fake.gate[20] = [{"id": 1, "conclusion": "success"}]
+        step, notices = self.decide()
+        self.assertEqual((step["action"], len(notices)), ("stop", 1))
+        self.assertIn("#20", step["reason"])
+
     def test_does_nothing_without_a_plan(self) -> None:
         self.assertEqual(g.decide(REPO, [], NOW), ({"action": "wait"}, []))
 

@@ -81,9 +81,12 @@ def check_issue(repo: str, number: int) -> tuple[str, str]:
         listed = "、".join(f"#{pr['number']}" for pr in open_prs)
         return "refuse", f"この Issue を扱う Open の PR がすでにある（{listed}）"
 
-    in_progress = [
-        i for i in gh_pages(f"repos/{repo}/issues?state=open&labels={quote(LABEL)}") if "pull_request" not in i
-    ]
+    # 自動着手では、判定の時点でまだラベルが付いていないので、対象のIssueを必ず数に入れる
+    in_progress = {number} | {
+        i["number"]
+        for i in gh_pages(f"repos/{repo}/issues?state=open&labels={quote(LABEL)}")
+        if "pull_request" not in i
+    }
     if len(in_progress) > MAX_IN_PROGRESS:
         return "refuse", f"`{LABEL}` が付いた Open の Issue が {MAX_IN_PROGRESS} 件を超えている（{len(in_progress)} 件）"
 

@@ -93,7 +93,7 @@ def labeled_at(repo: str, number: int, label: str) -> str:
 def approval_pending(repo: str, pulls: list[dict]) -> bool:
     """開発者の承認を待っているPRがあるか。判定が終わっていないPRも、待っているものとして扱う。"""
     for pr in pulls:
-        if pr["user"]["login"] not in (ig.OWNER, BOT) or pr["base"]["ref"] != "main":
+        if pr["base"]["ref"] != "main":
             continue
         path = f"repos/{repo}/commits/{pr['head']['sha']}/check-runs?check_name=approval-gate&filter=all&per_page=100"
         runs = json.loads(ig.gh("api", path))["check_runs"]
@@ -108,20 +108,25 @@ def stop(reason: str, *key: object) -> dict:
 
 def next_step(repo: str, plan: dict, now: datetime) -> dict:
     wait = {"action": "wait"}
+    pulls = [
+        pr for pr in ig.gh_pages(f"repos/{repo}/pulls?state=open") if pr["user"]["login"] in (ig.OWNER, BOT)
+    ]
     for number, approved in plan["items"]:
+        mine = [pr for pr in pulls if ig.handles_issue(pr, number)]
         issue = json.loads(ig.gh("api", f"repos/{repo}/issues/{number}"))
         if issue["state"] == "closed":
-            if issue.get("state_reason") in (None, "completed"):
-                continue
-            return stop(f"#{number} が、完了ではない理由で閉じられています。", "closed", number)
+            if issue.get("state_reason") not in (None, "completed"):
+                return stop(f"#{number} が、完了ではない理由で閉じられています。", "closed", number)
+            if mine:
+                pr = mine[0]["number"]
+                return stop(f"#{number} は閉じられていますが、#{pr} がまだマージされていません。", "unmerged", number, pr)
+            continue
 
         labels = {label["name"] for label in issue["labels"]}
         if "作業：本人" in labels:
             at = labeled_at(repo, number, "作業：本人")
             return stop(f"#{number} は、開発者の対応が必要です。理由は、そのIssueのコメントにあります。", "owner", number, at)
 
-        pulls = ig.gh_pages(f"repos/{repo}/pulls?state=open")
-        mine = [pr for pr in pulls if pr["user"]["login"] in (ig.OWNER, BOT) and ig.handles_issue(pr, number)]
         if mine:
             pr = json.loads(ig.gh("api", f"repos/{repo}/pulls/{mine[0]['number']}"))
             if pr["user"]["login"] == BOT and pr.get("mergeable_state") in ("behind", "dirty"):
