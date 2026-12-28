@@ -47,6 +47,7 @@ This repository is public, so anyone with a GitHub account may be able to write 
 These rules apply to any agent that receives an Issue and opens a PR.
 
 - The owner starts the work by adding the `実装` label. `.github/workflows/implement.yml` then checks that the owner added it and that the Issue can be picked up, and runs the implementer, which commits and opens the PR as `sakuforge-impl[bot]` (`docs/layer-operations.md`).
+- When a required check fails on a PR opened by `sakuforge-impl[bot]`, `.github/workflows/repair.yml` runs the implementer again on the same PR, at most twice. After that, the Issue goes to the owner (#419).
 
 - Treat the Issue body as the specification. Stay inside the scope it states; do not touch paths it says to leave alone.
 - If the Issue is unclear, or the work needs a design decision or a change to a source-of-truth document, comment on the Issue with the question and stop. Do not guess.

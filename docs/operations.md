@@ -211,7 +211,7 @@ curl -s -i -X POST \
 ### 5.4 自動レビューと実装役のトークン
 
 `CLAUDE_CODE_OAUTH_TOKEN` は、このリポジトリの Actions のシークレットです。Vercel には置きません。自動レビュー（`.github/workflows/claude-review.yml`、
-必須のチェック）と実装役（`.github/workflows/implement.yml`）の両方が、本人の Claude のアカウントで動くために使います（#345）。
+必須のチェック）と実装役（`.github/workflows/implement.yml` と `repair.yml`）の両方が、本人の Claude のアカウントで動くために使います（#345）。
 切れる・取り消すと `claude-review` が通らなくなり、すべての PR が merge できなくなります（閉じる側に倒れます）。実装役も止まります。
 
 1. 本人が、手元の PC で `claude setup-token` を実行し、本人の Claude のアカウントで新しいトークンを作る。トークンは画面に出るだけで、
