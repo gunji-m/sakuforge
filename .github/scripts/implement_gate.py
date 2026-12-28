@@ -55,7 +55,11 @@ def handles_issue(pr: dict, number: int) -> bool:
 def judge(repo: str, number: int, sender: str, sender_type: str) -> tuple[str, str]:
     if sender != OWNER or sender_type != "User":
         return "skip", f"ラベルを付けたのが本人ではない（{sender}）"
+    return check_issue(repo, number)
 
+
+def check_issue(repo: str, number: int) -> tuple[str, str]:
+    """Issueが着手の条件を満たすか。方針による自動着手（plan_gate.py）も同じ条件を使う。"""
     issue = json.loads(gh("api", f"repos/{repo}/issues/{number}"))
     if "pull_request" in issue:
         return "skip", "PR に付いたラベルは扱わない"
