@@ -6,7 +6,8 @@ main が進むたびに、開いている PR は main を取り込み直す。PR
 使い回すのは、次がすべてそろったときだけ。1 つでも違うか、確かめられなければ、レビューする。
 - 更新の前の commit で `claude-review` が成功している
 - 更新で増えたのが、main にある commit と、merge commit だけ
-- main との差分が、更新の前と後で同じ（競合を直したときや、merge commit に変更を混ぜたときは変わる）
+- 増えた merge commit の中身が、git が自動で merge した結果と同じ（競合を直したときや、変更を混ぜたときは違う）
+- main との差分が、更新の前と後で同じ
 
 入力は環境変数で受け取る。使い回してよいときだけ、GITHUB_OUTPUT に reuse=true を書く。
 """
@@ -42,6 +43,25 @@ def only_merged_base(base: str, before: str, head: str) -> bool:
     return not run("git", "rev-list", "--no-merges", "--max-count=1", head, f"^{before}", f"^{base}").strip()
 
 
+def merges_are_automatic(base: str, before: str, head: str) -> bool:
+    """before から head までに増えた merge commit が、どれも手を加えない自動の merge の結果か。
+
+    差分の比較では行番号を除くので、同じ形の別の場所へ変更を移しても気づけない。それをここで見つける。
+    """
+    commits = run("git", "rev-list", "--merges", "--parents", head, f"^{before}", f"^{base}").decode().splitlines()
+    for line in commits:
+        commit, *parents = line.split()
+        if len(parents) != 2:
+            return False
+        try:
+            merged = run("git", "merge-tree", "--write-tree", *parents)
+        except subprocess.CalledProcessError:
+            return False  # 競合している
+        if merged.strip() != run("git", "rev-parse", f"{commit}^{{tree}}").strip():
+            return False
+    return True
+
+
 def normalize(diff: bytes) -> bytes:
     """差分から、main が進むだけで変わるもの（行番号、ファイル全体のハッシュ）を除く。バイナリの差分はそのまま残す。"""
     sections = re.split(rb"(?m)^(?=diff --git )", diff)
@@ -68,6 +88,9 @@ def can_reuse(repo: str, base: str, before: str, head: str) -> bool:
         return False
     if not only_merged_base(base, before, head):
         print("main の取り込みのほかに、新しい commit がある。")
+        return False
+    if not merges_are_automatic(base, before, head):
+        print("main の取り込みで、競合を直したか、ほかの変更が入っている。")
         return False
     old, new = change(base, before), change(base, head)
     if not new or old != new:

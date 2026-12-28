@@ -154,6 +154,34 @@ class ReuseTest(unittest.TestCase):
         self.commit("merge")
         self.assertFalse(self.judge())
 
+    def test_change_moved_to_a_lookalike_place_in_merge_commit_is_reviewed(self) -> None:
+        # 前後が同じ形の 2 か所で変更を移すと、行番号を除いた差分は同じになる
+        block = ["start\n", "same 1\n", "same 2\n", "same 3\n", "value\n", "same 4\n", "same 5\n", "same 6\n", "end\n"]
+        edited = [line.replace("value", "changed") for line in block]
+        self.git("checkout", "-q", "main")
+        self.write("twin.txt", block + block)
+        self.commit("twin")
+        self.git("checkout", "-q", "-B", "pr", "main")
+        self.write("twin.txt", edited + block)
+        self.before = self.commit("change")
+        self.advance_main()
+        self.git("merge", "-q", "--no-commit", "--no-ff", "main")
+        self.write("twin.txt", block + edited)
+        self.commit("merge")
+        self.assertEqual(r.change("main", self.before), r.change("main", "pr"))
+        self.assertFalse(self.judge())
+
+    def test_every_merge_commit_is_checked(self) -> None:
+        # 1 回目の取り込みに混ぜた変更を、2 回目の取り込みで隠せない
+        self.advance_main()
+        self.git("merge", "-q", "--no-commit", "--no-ff", "main")
+        self.write("hidden.txt", ["hidden\n"])
+        self.commit("merge")
+        self.advance_main(["newer top\n", *LINES])
+        self.git("merge", "-q", "--no-edit", "main")
+        self.assertFalse(r.merges_are_automatic("main", self.before, "pr"))
+        self.assertFalse(self.judge())
+
     def test_force_push_is_reviewed(self) -> None:
         self.git("commit", "-q", "--amend", "-m", "rewritten")
         self.assertFalse(self.judge())
