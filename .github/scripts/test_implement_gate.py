@@ -102,10 +102,14 @@ class JudgeTest(unittest.TestCase):
         self.assertEqual(self.judge(), "run")
 
     def test_allows_up_to_the_limit_and_refuses_beyond_it(self) -> None:
-        self.fake.in_progress = [{"number": n} for n in range(g.MAX_IN_PROGRESS)]
-        self.assertEqual(self.judge(), "run")
-        self.fake.in_progress = [{"number": n} for n in range(g.MAX_IN_PROGRESS + 1)]
-        self.assertEqual(self.judge(), "refuse")
+        others = [{"number": NUMBER + n} for n in range(1, g.MAX_IN_PROGRESS + 1)]
+        # 対象のIssueは、ラベルが付いていてもいなくても1件と数える
+        for own in ([{"number": NUMBER}], []):
+            with self.subTest(own=own):
+                self.fake.in_progress = own + others[:-1]
+                self.assertEqual(self.judge(), "run")
+                self.fake.in_progress = own + others
+                self.assertEqual(self.judge(), "refuse")
 
     def test_does_not_count_pull_requests_toward_the_limit(self) -> None:
         self.fake.in_progress = [{"number": n, "pull_request": {}} for n in range(10)] + [{"number": NUMBER}]

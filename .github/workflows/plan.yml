@@ -1,0 +1,47 @@
+name: plan
+
+# 開発者が承認した方針（docs/plans/）の順番どおりに、次のIssueへ自動で着手する（#419）。
+# 判定は.github/scripts/plan_gate.py。着手するときは、implement.ymlを起動する。
+# cleanup.ymlが、マージされたPRのIssueを閉じた後に動く。自動マージ（GITHUB_TOKENの名義）は
+# ほかのワークフローを起動しないので、マージの直後には動けない。
+# すぐに止めたいときは、方針を管理するIssueを閉じるか、このワークフローを無効にする。
+
+on:
+  workflow_run:
+    workflows: [cleanup]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: plan
+  cancel-in-progress: false
+
+jobs:
+  next:
+    name: next
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Check out main scripts and plans
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            docs/plans
+
+      - name: Start the next Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 -I .github/scripts/plan_gate.py next
