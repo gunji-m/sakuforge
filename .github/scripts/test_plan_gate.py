@@ -42,7 +42,7 @@ def issue(*labels: str, **changes: object) -> dict:
         "state": "open",
         "state_reason": None,
         "user": {"login": "gunji-m"},
-        "labels": [{"name": n} for n in ("開発", *labels)],
+        "labels": [{"name": n} for n in labels],
         "body": BODY,
         **changes,
     }
@@ -139,7 +139,6 @@ class PlanTest(unittest.TestCase):
             "完了ではない": issue(state="closed", state_reason="not_planned"),
             "開発者の対応": issue("作業：本人"),
             "承認したときの内容と違います": issue(body=BODY.replace("やる：A", "やる：B")),
-            "手元のPC": issue("作業：ローカル"),
             "保留": issue("保留"),
             "本人が書いた Issue ではない": issue(user={"login": "someone"}),
         }

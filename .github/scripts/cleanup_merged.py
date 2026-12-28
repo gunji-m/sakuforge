@@ -30,7 +30,7 @@ LOOKBACK_DAYS = 30
 CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)\b", re.I)
 LABELS_TO_DROP = [
     "次の作業", "作業中", "保留",
-    "作業：本人", "作業：ローカル", "作業：クラウド", "実装",
+    "作業：本人", "作業：クラウド", "実装",
 ]
 
 
@@ -131,7 +131,7 @@ def reopened_since(repo: str, number: int, since: str) -> bool:
 
 
 def strip_closed_issue_labels(repo: str) -> list[str]:
-    """閉じた Issue に残った状態・作業の場所・「実装」のラベルを外す。種類・分野・検討候補は残す。"""
+    """閉じた Issue に残った状態・作業の場所・「実装」のラベルを外す。進行管理・分野は残す。"""
     done: list[str] = []
     stripped: dict[int, list[str]] = {}
     for label in LABELS_TO_DROP:

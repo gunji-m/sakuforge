@@ -2,6 +2,8 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: "/"
+    # ラベルを付けない（dependencies と javascript が自動で作られるのを防ぐ）
+    labels: []
     schedule:
       interval: monthly
     # 公開から 7 日たっていない版は PR にしない（#141）。脆弱性の修正の PR には掛からない。
@@ -32,6 +34,7 @@ updates:
 
   - package-ecosystem: github-actions
     directory: "/"
+    labels: []
     schedule:
       interval: monthly
     cooldown:

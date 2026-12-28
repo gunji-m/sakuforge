@@ -147,8 +147,6 @@ def next_step(repo: str, plan: dict, now: datetime) -> dict:
                 f"#{number} の「範囲」か「完了条件」が、承認したときの内容と違います。方針のPRで承認し直してください。",
                 "changed", number, current,
             )
-        if "作業：ローカル" in labels:
-            return stop(f"#{number} は、手元のPCでの作業（`作業：ローカル`）です。", "local", number)
         result, reason = ig.check_issue(repo, number)
         if result != "run":
             return stop(f"#{number} が着手の条件を満たしていません：{reason}", "refused", number, reason)
