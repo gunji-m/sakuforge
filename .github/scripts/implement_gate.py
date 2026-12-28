@@ -55,7 +55,11 @@ def handles_issue(pr: dict, number: int) -> bool:
 def judge(repo: str, number: int, sender: str, sender_type: str) -> tuple[str, str]:
     if sender != OWNER or sender_type != "User":
         return "skip", f"ラベルを付けたのが本人ではない（{sender}）"
+    return check_issue(repo, number)
 
+
+def check_issue(repo: str, number: int) -> tuple[str, str]:
+    """Issueが着手の条件を満たすか。方針による自動着手（plan_gate.py）も同じ条件を使う。"""
     issue = json.loads(gh("api", f"repos/{repo}/issues/{number}"))
     if "pull_request" in issue:
         return "skip", "PR に付いたラベルは扱わない"
@@ -77,9 +81,12 @@ def judge(repo: str, number: int, sender: str, sender_type: str) -> tuple[str, s
         listed = "、".join(f"#{pr['number']}" for pr in open_prs)
         return "refuse", f"この Issue を扱う Open の PR がすでにある（{listed}）"
 
-    in_progress = [
-        i for i in gh_pages(f"repos/{repo}/issues?state=open&labels={quote(LABEL)}") if "pull_request" not in i
-    ]
+    # 自動着手では、判定の時点でまだラベルが付いていないので、対象のIssueを必ず数に入れる
+    in_progress = {number} | {
+        i["number"]
+        for i in gh_pages(f"repos/{repo}/issues?state=open&labels={quote(LABEL)}")
+        if "pull_request" not in i
+    }
     if len(in_progress) > MAX_IN_PROGRESS:
         return "refuse", f"`{LABEL}` が付いた Open の Issue が {MAX_IN_PROGRESS} 件を超えている（{len(in_progress)} 件）"
 
