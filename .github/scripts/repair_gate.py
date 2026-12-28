@@ -24,6 +24,8 @@ RECORDER = "github-actions[bot]"
 REQUIRED = ("validate", "claude-review")
 FAILED = {"failure", "timed_out"}
 MAX_REPAIRS = 2
+# 「作業：本人」に替えるときに外すラベル。開発者を待つ間は、状態のラベルを付けない
+LABELS_TO_DROP = ("実装", "作業：クラウド", "作業：ローカル", "次の作業", "作業中", "保留")
 ATTEMPT = re.compile(r"<!-- repair-attempt ([0-9a-f]{40}) -->")
 STOPPED = "<!-- repair-stopped {} -->"
 FOOTER = "\n\n---\n_repair.ymlによる自動コメント_"
@@ -141,7 +143,7 @@ def report(repo: str, result: str, number: int, issue: int, sha: str) -> bool:
     # 先にラベルを替える。コメントの前に失敗しても、やり直せば最後まで進む
     labels = {label["name"] for label in gh_json(f"repos/{repo}/issues/{issue}")["labels"]}
     gh("api", "-X", "POST", f"repos/{repo}/issues/{issue}/labels", "-f", "labels[]=作業：本人")
-    for name in ("実装", "作業：クラウド"):
+    for name in LABELS_TO_DROP:
         if name in labels:
             gh("api", "-X", "DELETE", f"repos/{repo}/issues/{issue}/labels/{quote(name)}")
     comment(

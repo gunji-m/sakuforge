@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from urllib.parse import unquote
 
 import repair_gate as g
 
@@ -31,7 +32,7 @@ class FakeGitHub:
         }
         self.runs = [run("validate", "failure"), run("claude-review", "success")]
         self.comments: dict[int, list[dict]] = {9: [], 7: []}
-        self.labels = ["開発", "作業：クラウド", "実装"]
+        self.labels = ["開発", "作業中", "作業：クラウド", "実装", "分野：配備・CI"]
         self.writes: list[tuple[str, ...]] = []
 
     def __call__(self, *args: str) -> str:
@@ -150,7 +151,8 @@ class RepairTest(unittest.TestCase):
         self.assertTrue(self.report())
         calls = [" ".join(w) for w in self.fake.writes]
         self.assertIn("labels[]=作業：本人", calls[0])
-        self.assertEqual(sum("DELETE" in c for c in calls), 2)
+        removed = {unquote(c.rsplit("/", 1)[1]) for c in calls if "DELETE" in c}
+        self.assertEqual(removed, {"作業中", "作業：クラウド", "実装"})
         self.assertIn(f"repos/{REPO}/issues/7/comments", calls[-1])
         self.assertIn("2回行いました", calls[-1])
 
