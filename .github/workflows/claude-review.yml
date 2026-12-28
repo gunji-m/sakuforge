@@ -1,7 +1,8 @@
 name: claude-review
 
-# すべての PR を、実装役と別の会社のモデル（Claude Sonnet）がレビューする。
+# すべての PR を、Claude Sonnet がレビューする。
 # 直すべき指摘があれば、このジョブを失敗にして merge を止める。
+# main を取り込んだだけの更新では、前の合格を使い、レビューを省く（判定は .github/scripts/review_reuse.py）。
 # 必須のチェックは、main に向けた PR でだけ動かす。
 
 on:
@@ -11,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  checks: read
   pull-requests: write
   issues: read
   id-token: write
@@ -32,7 +34,30 @@ jobs:
           echo "draft の PR はレビューしない。レビューできる状態にすると走り直す。"
           exit 1
 
+      # 判定のスクリプトは main のものを使う
+      - name: Check out main with history
+        if: github.event.action == 'synchronize'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # 失敗したら reuse が空のままなので、下でレビューする
+      - name: Reuse the last pass if only main was merged
+        id: reuse
+        if: github.event.action == 'synchronize'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I .github/scripts/review_reuse.py
+
       - name: Check out PR
+        if: steps.reuse.outputs.reuse != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
@@ -40,6 +65,7 @@ jobs:
 
       - name: Review
         id: review
+        if: steps.reuse.outputs.reuse != 'true'
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -75,6 +101,7 @@ jobs:
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","changes_requested"]},"summary":{"type":"string"}},"required":["verdict","summary"]}'
 
       - name: Gate on verdict
+        if: steps.reuse.outputs.reuse != 'true'
         env:
           RESULT: ${{ steps.review.outputs.structured_output }}
           GH_TOKEN: ${{ github.token }}
