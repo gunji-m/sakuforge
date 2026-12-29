@@ -1,0 +1,47 @@
+name: after-merge
+
+# PRがマージされたら、定時を待たずに片付け（cleanup.yml）を起動する（#419）。cleanup.ymlは、続けて次のIssueへの着手を判定する。
+# 自動マージ（GITHUB_TOKENの名義）はワークフローを起動しないので、必須チェックのワークフローが終わったときに動き、
+# マージされるまで少し待つ。判定は.github/scripts/merged_gate.py。このワークフローも判定も、mainにあるものが動く。
+# 待っても間に合わなかったときは、定時のcleanup.ymlが片付ける。
+
+on:
+  workflow_run:
+    workflows: [CI, claude-review, approval-gate]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: after-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  wait:
+    name: wait
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out main scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Wait for the merge and start cleanup.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: python3 -I .github/scripts/merged_gate.py
