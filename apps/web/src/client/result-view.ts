@@ -23,9 +23,9 @@ import { formatYen, isSameFormattedYen } from "./format";
 import { barRows, formatPercent, OTHER_COLOR, summarizeDonut } from "./sectors";
 
 /** What stands in the place of a value that cannot be shown. */
-const MISSING = "—";
+export const MISSING = "—";
 /** The name of the legend row that sums the held sectors beyond the coloured ones. */
-const OTHER_LABEL = "その他";
+export const OTHER_LABEL = "その他";
 const PERCENT_SIGN = "%";
 
 /**

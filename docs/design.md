@@ -91,7 +91,7 @@ API と読み込み先は、使えないものとして扱います。
 | 通信 | `submit.ts` | `fetch`、`AbortController`、タイマー、応答を読む `text()` | `api-response` |
 | 通信 | `api-response.ts`、`precheck.ts` | なし | なし |
 | 移動・リンク | `navigation.tsx` | `window.location.reload`、`<a>` 要素 | `messages`、react |
-| 数字 | `format.ts`、`sectors.ts`、`result-view.ts` | `Intl`、`Date`（整形だけ） | `api-response` の型、数字の側どうし |
+| 数字 | `format.ts`、`sectors.ts`、`result-view.ts`、`history.ts` | `Intl`、`Date`（整形だけ） | `api-response` の型、数字の側どうし |
 | 免責・文言 | `messages.ts`、`screen-state.ts`、`footer.tsx` | なし | 型、`messages`、`navigation`（`footer.tsx` だけ）、数字の側 |
 | つなぎ役 | `dashboard.tsx` | DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない）、取り込みの `<input>` のフォーカスを見て移すこと（`matches`・`closest`・`querySelector`・`focus`）、`<noscript>` 要素、`<input>` 要素 | 上の全部と、見た目の部品 |
 | つなぎ役（ブラウザ側） | `render-failed.tsx`、`app/error.tsx`、`app/global-error.tsx` | なし | `navigation`、`messages`、`render-failed`、CSS |

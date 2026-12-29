@@ -70,7 +70,7 @@ interface MapRow {
   readonly calls?: readonly string[];
 }
 
-const NUMBER_FILES = ["format", "sectors", "result-view"] as const;
+const NUMBER_FILES = ["format", "sectors", "result-view", "history"] as const;
 
 const ROWS_ABOVE_DASHBOARD: readonly MapRow[] = [
   {
@@ -120,7 +120,7 @@ const ROWS_ABOVE_DASHBOARD: readonly MapRow[] = [
   },
   {
     kind: "数字",
-    files: ["format.ts", "sectors.ts", "result-view.ts"],
+    files: ["format.ts", "sectors.ts", "result-view.ts", "history.ts"],
     apisCell: "`Intl`、`Date`（整形だけ）",
     importsCell: "`api-response` の型、数字の側どうし",
     globals: ["Intl", "Date"],
@@ -1761,7 +1761,7 @@ test("見た目だけの部品は、画面側のどのファイルからも値�
   );
   const names = targets.map((path) => path.replace(/^src\/client\/|\.tsx?$/g, ""));
   for (const name of [
-    ...["messages", "sectors", "format", "result-view", "screen-state", "api-response"],
+    ...["messages", "sectors", "format", "result-view", "history", "screen-state", "api-response"],
     ...["precheck", "navigation", "footer", "dashboard", "render-failed"],
     ...["sector-charts", "figures", "notice-band"],
   ]) {

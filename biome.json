@@ -265,7 +265,7 @@
       }
     },
     {
-      "includes": ["apps/web/src/client/{format,sectors,result-view}.ts"],
+      "includes": ["apps/web/src/client/{format,sectors,result-view,history}.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -274,7 +274,14 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**", "!./api-response", "!./format", "!./sectors", "!./result-view"],
+                    "group": [
+                      "**",
+                      "!./api-response",
+                      "!./format",
+                      "!./sectors",
+                      "!./result-view",
+                      "!./history"
+                    ],
                     "message": "This file may not import this. See the map (docs/design.md 2.1)."
                   },
                   {
