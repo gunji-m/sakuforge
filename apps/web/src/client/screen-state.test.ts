@@ -263,6 +263,16 @@ test("API の誤りでは、前回の結果を残して応答の message を出�
   });
 });
 
+test("保存の結果がない集計済みの応答でも、送信中の表示だけを終える", () => {
+  const sending = reduce(shown, { type: "started" });
+  const state = reduce(sending, {
+    type: "finished",
+    outcome: { kind: "response", response: response(aggregated()) },
+  });
+  expect(sending.sending).toBe(true);
+  expect(state).toEqual({ ...sending, sending: false });
+});
+
 test("新しい結果は、前回の結果を置き換える", () => {
   const next = finished(shown, aggregated({ aggregation: aggregation({ totalAssetValue: "1" }) }));
   expect(next.result?.aggregation.totalAssetValue).toBe("1");
