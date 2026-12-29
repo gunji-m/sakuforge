@@ -1,6 +1,5 @@
 export type BodyReadResult =
-  | { readonly kind: "read"; readonly bytes: Uint8Array }
-  | { readonly kind: "too_large" };
+  { readonly kind: "read"; readonly bytes: Uint8Array } | { readonly kind: "too_large" };
 
 export async function readBody(
   body: ReadableStream<Uint8Array> | null,
