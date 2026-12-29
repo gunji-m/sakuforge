@@ -26,6 +26,20 @@ test("検査NGの応答を、集計なしで受け付ける", () => {
   expect(parseInspectResponse(body)).toEqual(expected);
 });
 
+test("検査NGの応答で、誤りの column が 1 のとき、そのままの値で受け付ける", () => {
+  const body = inspectionFailed({
+    inspection: inspection({
+      valid: false,
+      errorCount: 1,
+      totalCount: 1,
+      returnedCount: 1,
+      findings: [{ ...failedFinding, column: 1 }],
+    }),
+  });
+  const { schemaVersion: _, ...expected } = body;
+  expect(parseInspectResponse(body)).toEqual(expected);
+});
+
 test("照合していない検査結果と、計算不可の構成を受け付ける", () => {
   const notComputable = { status: "not_computable", sectors: [] };
   const parsed = parseInspectResponse(
