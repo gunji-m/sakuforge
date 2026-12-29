@@ -110,19 +110,26 @@ function readList(storage: ResultStorage): unknown[] | null {
 }
 
 /**
- * The newest stored result that this version understands. Entries of an unknown version or shape
- * are skipped, never deleted (docs/design.md 8.6).
+ * Every stored result that this version understands, in the order written (newest first). Entries
+ * of an unknown version or shape are skipped, never deleted (docs/design.md 8.6). Stored data that
+ * cannot be read as a list, or a browser that refuses to read, gives an empty array.
  */
-export function loadLatestResult(storage: ResultStorage = browserStorage): StoredResult | null {
+export function loadResults(storage: ResultStorage = browserStorage): StoredResult[] {
   try {
+    const results: StoredResult[] = [];
     for (const entry of readList(storage) ?? []) {
       const parsed = parseStored(entry);
-      if (parsed !== null) return parsed;
+      if (parsed !== null) results.push(parsed);
     }
-    return null;
+    return results;
   } catch {
-    return null;
+    return [];
   }
+}
+
+/** The newest stored result that this version understands, or null when there is none. */
+export function loadLatestResult(storage: ResultStorage = browserStorage): StoredResult | null {
+  return loadResults(storage)[0] ?? null;
 }
 
 /**
