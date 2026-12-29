@@ -1,9 +1,10 @@
 name: cleanup
 
-# 自動の merge の後の片付けを、定時に行う（#334）。
+# 自動の merge の後の片付けを、merge の直後と定時に行う（#334）。
 # 自動の merge は GITHUB_TOKEN の名義で行われるので、merge のときに branch が消えず、
 # Closes #番号 でも Issue が閉じないことがある。また、GITHUB_TOKEN が起こした merge では
-# ほかのワークフローが動かないので、「merge されたら片付ける」形にはできない。
+# ほかのワークフローが動かないので、merge では起動しない。merge の直後は after-merge.yml が起動し、
+# 間に合わなかったときは定時に片付ける（#419）。
 # 判定と操作は .github/scripts/cleanup_merged.py（merge 済みの PR の branch だけを消し、
 # 本人が書いた Issue だけを閉じる）。
 

@@ -2,9 +2,8 @@ name: plan
 
 # 開発者が承認した方針（docs/plans/）の順番どおりに、次のIssueへ自動で着手する（#419）。
 # 判定は.github/scripts/plan_gate.py。着手するときは、implement.ymlを起動する。
-# cleanup.ymlが、マージされたPRのIssueを閉じた後に、workflow_dispatchで起動する。自動マージ（GITHUB_TOKENの名義）は
-# ほかのワークフローを起動しないので、マージの直後には動けない。cleanup.ymlの定時の実行もボットの名義になり、
-# その完了を待つworkflow_runでは起動しなかったので、使わない。
+# cleanup.ymlが、マージされたPRのIssueを閉じた後に、workflow_dispatchで起動する。cleanup.ymlの定時の実行は
+# ボットの名義になり、その完了を待つworkflow_runでは起動しなかったので、使わない。
 # すぐに止めたいときは、方針を管理するIssueを閉じるか、このワークフローを無効にする。
 
 on:

@@ -95,7 +95,7 @@ Issue運用と開発体制の手続き。人間の承認が必要な範囲は [`
 開発者（本人）が方針を一度承認すると、その範囲のIssueに順番に自動で着手する仕組み（#419）。`docs/plans/`に方針がなければ何もしない。方針に入れないIssueは、上の「着手」のとおり、開発者が`実装`ラベルを付ける。
 
 - `cleanup.yml`が、片付けの後に`.github/workflows/plan.yml`を起動する。`plan.yml`は、次のIssueを選んで`implement.yml`を起動する。判定は`.github/scripts/plan_gate.py`
-- `cleanup.yml`は数時間おきに動くので、マージから次の着手までも数時間かかる。急ぐときは、開発者がActionsの画面で`cleanup`を実行する
+- PRがマージされると、`.github/workflows/after-merge.yml`が`cleanup.yml`を起動するので、続けて次のIssueに着手する。待ってもマージされなかったときは、数時間おきの定時の`cleanup.yml`が続きを進める。判定は`.github/scripts/merged_gate.py`
 - `implement.yml`は、渡された番号が方針の次のIssueと一致するかを確かめてから、`実装`と`作業中`のラベルを付けて始める
 
 #### 方針の書き方
