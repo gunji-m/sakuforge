@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 652" width="960" height="652" role="img" aria-labelledby="t d" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',Meiryo,'IPAPGothic',sans-serif">
+<title id="t">資産データの形と置き場の移り変わり</title>
+<desc id="d">利用者の端末にある CSV をサーバー関数のメモリで検査・集計し、集計結果だけをブラウザへ返す。保有明細はサーバー関数の処理が終わると消える。アプリが残すのは、ブラウザに保存する集計結果だけで、前の取り込みとの差は、保存した結果から毎回計算する。</desc>
+<defs><marker id="plain" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#57606a"/></marker><marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2a5db0"/></marker><marker id="fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b3401e"/></marker></defs>
+<rect x="0.5" y="0.5" width="959" height="651" rx="12" fill="#ffffff" stroke="#d9dee3"/>
+<rect x="28" y="88" width="400" height="536" rx="10" fill="#f6f8fa" stroke="#d9dee3"/>
+<rect x="612" y="88" width="320" height="310" rx="10" fill="#f6f8fa" stroke="#d9dee3"/>
+<path d="M404 170 L636 170" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M772 212 L772 286" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M636 328 L404 328" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<path d="M228 370 L228 412" fill="none" stroke="#2a5db0" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#main)"/>
+<path d="M228 496 L228 538" fill="none" stroke="#57606a" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#plain)"/>
+<text x="28" y="40" font-size="20" font-weight="700" fill="#1f2429" text-anchor="start">残るのは、ブラウザに保存する集計結果だけ</text>
+<text x="28" y="64" font-size="14" fill="#57606a" text-anchor="start">青は、アプリが残すデータ。点線は、使い終わると消えるデータ</text>
+<text x="44" y="114" font-size="15" font-weight="700" fill="#1f2429" text-anchor="start">利用者の端末とブラウザ</text>
+<text x="628" y="114" font-size="15" font-weight="700" fill="#1f2429" text-anchor="start">サーバー関数のメモリ</text>
+<rect x="52" y="128" width="352" height="84" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="228" y="155.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">証券会社の CSV</text>
+<text x="228" y="175.4" font-size="14" fill="#57606a" text-anchor="middle">保有明細：銘柄、株数、単価、予想配当</text>
+<text x="228" y="195.4" font-size="14" fill="#57606a" text-anchor="middle">アプリは書き換えない</text>
+<rect x="636" y="128" width="272" height="84" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="772" y="155.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">CSV の中身</text>
+<text x="772" y="175.4" font-size="14" fill="#57606a" text-anchor="middle">保有明細</text>
+<text x="772" y="195.4" font-size="14" fill="#57606a" text-anchor="middle">検査と集計にだけ使う</text>
+<circle cx="456" cy="170" r="11" fill="#2a5db0"/>
+<text x="456" y="174.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<rect x="481" y="159" width="110" height="22" rx="4" fill="#ffffff"/>
+<text x="536" y="174.5" font-size="14" fill="#57606a" text-anchor="middle">中身だけを送る</text>
+<rect x="636" y="286" width="272" height="84" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="772" y="323.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">検査結果と集計結果</text>
+<text x="772" y="343.4" font-size="14" fill="#57606a" text-anchor="middle">銘柄ごとの金額は入らない</text>
+<circle cx="772" cy="238" r="11" fill="#2a5db0"/>
+<text x="772" y="242.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<rect x="52" y="286" width="352" height="84" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="228" y="313.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">応答の JSON</text>
+<text x="228" y="333.4" font-size="14" fill="#57606a" text-anchor="middle">評価額の合計、年間配当、業種構成</text>
+<text x="228" y="353.4" font-size="14" fill="#57606a" text-anchor="middle">検査の結果</text>
+<circle cx="592" cy="328" r="11" fill="#2a5db0"/>
+<text x="592" y="332.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<rect x="463.3" y="317" width="97.4" height="22" rx="4" fill="#ffffff"/>
+<text x="512" y="332.5" font-size="14" fill="#57606a" text-anchor="middle">JSON で返す</text>
+<rect x="52" y="412" width="352" height="84" rx="8" fill="#e6eef9" stroke="#2a5db0" stroke-width="1.5"/>
+<text x="228" y="439.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">保存する JSON（localStorage）</text>
+<text x="228" y="459.4" font-size="14" fill="#57606a" text-anchor="middle">集計結果、取り込み日時、基準日、件数</text>
+<text x="228" y="479.4" font-size="14" fill="#57606a" text-anchor="middle">新しい順に最大 200 件</text>
+<circle cx="200" cy="390" r="11" fill="#2a5db0"/>
+<text x="200" y="394.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<rect x="52" y="538" width="352" height="64" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="228" y="565.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">前の取り込みとの差</text>
+<text x="228" y="585.4" font-size="14" fill="#57606a" text-anchor="middle">保存した結果から、開くたびに計算する</text>
+<circle cx="200" cy="516" r="11" fill="#2a5db0"/>
+<text x="200" y="520.5" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+<text x="452" y="446" font-size="14" fill="#57606a" text-anchor="start">利用者が画面から消せる</text>
+<text x="452" y="467" font-size="14" fill="#57606a" text-anchor="start">Safari は、しばらく開かないと消すことがある</text>
+<text x="452" y="488" font-size="14" fill="#57606a" text-anchor="start">別の端末・別のブラウザからは見えない</text>
+</svg>
