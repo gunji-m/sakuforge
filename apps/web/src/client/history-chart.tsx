@@ -12,6 +12,8 @@ const PLOT_HEIGHT = CHART_HEIGHT - LABEL_ROOM;
 const MIN_PART_FOR_TEXT = 18;
 /** The share of a slot a bar takes, so that a ribbon has room between two bars. */
 const BAR_SHARE = 0.5;
+/** Up to this many days, two neighbouring amounts fit side by side even on a phone. */
+const MAX_ROOMY_DAYS = 4;
 
 function round(value: number): number {
   return Math.round(value * 100) / 100;
@@ -49,6 +51,15 @@ function Swatch({ color }: { readonly color: string }) {
       <rect width="10" height="10" fill={color} />
     </svg>
   );
+}
+
+/** A day that wraps only after 年 and 月, for the narrow slots on a phone. */
+function DayLabel({ text }: { readonly text: string }) {
+  return (text.match(/[^年月日]+[年月日]/g) ?? [text]).map((part) => (
+    <span key={part} className="history-day-part">
+      {part}
+    </span>
+  ));
 }
 
 function diffClass(diff: string | null): string {
@@ -128,6 +139,9 @@ function Plot({
         const old = index < comparedIndex;
         const top = Math.min(...[...own.values()].map((box) => box.top));
         const showTotal = column.isCurrent || index === comparedIndex;
+        // Beside the bar of today, the amount ends at the edge of its own bar: on a phone two
+        // amounts in the middle of neighbouring bars would overlap.
+        const besideCurrent = count > MAX_ROOMY_DAYS && index === count - 2;
         return (
           <Fragment key={column.day}>
             {column.stack.map((part) => {
@@ -151,9 +165,9 @@ function Plot({
             {showTotal && (
               <text
                 className="history-total"
-                x={percentage(center)}
+                x={percentage(besideCurrent ? center + barWidth / 2 : center)}
                 y={round(top - 8)}
-                textAnchor="middle"
+                textAnchor={besideCurrent ? "end" : "middle"}
               >
                 {column.assetLabel}
               </text>
@@ -219,11 +233,11 @@ export function HistoryChart({
                   aria-pressed={column.day === chart.compareDay}
                   onClick={() => onCompareDayChange(column.day)}
                 >
-                  {column.dateLabel}
+                  <DayLabel text={column.dateLabel} />
                 </button>
               ) : (
                 <span className="history-day history-day-now" aria-current="date">
-                  {column.dateLabel}
+                  <DayLabel text={column.dateLabel} />
                 </span>
               )}
             </li>
@@ -242,14 +256,12 @@ export function HistoryChart({
               onMouseLeave={() => setHovered(null)}
             >
               <Swatch color={row.color} />
-              <span className="history-label">{row.label}</span>
+              <span className="history-label">
+                {row.label}
+                {hasDiff && row.tag !== null && <span className="history-tag">{row.tag}</span>}
+              </span>
               <span className="history-percent">{row.percent}%</span>
-              {hasDiff && (
-                <span className={diffClass(row.diff)}>
-                  {row.diff}
-                  {row.tag !== null && <span className="history-tag">{row.tag}</span>}
-                </span>
-              )}
+              {hasDiff && <span className={diffClass(row.diff)}>{row.diff}</span>}
             </button>
           </li>
         ))}

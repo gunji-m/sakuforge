@@ -651,6 +651,11 @@ button,
   color: var(--text-sub);
   font-size: 14px;
   line-height: 1.4;
+  text-align: center;
+}
+
+.history-day-part {
+  display: inline-block;
   white-space: nowrap;
 }
 
@@ -744,7 +749,10 @@ button.history-day[aria-pressed="true"] {
 }
 
 .history-tag {
-  margin-left: 4px;
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--text-sub);
+  font-size: 13px;
 }
 
 @media (max-width: 900px) {
@@ -763,7 +771,12 @@ button.history-day[aria-pressed="true"] {
 
 @media (max-width: 640px) {
   .history-day {
-    padding: 6px 2px;
+    padding: 6px;
+    border-radius: 12px;
+    font-size: 12px;
+  }
+
+  .history-total {
     font-size: 12px;
   }
 }

@@ -77,6 +77,12 @@ function count(markup: string, pattern: RegExp): number {
   return (markup.match(pattern) ?? []).length;
 }
 
+/** The button of a day, whose 月 and 日 are apart so that it can wrap between them. */
+function pressedDay(pressed: "true" | "false", ...parts: string[]): RegExp {
+  const label = parts.map((part) => `<span class="history-day-part">${part}</span>`).join("");
+  return new RegExp(`aria-pressed="${pressed}"[^>]*>${label}</button>`);
+}
+
 test("過去の日があるとき：日ごとの棒と、棒の間の帯と、日付のボタンが出る", () => {
   const markup = render(CURRENT, PAST);
   // Three days: three bars of two parts each, two ribbons of two sectors each.
@@ -91,8 +97,8 @@ test("過去の日があるとき：日ごとの棒と、棒の間の帯と、�
   expect(markup).toContain("11月27日");
   expect(markup).toContain("12月10日");
   // The day compared with (the day before) is pressed; the other is not.
-  expect(markup).toMatch(/aria-pressed="true"[^>]*>11月27日</);
-  expect(markup).toMatch(/aria-pressed="false"[^>]*>11月5日</);
+  expect(markup).toMatch(pressedDay("true", "11月", "27日"));
+  expect(markup).toMatch(pressedDay("false", "11月", "5日"));
   // The amounts stand above the day compared with and the current one only.
   expect(markup).toContain(">10万円<");
   expect(markup).toContain(">20万円<");
@@ -101,8 +107,8 @@ test("過去の日があるとき：日ごとの棒と、棒の間の帯と、�
 
 test("比べる日を選び直すと、その日のボタンが押された状態になり、それより前の棒と帯は薄くなる", () => {
   const markup = render(CURRENT, PAST, "2026-11-05");
-  expect(markup).toMatch(/aria-pressed="true"[^>]*>11月5日</);
-  expect(markup).toMatch(/aria-pressed="false"[^>]*>11月27日</);
+  expect(markup).toMatch(pressedDay("true", "11月", "5日"));
+  expect(markup).toMatch(pressedDay("false", "11月", "27日"));
   expect(markup).not.toContain("history-old");
   const later = render(CURRENT, PAST, "2026-11-27");
   // The oldest bar and the ribbon from it are drawn faint.
@@ -123,6 +129,25 @@ test("業種の一覧：すべての色の業種に、名前と構成比が文�
   // The difference stands beside each name when there is a day to compare with.
   expect(count(markup, /class="history-diff"/g)).toBe(2);
   expect(markup).toContain("0.00");
+});
+
+test("新しい業種の「新規」は業種名の側に付き、構成比と差の欄の幅を変えない", () => {
+  const before = computed(held("1", "100.00"));
+  const markup = render(CURRENT, [entry("2026-11-27", "100000", before)]);
+  expect(markup).toContain(
+    '<span class="history-label">合成業種2<span class="history-tag">新規</span></span>',
+  );
+  expect(markup).toContain('<span class="history-diff history-up">+40.00</span>');
+});
+
+test("日数が多いとき：今回の隣の日の金額は、棒の右端にそろえて今回の金額と離す", () => {
+  const past = ["2026-11-27", "2026-11-20", "2026-11-13", "2026-11-06"].map((day) =>
+    entry(day, "100000"),
+  );
+  expect(render(CURRENT, past)).toMatch(/text-anchor="end">10万円</);
+  // With few days there is room, and beside another day there is nothing to stand clear of.
+  expect(render(CURRENT, past.slice(0, 2))).toMatch(/text-anchor="middle">10万円</);
+  expect(render(CURRENT, past, "2026-11-13")).toMatch(/text-anchor="middle">10万円</);
 });
 
 test("初回：1日分の棒を幅いっぱいに出し、日付は選べず、差も出さない", () => {
