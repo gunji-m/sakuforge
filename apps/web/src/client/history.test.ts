@@ -506,6 +506,31 @@ test("比べる日を変えても、業種の色と並びが変わらない", ()
   });
 });
 
+test("今は8業種以内でも、過去の日に色の無い業種があれば、凡例に「その他」の行を出す", () => {
+  const past = [
+    entry("2026-12-08", { sector17: computed(held("1", "70.00"), held("2", "30.00")) }),
+    entry("2026-12-09", { sector17: computed(held("1", "100.00")) }),
+  ];
+  const current = entry("2026-12-10", { sector17: computed(held("1", "100.00"), unheld("2")) });
+  for (const [compareDay, diff] of [
+    ["2026-12-08", "-30.00"],
+    ["2026-12-09", "0.00"],
+  ] as const) {
+    const result = view(past, { current, compareDay });
+    expect(result.legend.map(({ key }) => key)).toEqual(["1", "other"]);
+    expect(result.legend.at(-1)).toMatchObject({
+      label: "その他",
+      percent: "0.00",
+      diff,
+      byDay: ["30.00", "0.00", "0.00"],
+    });
+    // Every bar has the same parts as the legend, so each part drawn has a name beside it.
+    for (const { stack } of result.columns) {
+      expect(stack.map(({ key }) => key)).toEqual(["1", "other"]);
+    }
+  }
+});
+
 test("新しい業種・なくなった業種・未分類を、業種コードで対応させる", () => {
   const before = computed(held("1", "60.00"), held(null, "40.00"));
   const now = computed(held("1", "50.00"), held("2", "50.00"));

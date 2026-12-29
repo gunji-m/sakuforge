@@ -357,6 +357,13 @@ export function historyView(input: HistoryInput): HistoryView {
   // Null for a day whose composition could not be computed.
   const compositions = days.map(({ entry }) => ratios(onAxis(entry.aggregation, axis)));
 
+  // "その他" stands in the legend and in every bar when any day shown needs it: a sector sold since
+  // is grey on the older days, and a grey part must have a name beside it. The day compared does
+  // not matter, so the rows stay the same when it changes.
+  const hasOther = [currentBySector, ...compositions].some(
+    (bySector) => bySector !== null && otherHundredths(bySector, colored) > 0,
+  );
+
   const totals = days.map(({ entry }) => shownYen(entry.aggregation.totalAssetValue));
   const tallest = totals.reduce<bigint>(
     (most, total, index) =>
@@ -383,7 +390,7 @@ export function historyView(input: HistoryInput): HistoryView {
               color: colorOf(key),
               hundredths: hundredthsOf(bySector.get(key)),
             })),
-            ...(otherSum > 0 || currentHasOther(currentBySector, colored)
+            ...(hasOther
               ? [{ key: OTHER_KEY, color: HISTORY_OTHER_COLOR, hundredths: otherSum }]
               : []),
           ]
@@ -444,7 +451,7 @@ export function historyView(input: HistoryInput): HistoryView {
     }
     const otherNow = otherHundredths(currentBySector, colored);
     const otherBefore = comparedBySector === null ? 0 : otherHundredths(comparedBySector, colored);
-    if (currentHasOther(currentBySector, colored)) {
+    if (hasOther) {
       legend.push({
         key: OTHER_KEY,
         label: OTHER_LABEL,
@@ -513,12 +520,4 @@ export function historyView(input: HistoryInput): HistoryView {
     computable: hasColors,
     ...(hasColors ? { legend, allSectors } : EMPTY_VIEW),
   };
-}
-
-/** Whether the current result has held sectors beyond the coloured ones (a row of "その他"). */
-function currentHasOther(
-  currentBySector: Map<string, SectorShare> | null,
-  colored: readonly string[],
-): boolean {
-  return currentBySector !== null && otherHundredths(currentBySector, colored) > 0;
 }
