@@ -20,12 +20,7 @@ export type SubmitOutcome =
  * (503 while the project is paused, a 5xx or 4xx that is not JSON).
  */
 export type FailureReason =
-  | "too_large"
-  | "timeout"
-  | "rate_limited"
-  | "unavailable"
-  | "network"
-  | "invalid";
+  "too_large" | "timeout" | "rate_limited" | "unavailable" | "network" | "invalid";
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
