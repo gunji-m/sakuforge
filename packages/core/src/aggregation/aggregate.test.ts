@@ -481,6 +481,12 @@ test.each([
   ).toEqual({ kind: "rejected", reason: "invalid_input" });
 });
 
+test("an invalid later row is rejected as input even after a valid row in the master", () => {
+  expect(
+    aggregateHoldings([row("1001"), row("1002", "1", "abc")], new Map([["1001", entry("1")]])),
+  ).toEqual({ kind: "rejected", reason: "invalid_input" });
+});
+
 test("throwing input getters become a fixed input rejection", () => {
   const input = {
     get stockCode(): string {
