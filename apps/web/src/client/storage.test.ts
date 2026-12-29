@@ -5,6 +5,7 @@ import {
   clearResults,
   hasStoredData,
   loadLatestResult,
+  loadResults,
   MAX_STORED_RESULTS,
   type ResultStorage,
   type SavedResult,
@@ -356,4 +357,51 @@ test("確認は、消せないブラウザでも先に出す。取り消せば�
   const accept = confirming(true, deniedWindow());
   expect(clearResults()).toBe("failed");
   expect(accept).toHaveBeenCalledTimes(1);
+});
+
+test("読める保存分をすべて、保存されている順（新しい順）で返す", () => {
+  const storage = memoryStorage();
+  save(storage, "2026-11-12T09:00:00.000Z", "1");
+  save(storage, "2026-11-12T09:05:00.000Z", "2");
+  save(storage, "2026-11-13T09:00:00.000Z", "3");
+  const totals = loadResults(storage).map(
+    ({ aggregation: { totalAssetValue } }) => totalAssetValue,
+  );
+  expect(totals).toEqual(["3", "2", "1"]);
+});
+
+test("知らない版と形の合わない保存分は飛ばし、読んでも保存文字列は変わらない", () => {
+  const future = { schemaVersion: 2, savedAt: "2026-12-01T00:00:00.000Z", next: "合成の将来の形" };
+  const broken = { schemaVersion: 1, savedAt: "2026-11-30" };
+  const text = JSON.stringify([
+    future,
+    stored("2026-11-14T00:00:00.000Z", "7"),
+    broken,
+    "合成文字列",
+    null,
+    stored(),
+  ]);
+  const storage = memoryStorage(text);
+  expect(loadResults(storage)).toEqual([stored("2026-11-14T00:00:00.000Z", "7"), stored()]);
+  expect(storage.text()).toBe(text);
+});
+
+test.each([[undefined], ["{"], ['{"results":[]}'], ['"合成文字列"'], ["[]"]])(
+  "保存分が無い・一覧として読めない（%j）なら、空の配列を返し、文字列は変わらない",
+  (text) => {
+    const storage = memoryStorage(text);
+    expect(loadResults(storage)).toEqual([]);
+    expect(storage.text()).toBe(text ?? null);
+  },
+);
+
+test("ブラウザが保存を読ませなくても、空の配列を返す", () => {
+  const refusing: ResultStorage = {
+    getItem: () => {
+      throw new DOMException("合成例外", "SecurityError");
+    },
+    setItem: () => {},
+    removeItem: () => {},
+  };
+  expect(loadResults(refusing)).toEqual([]);
 });

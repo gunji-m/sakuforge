@@ -344,6 +344,7 @@ const PORTS: Readonly<
   >
 > = {
   "src/client/storage.ts": {
+    loadResults: { params: ["storage"], ports: ["storage"] },
     loadLatestResult: { params: ["storage"], ports: ["storage"] },
     saveResult: { params: ["response", "storage"], ports: ["storage"] },
     hasStoredData: { params: ["storage"], ports: ["storage"] },
@@ -1314,6 +1315,7 @@ function check(files: Record<string, string>, ignoresAllowed?: readonly AllowedI
 /** `storage.ts` and `submit.ts` with the signatures `PORTS` lists and nothing else. */
 const PORT_FILES = {
   "src/client/storage.ts": [
+    "export function loadResults(storage = null) { return storage; }",
     "export function loadLatestResult(storage = null) { return storage; }",
     "export function saveResult(response, storage = null) { return [response, storage]; }",
     "export function hasStoredData(storage = null) { return storage; }",
