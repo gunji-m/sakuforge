@@ -139,16 +139,22 @@ const ROWS_ABOVE_DASHBOARD: readonly MapRow[] = [
 
 const VIEW_ROW: MapRow = {
   kind: "見た目だけ",
-  files: ["sector-charts.tsx", "figures.tsx", "notice-band.tsx"],
+  files: ["sector-charts.tsx", "history-chart.tsx", "figures.tsx", "notice-band.tsx"],
   apisCell: "なし。`<a>` も書かない",
-  importsCell: "react と型だけ（hook は `sector-charts.tsx` の `useState` だけ）",
+  importsCell:
+    "react と型だけ（hook は `sector-charts.tsx` と `history-chart.tsx` の `useState` だけ）",
   globals: [],
   imports: ["react", "type:*"],
   // Nothing that builds an element without JSX (`createElement`, `cloneElement`), and no hooks:
   values: { react: ["Fragment"] },
   // but the one that folds the list of sectors without holdings, which changes neither a figure
-  // nor a text (#349).
-  valuesOnly: { "sector-charts.tsx": { react: ["useState"] } },
+  // nor a text (#349), and the one that keeps which sector the comparison chart stresses (#448).
+  valuesOnly: {
+    "sector-charts.tsx": { react: ["useState"] },
+    "history-chart.tsx": { react: ["useState"] },
+  },
+  // The ribbon between two bars of the comparison chart is a `path` (#448).
+  elements: ["path"],
 };
 
 function moduleNames(rows: readonly MapRow[]): string[] {
@@ -1750,6 +1756,7 @@ test("見た目だけの部品は、画面側のどのファイルからも値�
   const views = VIEW_ROW.files.map((file) => `src/client/${file}`);
   expect(views).toEqual([
     "src/client/sector-charts.tsx",
+    "src/client/history-chart.tsx",
     "src/client/figures.tsx",
     "src/client/notice-band.tsx",
   ]);
@@ -1763,7 +1770,7 @@ test("見た目だけの部品は、画面側のどのファイルからも値�
   for (const name of [
     ...["messages", "sectors", "format", "result-view", "history", "screen-state", "api-response"],
     ...["precheck", "navigation", "footer", "dashboard", "render-failed"],
-    ...["sector-charts", "figures", "notice-band"],
+    ...["sector-charts", "history-chart", "figures", "notice-band"],
   ]) {
     expect(names).toContain(name);
   }
@@ -1975,13 +1982,14 @@ test("react と next/server から読み込める値は、行ごとに名前で�
         'import { Fragment, useEffect, useState } from "react";\nexport const F = () => <Fragment>{String([useEffect, useState])}</Fragment>;\n',
     }),
   ).toEqual(["src/client/figures.tsx: react:useEffect", "src/client/figures.tsx: react:useState"]);
-  // Of the parts that only draw, `sector-charts.tsx` alone may read a hook, and `useState` alone.
+  // Of the parts that only draw, `sector-charts.tsx` and `history-chart.tsx` alone may read a
+  // hook, and `useState` alone.
   const hooks =
     'import { Fragment, useEffect, useId, useReducer, useRef, useState } from "react";\nexport const F = () => <Fragment>{String([useEffect, useId, useReducer, useRef, useState])}</Fragment>;\n';
   const others = ["useEffect", "useId", "useReducer", "useRef"];
-  expect(check({ "src/client/sector-charts.tsx": hooks })).toEqual(
-    others.map((name) => `src/client/sector-charts.tsx: react:${name}`),
-  );
+  for (const file of ["src/client/sector-charts.tsx", "src/client/history-chart.tsx"]) {
+    expect(check({ [file]: hooks }), file).toEqual(others.map((name) => `${file}: react:${name}`));
+  }
   for (const file of ["src/client/figures.tsx", "src/client/notice-band.tsx"]) {
     expect(check({ [file]: hooks }), file).toEqual(
       [...others, "useState"].map((name) => `${file}: react:${name}`),

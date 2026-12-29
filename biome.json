@@ -342,7 +342,7 @@
                   },
                   {
                     "group": ["./*"],
-                    "importNamePattern": "Dashboard|Figures|Footer|NavLink|NoticeBand|RenderFailed|SectorCharts",
+                    "importNamePattern": "Dashboard|Figures|Footer|HistoryChart|NavLink|NoticeBand|RenderFailed|SectorCharts",
                     "message": "Only types may be imported from here (docs/design.md 2.1)."
                   }
                 ]
@@ -380,7 +380,7 @@
                   },
                   {
                     "group": ["./*", "!./navigation"],
-                    "importNamePattern": "Dashboard|Figures|Footer|NavLink|NoticeBand|RenderFailed|SectorCharts",
+                    "importNamePattern": "Dashboard|Figures|Footer|HistoryChart|NavLink|NoticeBand|RenderFailed|SectorCharts",
                     "message": "Only types may be imported from here (docs/design.md 2.1)."
                   }
                 ]
@@ -424,6 +424,7 @@
                       "!./screen-state",
                       "!./footer",
                       "!./sector-charts",
+                      "!./history-chart",
                       "!./figures",
                       "!./notice-band"
                     ],
@@ -564,7 +565,7 @@
       }
     },
     {
-      "includes": ["apps/web/src/client/sector-charts.tsx"],
+      "includes": ["apps/web/src/client/{sector-charts,history-chart}.tsx"],
       "linter": {
         "rules": {
           "style": {
@@ -590,7 +591,7 @@
                   },
                   {
                     "group": ["./*"],
-                    "importNamePattern": "Dashboard|Figures|Footer|NavLink|NoticeBand|RenderFailed|SectorCharts",
+                    "importNamePattern": "Dashboard|Figures|Footer|HistoryChart|NavLink|NoticeBand|RenderFailed|SectorCharts",
                     "message": "Only types may be imported from here (docs/design.md 2.1)."
                   }
                 ]
@@ -627,7 +628,7 @@
                   },
                   {
                     "group": ["./*"],
-                    "importNamePattern": "Dashboard|Figures|Footer|NavLink|NoticeBand|RenderFailed|SectorCharts",
+                    "importNamePattern": "Dashboard|Figures|Footer|HistoryChart|NavLink|NoticeBand|RenderFailed|SectorCharts",
                     "message": "Only types may be imported from here (docs/design.md 2.1)."
                   }
                 ]

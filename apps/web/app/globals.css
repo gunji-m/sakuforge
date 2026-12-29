@@ -560,3 +560,227 @@ button,
     display: none;
   }
 }
+
+/* The comparison chart (docs/design.md 6.8). Its sizes are lengths, not inline styles. */
+.history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 16px 24px;
+  min-width: 0;
+}
+
+.history-figure {
+  min-width: 0;
+}
+
+.history-plot {
+  display: block;
+  overflow: visible;
+}
+
+.history-part,
+.history-ribbon,
+.history-share {
+  transition:
+    opacity 0.35s,
+    fill-opacity 0.35s;
+}
+
+.history-ribbon {
+  fill-opacity: 0.32;
+}
+
+.history-part.history-old {
+  opacity: 0.3;
+}
+
+.history-ribbon.history-old {
+  fill-opacity: 0.1;
+}
+
+.history-picking .history-part:not(.history-on),
+.history-picking .history-ribbon:not(.history-on) {
+  opacity: 0.13;
+}
+
+.history-picking .history-part.history-on {
+  opacity: 1;
+}
+
+.history-picking .history-ribbon.history-on {
+  fill-opacity: 0.55;
+  opacity: 1;
+}
+
+.history-total {
+  fill: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* A light edge keeps the ratio readable on any colour of a part. */
+.history-share {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--ground);
+  stroke-linejoin: round;
+  stroke-width: 4px;
+}
+
+.history-days {
+  display: flex;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-days li {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+}
+
+.history-day {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-sub);
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+button.history-day {
+  cursor: pointer;
+}
+
+button.history-day:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+button.history-day[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--ground);
+  font-weight: 700;
+}
+
+.history-day-now {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.history-names {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 360px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-name {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.history-name:hover,
+.history-name[aria-pressed="true"] {
+  background: var(--surface);
+}
+
+.history-day:focus-visible,
+.history-name:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.history-swatch {
+  width: 14px;
+  height: 14px;
+}
+
+.history-label {
+  overflow-wrap: anywhere;
+}
+
+.history-percent {
+  min-width: 4.5em;
+  font-weight: 700;
+  text-align: right;
+}
+
+.history-diff {
+  min-width: 4.5em;
+  color: var(--text-sub);
+  text-align: right;
+}
+
+.history-diff.history-up {
+  color: #1f4a91;
+}
+
+.history-diff.history-down {
+  color: #94400f;
+}
+
+.history-tag {
+  margin-left: 4px;
+}
+
+@media (max-width: 900px) {
+  .history {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .history-names {
+    height: auto;
+  }
+
+  .history-name {
+    height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .history-day {
+    padding: 6px 2px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-part,
+  .history-ribbon,
+  .history-share,
+  .history-name {
+    transition: none;
+  }
+}
+
+/* A contrast theme replaces the ground but keeps the fill of SVG text, so follow its text colour. */
+@media (forced-colors: active) {
+  .history-total,
+  .history-share {
+    fill: CanvasText;
+  }
+}
