@@ -2,8 +2,10 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: "/"
-    # ラベルを付けない（dependencies と javascript が自動で作られるのを防ぐ）
-    labels: []
+    # 既にあるラベルを指定して、dependencies などが自動で作られるのを防ぐ。
+    # 公式の説明では `labels: []` で止められるが、2026-12-29 の PR #434・#435 では付いた。
+    labels:
+      - "分野：配備・CI"
     schedule:
       interval: monthly
     # 公開から 7 日たっていない版は PR にしない（#141）。脆弱性の修正の PR には掛からない。
@@ -34,7 +36,8 @@ updates:
 
   - package-ecosystem: github-actions
     directory: "/"
-    labels: []
+    labels:
+      - "分野：配備・CI"
     schedule:
       interval: monthly
     cooldown:
