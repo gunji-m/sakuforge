@@ -1,9 +1,8 @@
 ---
 name: 開発Issue
 about: 実装・文書・保守の変更と、確かめる作業を行う
-labels: ["開発"]
 ---
-<!-- 正本：agent-workflows の templates/github/ISSUE_TEMPLATE/development.md（同期日：2026-12-27） -->
+<!-- 正本：agent-workflows の templates/github/ISSUE_TEMPLATE/development.md（同期日：2026-12-28） -->
 
 <!-- タイトルは作業内容だけを書き、種類・状態はラベルで示す。本文には今の状態だけを書き、経緯はコメントに書く。 -->
 

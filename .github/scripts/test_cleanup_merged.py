@@ -286,7 +286,7 @@ class CleanupTest(unittest.TestCase):
         asked = [unquote(a[1]) for a in self.fake.calls if a[1].startswith(f"repos/{REPO}/issues?")]
         self.assertTrue(asked)
         self.assertTrue(all("state=closed" in p for p in asked))
-        for label in ["開発", "進行管理", "検討候補", "分野：文書・運用"]:
+        for label in ["進行管理", "分野：文書・運用"]:
             self.assertFalse(any(f"labels={label}&" in p for p in asked))
 
     def test_drops_state_and_place_labels_when_closing(self) -> None:

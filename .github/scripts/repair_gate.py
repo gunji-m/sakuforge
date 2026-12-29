@@ -25,7 +25,7 @@ REQUIRED = ("validate", "claude-review")
 FAILED = {"failure", "timed_out"}
 MAX_REPAIRS = 2
 # 「作業：本人」に替えるときに外すラベル。開発者を待つ間は、状態のラベルを付けない
-LABELS_TO_DROP = ("実装", "作業：クラウド", "作業：ローカル", "次の作業", "作業中", "保留")
+LABELS_TO_DROP = ("実装", "作業：クラウド", "次の作業", "作業中", "保留")
 ATTEMPT = re.compile(r"<!-- repair-attempt ([0-9a-f]{40}) -->")
 STOPPED = "<!-- repair-stopped {} -->"
 FOOTER = "\n\n---\n_repair.ymlによる自動コメント_"

@@ -32,7 +32,7 @@ class FakeGitHub:
         }
         self.runs = [run("validate", "failure"), run("claude-review", "success")]
         self.comments: dict[int, list[dict]] = {9: [], 7: []}
-        self.labels = ["開発", "作業中", "作業：クラウド", "実装", "分野：配備・CI"]
+        self.labels = ["作業中", "作業：クラウド", "実装", "分野：配備・CI"]
         self.writes: list[tuple[str, ...]] = []
 
     def __call__(self, *args: str) -> str:
@@ -177,7 +177,7 @@ class RepairTest(unittest.TestCase):
         self.assertEqual(self.fake.writes, [])
 
     def test_skips_labels_that_are_already_gone(self) -> None:
-        self.fake.labels = ["開発"]
+        self.fake.labels = []
         self.report()
         self.assertFalse(any("DELETE" in w for w in self.fake.writes))
 
