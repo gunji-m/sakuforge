@@ -1,8 +1,8 @@
 """自動の merge の後の片付けを行う（#334）。
 
 自動の merge は GITHUB_TOKEN の名義で行われるので、merge のときに branch が消えず、
-Closes #番号 でも Issue が閉じないことがある。定時のワークフローからこれを呼び、
-直近に merge された PR について次を行う。
+Closes #番号 でも Issue が閉じないことがある。merge の直後と定時に動く
+cleanup.yml からこれを呼び、直近に merge された PR について次を行う。
 
 - branch：PR の head の branch が残っていて、先頭が PR の head と同じで、main ではなく、
   同じ branch を使う Open の PR が無いときだけ消す
@@ -170,7 +170,7 @@ def run(repo: str, now: datetime) -> list[str]:
             body = (
                 f"PR #{number} が merge された（`{(pr.get('merge_commit_sha') or '')[:7]}`）。"
                 f"PR の本文の `Closes #{issue}` で閉じるはずだったが、自動の merge では閉じなかったので、"
-                "定時の片付け（`.github/workflows/cleanup.yml`、#334）が閉じる。"
+                "片付けのワークフロー（`.github/workflows/cleanup.yml`、#334）が閉じる。"
             )
             gh("api", f"repos/{repo}/issues/{issue}/comments", "-f", f"body={body}")
             for label in LABELS_TO_DROP:
