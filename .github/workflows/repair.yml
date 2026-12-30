@@ -96,11 +96,14 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           LOG_DIR: ${{ runner.temp }}/repair
         run: |
+          set -o pipefail
           mkdir -p "$LOG_DIR"
           gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?filter=latest&per_page=100" \
             --jq '.check_runs[] | select(.app.slug == "github-actions" and (.name == "validate" or .name == "claude-review") and (.conclusion == "failure" or .conclusion == "timed_out")) | [.name, .id] | @tsv' |
             while IFS=$'\t' read -r name id; do
-              gh api "repos/$REPO/actions/jobs/$id/logs" | tail -n 600 > "$LOG_DIR/$name.log"
+              # 記録には色付けの制御文字が入る。指定が無いと、ghは何も出力しない
+              gh api --allow-escape-sequences "repos/$REPO/actions/jobs/$id/logs" | tail -n 600 > "$LOG_DIR/$name.log"
+              test -s "$LOG_DIR/$name.log"
             done
           ls -l "$LOG_DIR"
 
