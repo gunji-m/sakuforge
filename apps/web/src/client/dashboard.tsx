@@ -9,15 +9,22 @@ import {
   useRef,
   useState,
 } from "react";
-import { Figures } from "./figures";
 import { Footer } from "./footer";
+import { historyView } from "./history";
+import { Comparison } from "./history-chart";
 import { asOfMonthEnd, importedLine, MESSAGES } from "./messages";
 import { NoticeBand } from "./notice-band";
 import { precheckFile } from "./precheck";
 import { type AsOfParts, type ResultView, resultView, type SectorAxis } from "./result-view";
-import { chartNotes, INITIAL_STATE, noticeView, reduce } from "./screen-state";
-import { SectorCharts } from "./sector-charts";
-import { clearResults, hasStoredData, loadLatestResult, saveResult } from "./storage";
+import {
+  chartNotes,
+  comparisonTexts,
+  INITIAL_STATE,
+  noticeView,
+  reduce,
+  type ShownResult,
+} from "./screen-state";
+import { clearResults, hasStoredData, loadResults, type StoredResult, saveResult } from "./storage";
 import { submitCsv } from "./submit";
 
 function asOfText({ year, month }: AsOfParts): string {
@@ -25,23 +32,40 @@ function asOfText({ year, month }: AsOfParts): string {
 }
 
 /**
- * The figures and the charts of a shown result. It is drawn only while a result is shown, so the
- * chosen axis lives as long as a result does: another import keeps it, and clearing the stored
- * results puts it back to the 17 sectors.
+ * The figures and the comparison chart of a shown result. It is drawn only while a result is
+ * shown, so the chosen axis lives as long as a result does: another import keeps it, and clearing
+ * the stored results puts it back to the 17 sectors. The day compared with belongs to one import:
+ * it is kept with the time of that import, so another import starts again at the day before.
  */
-function Result({ figures }: { readonly figures: ResultView }) {
+export function Result({
+  figures,
+  result,
+  past,
+}: {
+  readonly figures: ResultView;
+  readonly result: ShownResult;
+  readonly past: readonly StoredResult[];
+}) {
   const [axis, setAxis] = useState<SectorAxis>("sector17");
-  const composition = figures.sectors[axis];
+  const [chosen, setChosen] = useState<{ readonly savedAt: string; readonly day: string } | null>(
+    null,
+  );
+  const chart = historyView({
+    current: { savedAt: result.savedAt, aggregation: result.aggregation },
+    past,
+    compareDay: chosen?.savedAt === result.savedAt ? chosen.day : null,
+    axis,
+  });
   return (
-    <>
-      <Figures figures={figures} />
-      <SectorCharts
-        composition={composition}
-        notes={chartNotes(composition.status, figures.unknownCount)}
-        axis={axis}
-        onAxisChange={setAxis}
-      />
-    </>
+    <Comparison
+      figures={figures}
+      chart={chart}
+      texts={comparisonTexts(chart)}
+      notes={chartNotes(chart.computable, figures.unknownCount)}
+      axis={axis}
+      onAxisChange={setAxis}
+      onCompareDayChange={(day) => setChosen({ savedAt: result.savedAt, day })}
+    />
   );
 }
 
@@ -53,10 +77,14 @@ export function Dashboard() {
   const focusedPageRef = useRef<Element | null>(null);
   // Whether the browser keeps anything, including data this version cannot show.
   const [stored, setStored] = useState(false);
+  // The results the browser keeps, newest first, which the comparison chart sets beside the shown one.
+  const [past, setPast] = useState<readonly StoredResult[]>([]);
 
   // Stored results exist only in the browser, so they are read after the first render.
   useEffect(() => {
-    dispatch({ type: "restored", stored: loadLatestResult() });
+    const all = loadResults();
+    dispatch({ type: "restored", stored: all[0] ?? null });
+    setPast(all);
     setStored(hasStoredData());
   }, []);
 
@@ -90,6 +118,7 @@ export function Dashboard() {
       if (outcome.kind === "response" && outcome.response.result === "aggregated") {
         focusedPageRef.current = input.matches(":focus") ? input.closest(".page") : null;
         dispatch({ type: "finished", outcome, saved: saveResult(outcome.response) });
+        setPast(loadResults());
         setStored(hasStoredData());
       } else {
         dispatch({ type: "finished", outcome });
@@ -105,6 +134,7 @@ export function Dashboard() {
     if (outcome === "cancelled") return;
     focusedPageRef.current = button.matches(":focus") ? button.closest(".page") : null;
     dispatch({ type: "cleared", ok: outcome === "cleared" });
+    setPast(loadResults());
     setStored(hasStoredData());
   }
 
@@ -192,7 +222,9 @@ export function Dashboard() {
             )}
           </section>
         )}
-        {figures !== null && <Result figures={figures} />}
+        {figures !== null && result !== null && (
+          <Result figures={figures} result={result} past={past} />
+        )}
       </main>
       <Footer showStorageNote={result !== null} />
     </div>

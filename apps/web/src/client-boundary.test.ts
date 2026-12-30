@@ -139,18 +139,15 @@ const ROWS_ABOVE_DASHBOARD: readonly MapRow[] = [
 
 const VIEW_ROW: MapRow = {
   kind: "見た目だけ",
-  files: ["sector-charts.tsx", "history-chart.tsx", "figures.tsx", "notice-band.tsx"],
+  files: ["history-chart.tsx", "notice-band.tsx"],
   apisCell: "なし。`<a>` も書かない",
-  importsCell:
-    "react と型だけ（hook は `sector-charts.tsx` と `history-chart.tsx` の `useState` だけ）",
+  importsCell: "react と型だけ（hook は `history-chart.tsx` の `useState` だけ）",
   globals: [],
   imports: ["react", "type:*"],
   // Nothing that builds an element without JSX (`createElement`, `cloneElement`), and no hooks:
   values: { react: ["Fragment"] },
-  // but the one that folds the list of sectors without holdings, which changes neither a figure
-  // nor a text (#349), and the one that keeps which sector the comparison chart stresses (#448).
+  // but the one that keeps which sector the comparison chart stresses (#448).
   valuesOnly: {
-    "sector-charts.tsx": { react: ["useState"] },
     "history-chart.tsx": { react: ["useState"] },
   },
   // The ribbon between two bars of the comparison chart is a `path` (#448).
@@ -1345,17 +1342,17 @@ test("地図のとおりのファイルは通る", () => {
         '  return <a href="/">{children}{MESSAGES.reload}</a>;',
         "}",
       ].join("\n"),
-      "src/client/figures.tsx": [
+      "src/client/notice-band.tsx": [
         'import { Fragment } from "react";',
         'import type { Finding } from "./api-response";',
         "export function Figures({ finding }: { readonly finding: Finding }) {",
         '  return <Fragment><p className="figure">{finding.code}</p></Fragment>;',
         "}",
       ].join("\n"),
-      "src/client/sector-charts.tsx": [
+      "src/client/history-chart.tsx": [
         '"use client";',
         'import { Fragment, useState } from "react";',
-        "export function SectorCharts({ rows }: { readonly rows: readonly string[] }) {",
+        "export function HistoryChart({ rows }: { readonly rows: readonly string[] }) {",
         "  const [open, setOpen] = useState(false);",
         '  return <Fragment><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{rows}</button></Fragment>;',
         "}",
@@ -1363,14 +1360,14 @@ test("地図のとおりのファイルは通る", () => {
       "src/client/dashboard.tsx": [
         '"use client";',
         'import { useState } from "react";',
-        'import { Figures } from "./figures";',
+        'import { HistoryChart } from "./history-chart";',
         'import { Link } from "./navigation";',
-        'import { SectorCharts } from "./sector-charts";',
+        'import { Figures } from "./notice-band";',
         'import { submitCsv } from "./submit";',
         "export function Dashboard() {",
         '  const [code] = useState("a");',
         "  const onChange = (file: File) => submitCsv(file);",
-        '  return <main><noscript><p>x</p></noscript><input type="file" onChange={() => onChange} /><Figures finding={{ code }} /><SectorCharts rows={[code]} /><Link>x</Link></main>;',
+        '  return <main><noscript><p>x</p></noscript><input type="file" onChange={() => onChange} /><Figures finding={{ code }} /><HistoryChart rows={[code]} /><Link>x</Link></main>;',
         "}",
       ].join("\n"),
       "app/page.tsx": [
@@ -1420,10 +1417,10 @@ test("今のコードにある名前（引数の action、変数の open、コ�
 test("見た目だけのファイルに fetch を書くと見つける", () => {
   expect(
     check({
-      "src/client/figures.tsx":
+      "src/client/notice-band.tsx":
         'export function Figures() { void fetch("/api/inspect"); return <p>x</p>; }\n',
     }),
-  ).toEqual(["src/client/figures.tsx: global:fetch"]);
+  ).toEqual(["src/client/notice-band.tsx: global:fetch"]);
 });
 
 test("グローバルの出口を、ブラウザのものも Node のものも、書き方によらず見つける", () => {
@@ -1499,8 +1496,8 @@ test("グローバルの名前を書かずに、手元の値から辿る道を�
   ];
   for (const [handler, expected] of cases) {
     const source = `export const F = () => <button type="button" onClick={${handler}} />;\n`;
-    expect(check({ "src/client/figures.tsx": source }), handler).toEqual(
-      expected.map((rule) => `src/client/figures.tsx: ${rule}`),
+    expect(check({ "src/client/notice-band.tsx": source }), handler).toEqual(
+      expected.map((rule) => `src/client/notice-band.tsx: ${rule}`),
     );
   }
   // The row that may use the global keeps its path, and a key of an object literal is no read.
@@ -1586,7 +1583,7 @@ test("つなぎ役が、選ばれたファイルの中身を読む呼び出し�
 test("ファイルの中身を読む呼び出しは、どのファイルでも見つける（submit.ts の response.text() を 1 回だけ通す）", () => {
   // Every file of the map; the two files of `PORTS` need their functions and come further down.
   const files = [...ROW_OF.keys()].filter((path) => !(path in PORTS));
-  for (const file of ["src/client/dashboard.tsx", "src/client/figures.tsx", "app/page.tsx"]) {
+  for (const file of ["src/client/dashboard.tsx", "src/client/notice-band.tsx", "app/page.tsx"]) {
     expect(files).toContain(file);
   }
   expect(files).toHaveLength(ROW_OF.size - 2);
@@ -1735,8 +1732,10 @@ test("許していない import を、書き方によらず見つける", () => 
   // A package is matched by its whole name, also in a row that may import `react`.
   for (const name of ["react-dom", "react/jsx-runtime"]) {
     expect(
-      check({ "src/client/figures.tsx": `import { x } from "${name}";\nexport const f = x;\n` }),
-    ).toEqual([`src/client/figures.tsx: import:${name}`]);
+      check({
+        "src/client/notice-band.tsx": `import { x } from "${name}";\nexport const f = x;\n`,
+      }),
+    ).toEqual([`src/client/notice-band.tsx: import:${name}`]);
   }
   // `navigation` is for `footer.tsx` alone, not for the other files of its row.
   const navigation = { "src/client/navigation.tsx": "export const Link = () => null;\n" };
@@ -1754,12 +1753,7 @@ test("許していない import を、書き方によらず見つける", () => 
 
 test("見た目だけの部品は、画面側のどのファイルからも値を読み込めない（型だけは通る）", () => {
   const views = VIEW_ROW.files.map((file) => `src/client/${file}`);
-  expect(views).toEqual([
-    "src/client/sector-charts.tsx",
-    "src/client/history-chart.tsx",
-    "src/client/figures.tsx",
-    "src/client/notice-band.tsx",
-  ]);
+  expect(views).toEqual(["src/client/history-chart.tsx", "src/client/notice-band.tsx"]);
   // Every other file of `src/client/` in the map, with one value and one type to read. The file
   // only tests read has a rule of its own (`test-only:`), with a test further down.
   const targets = [...ROW_OF.keys()].filter(
@@ -1770,7 +1764,7 @@ test("見た目だけの部品は、画面側のどのファイルからも値�
   for (const name of [
     ...["messages", "sectors", "format", "result-view", "history", "screen-state", "api-response"],
     ...["precheck", "navigation", "footer", "dashboard", "render-failed"],
-    ...["sector-charts", "history-chart", "figures", "notice-band"],
+    ...["history-chart", "notice-band"],
   ]) {
     expect(names).toContain(name);
   }
@@ -1815,14 +1809,19 @@ test("見た目だけの部品は、画面側のどのファイルからも値�
 test("リンクの要素と、一覧に無い要素を見つける", () => {
   expect(
     check({
-      "src/client/figures.tsx":
+      "src/client/notice-band.tsx":
         'export function Figures() { return <p><a href="https://example.com/">x</a></p>; }\n',
     }),
-  ).toEqual(["src/client/figures.tsx: attribute:href", "src/client/figures.tsx: element:a"]);
+  ).toEqual([
+    "src/client/notice-band.tsx: attribute:href",
+    "src/client/notice-band.tsx: element:a",
+  ]);
   for (const element of ["script", "iframe", "form", "img", "link", "object", "noscript"]) {
     expect(
-      check({ "src/client/figures.tsx": `export const F = () => <${element}></${element}>;\n` }),
-    ).toEqual([`src/client/figures.tsx: element:${element}`]);
+      check({
+        "src/client/notice-band.tsx": `export const F = () => <${element}></${element}>;\n`,
+      }),
+    ).toEqual([`src/client/notice-band.tsx: element:${element}`]);
   }
 });
 
@@ -1830,7 +1829,7 @@ test("noscript と input を書けるのは dashboard.tsx だけ", () => {
   const source = 'export const F = () => <p><noscript>x</noscript><input type="file" /></p>;\n';
   expect(check({ "src/client/dashboard.tsx": source })).toEqual([]);
   for (const file of [
-    ...["src/client/figures.tsx", "src/client/notice-band.tsx", "src/client/sector-charts.tsx"],
+    ...["src/client/notice-band.tsx", "src/client/history-chart.tsx"],
     ...["src/client/navigation.tsx", "src/client/footer.tsx", "src/client/render-failed.tsx"],
     ...["app/page.tsx", "app/layout.tsx", "app/not-found.tsx", "app/error.tsx"],
   ]) {
@@ -1846,8 +1845,8 @@ test("noscript と input を書けるのは dashboard.tsx だけ", () => {
 });
 
 test("要素名を変数やメンバーで書いた JSX を見つける（部品として書けるのは、import・関数・クラス・引数だけ）", () => {
-  const view = (body: string) => check({ "src/client/figures.tsx": `${body}\n` });
-  const at = (rule: string) => `src/client/figures.tsx: ${rule}`;
+  const view = (body: string) => check({ "src/client/notice-band.tsx": `${body}\n` });
+  const at = (rule: string) => `src/client/notice-band.tsx: ${rule}`;
   for (const body of [
     'const Tag = "style";\nexport const F = () => <Tag>x</Tag>;',
     "let Tag = () => null;\nexport const F = () => <Tag />;",
@@ -1859,7 +1858,7 @@ test("要素名を変数やメンバーで書いた JSX を見つける（部品
     expect(
       check({
         "src/client/api-response.ts": "export interface Finding { readonly code: string }\n",
-        "src/client/figures.tsx": `${body}\n`,
+        "src/client/notice-band.tsx": `${body}\n`,
       }),
       body,
     ).toEqual([at("element:(variable)")]);
@@ -1902,8 +1901,8 @@ test("見張る属性（dangerouslySetInnerHTML、style、ref、href、src な�
   ];
   for (const [jsx, expected] of cases) {
     const source = `const Part = (props: object) => <p>{String(props)}</p>;\nexport const F = () => ${jsx};\n`;
-    expect(check({ "src/client/figures.tsx": source }), jsx).toEqual([
-      `src/client/figures.tsx: ${expected}`,
+    expect(check({ "src/client/notice-band.tsx": source }), jsx).toEqual([
+      `src/client/notice-band.tsx: ${expected}`,
     ]);
   }
   // A local name `src` and the `src` in a path are not the attribute.
@@ -1978,19 +1977,21 @@ test("保存と送信の関数の形が、テストの中の表と違うと落�
 test("react と next/server から読み込める値は、行ごとに名前で決まっている（hook、createElement、after）", () => {
   expect(
     check({
-      "src/client/figures.tsx":
+      "src/client/notice-band.tsx":
         'import { Fragment, useEffect, useState } from "react";\nexport const F = () => <Fragment>{String([useEffect, useState])}</Fragment>;\n',
     }),
-  ).toEqual(["src/client/figures.tsx: react:useEffect", "src/client/figures.tsx: react:useState"]);
-  // Of the parts that only draw, `sector-charts.tsx` and `history-chart.tsx` alone may read a
-  // hook, and `useState` alone.
+  ).toEqual([
+    "src/client/notice-band.tsx: react:useEffect",
+    "src/client/notice-band.tsx: react:useState",
+  ]);
+  // Of the parts that only draw, `history-chart.tsx` alone may read a hook, and `useState` alone.
   const hooks =
     'import { Fragment, useEffect, useId, useReducer, useRef, useState } from "react";\nexport const F = () => <Fragment>{String([useEffect, useId, useReducer, useRef, useState])}</Fragment>;\n';
   const others = ["useEffect", "useId", "useReducer", "useRef"];
-  for (const file of ["src/client/sector-charts.tsx", "src/client/history-chart.tsx"]) {
+  for (const file of ["src/client/history-chart.tsx"]) {
     expect(check({ [file]: hooks }), file).toEqual(others.map((name) => `${file}: react:${name}`));
   }
-  for (const file of ["src/client/figures.tsx", "src/client/notice-band.tsx"]) {
+  for (const file of ["src/client/notice-band.tsx"]) {
     expect(check({ [file]: hooks }), file).toEqual(
       [...others, "useState"].map((name) => `${file}: react:${name}`),
     );
@@ -2003,19 +2004,19 @@ test("react と next/server から読み込める値は、行ごとに名前で�
   ).toEqual(["src/client/navigation.tsx: react:useState"]);
   expect(
     check({
-      "src/client/figures.tsx":
+      "src/client/notice-band.tsx":
         'import * as React from "react";\nexport const F = () => String(React);\n',
     }),
-  ).toEqual(["src/client/figures.tsx: react:*"]);
+  ).toEqual(["src/client/notice-band.tsx: react:*"]);
   expect(
     check({
-      "src/client/figures.tsx":
+      "src/client/notice-band.tsx":
         'import React from "react";\nexport const F = () => String(React);\n',
     }),
-  ).toEqual(["src/client/figures.tsx: react:*"]);
+  ).toEqual(["src/client/notice-band.tsx: react:*"]);
   // Building an element without JSX would get around the lists of elements and attributes.
   for (const name of ["createElement", "cloneElement", "createFactory", "isValidElement", "lazy"]) {
-    for (const file of ["src/client/figures.tsx", "src/client/dashboard.tsx"]) {
+    for (const file of ["src/client/notice-band.tsx", "src/client/dashboard.tsx"]) {
       const source = `import { ${name} } from "react";\nexport const f = ${name};\n`;
       expect(check({ [file]: source }), `${file} ${name}`).toEqual([`${file}: react:${name}`]);
     }
@@ -2061,8 +2062,10 @@ test("biome-ignore は、どこに書いても拾い、一覧に無いものは�
     check({ "src/client/format.ts": "/* biome-ignore-all lint: synthetic */\nexport {};\n" }),
   ).toEqual(["src/client/format.ts: biome-ignore:lint"]);
   expect(
-    check({ "src/client/figures.tsx": "export const F = () => <p>{/* biome-ignore */}</p>;\n" }),
-  ).toEqual(["src/client/figures.tsx: biome-ignore:(no rule)"]);
+    check({
+      "src/client/notice-band.tsx": "export const F = () => <p>{/* biome-ignore */}</p>;\n",
+    }),
+  ).toEqual(["src/client/notice-band.tsx: biome-ignore:(no rule)"]);
 });
 
 test("テスト以外のファイルが、テストとテスト専用のファイルを読み込むと見つける", () => {
@@ -2133,10 +2136,10 @@ test("既知の例外は、一覧に無い違反でも、一覧にあるのに�
   expect(compareWithKnown(["src/client/dashboard.tsx: global:fetch"], known)).toEqual([]);
   expect(
     compareWithKnown(
-      ["src/client/dashboard.tsx: global:fetch", "src/client/figures.tsx: global:fetch (×2)"],
+      ["src/client/dashboard.tsx: global:fetch", "src/client/notice-band.tsx: global:fetch (×2)"],
       known,
     ),
-  ).toEqual(["src/client/figures.tsx: global:fetch (×2)"]);
+  ).toEqual(["src/client/notice-band.tsx: global:fetch (×2)"]);
   expect(compareWithKnown([], known)).toEqual([
     "src/client/dashboard.tsx: global:fetch (listed as a known exception, but not found)",
   ]);
