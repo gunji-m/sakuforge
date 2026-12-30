@@ -96,7 +96,7 @@ API と読み込み先は、使えないものとして扱います。
 | つなぎ役 | `dashboard.tsx` | DOM のイベントと、選ばれた `File` の名前と大きさ（中身は読まない）、取り込みの `<input>` のフォーカスを見て移すこと（`matches`・`closest`・`querySelector`・`focus`）、`<noscript>` 要素、`<input>` 要素 | 上の全部と、見た目の部品 |
 | つなぎ役（ブラウザ側） | `render-failed.tsx`、`app/error.tsx`、`app/global-error.tsx` | なし | `navigation`、`messages`、`render-failed`、CSS |
 | つなぎ役（サーバー側の部品） | `app/page.tsx`、`app/layout.tsx`、`app/not-found.tsx` | なし。サーバー側の出口（`process.env`、`next/headers`、Node の `fetch`、`fs`）も使わない | `navigation`、`messages`、`dashboard`、`next/server`、`next` と `react` の型、CSS |
-| 見た目だけ | `sector-charts.tsx`、`figures.tsx`、`notice-band.tsx` | なし。`<a>` も書かない | react と型だけ（hook は `sector-charts.tsx` の `useState` だけ） |
+| 見た目だけ | `sector-charts.tsx`、`history-chart.tsx`、`figures.tsx`、`notice-band.tsx` | なし。`<a>` も書かない | react と型だけ（hook は `sector-charts.tsx` と `history-chart.tsx` の `useState` だけ） |
 | テスト専用 | `test-data.ts` | なし | なし。テスト以外から import しない |
 
 <details>
@@ -173,7 +173,7 @@ API と読み込み先は、使えないものとして扱います。
   `import()`、`export ... from` も同じに見て、辿れない相対パスは落とす
 - **`react` と `next/server` から読み込む値**：パッケージを import できる行でも、値は名前の許す一覧で見る。
   `react` は、「見た目だけ」と `navigation.tsx` が `Fragment` だけ、`dashboard.tsx` が `Fragment` と今使っている hook
-  （`useEffect`、`useId`、`useReducer`、`useRef`、`useState`）。「見た目だけ」のうち `sector-charts.tsx` だけは、
+  （`useEffect`、`useId`、`useReducer`、`useRef`、`useState`）。「見た目だけ」のうち `sector-charts.tsx` と `history-chart.tsx` だけは、
   `useState` も読み込める。`next/server` は `connection` だけ。JSX を使わずに
   要素を作る `createElement` や `cloneElement`、応答の後で動く `after` は、どの行でも落ちる。既定の import と
   `import * as` も落とす。型の import は数えない
@@ -209,7 +209,9 @@ API と読み込み先は、使えないものとして扱います。
   引数を付けて呼んでいないこと。関数を値として渡すことも落とす。どの引数が差し替えの口かは、テストの中の表に
   持ち、関数の形が表と違うと落ちる
 - **React の hook**：「見た目だけ」のファイルは、上の `react` の値の一覧で hook を読み込めない。
-  `sector-charts.tsx` の `useState` だけを通す（保有の無い業種の折りたたみ。数字も文言も変えない表示の切り替え）
+  `sector-charts.tsx` と `history-chart.tsx` の `useState` だけを通す（保有の無い業種の折りたたみと、比較の図で
+  強調する業種の選び。数字も文言も変えない表示の切り替え）。`history-chart.tsx` の帯は `path` 要素で描くので、
+  「見た目だけ」は `path` も書ける
 - **そのほか**：構文として読めないファイル、`"use client"` 以外の指示（`"use server"` など）、型だけでは済まない
   TypeScript の書き方（`enum`、`namespace`）は落とす
 
