@@ -137,7 +137,9 @@ test("評価額の合計が 0 のとき：図を出さず、構成を計算で�
   expect(compared).toContain(MESSAGES.notComputable);
   expect(compared).not.toContain("history-plot");
   expect(compared).toContain("11月27日から 100,000円（-100.0%）減りました。");
-  expect(compared).toContain("損益ではありません。");
+  // The meaning of the difference stays; the guide to choose a day goes with the days.
+  expect(compared).toContain(MESSAGES.compareNoteWithoutChart);
+  expect(compared).not.toContain("日付を選ぶと");
 });
 
 test("未知の証券コードがあるとき：件数だけの文を図の上に出す", () => {

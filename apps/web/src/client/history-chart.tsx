@@ -11,7 +11,7 @@ const AXES: readonly { readonly axis: SectorAxis; readonly label: string }[] = [
 ];
 
 /** The height of the drawing in pixels; the list of sectors is as tall (`.history-names`). */
-const CHART_HEIGHT = 360;
+const CHART_HEIGHT = 308;
 /** The room above the tallest bar for its amount. */
 const LABEL_ROOM = 30;
 const PLOT_HEIGHT = CHART_HEIGHT - LABEL_ROOM;
@@ -320,16 +320,21 @@ export function Comparison({
     <section className="comparison" aria-label="集計結果">
       <div className="figures">
         <div className="card">
-          <h2>評価額の合計</h2>
+          <div className="figure-head">
+            <h2>評価額の合計</h2>
+            <p className="figure-note">保有株数 × 現在値の合計（{rowsScanned} 行）</p>
+          </div>
           <p className="figure-value">
             <Yen amount={totalAssetValue} />
           </p>
           <Sentence text={texts.total} />
           <Sentence text={texts.moved} />
-          <p className="figure-note">保有株数 × 現在値の合計（{rowsScanned} 行）</p>
         </div>
         <div className="card">
-          <h2>年間配当見込み（税引前）</h2>
+          <div className="figure-head">
+            <h2>年間配当見込み（税引前）</h2>
+            <p className="figure-note">保有株数 × 予想1株配当の合計</p>
+          </div>
           <p className="figure-value">
             <Yen
               amount={
@@ -344,7 +349,6 @@ export function Comparison({
             )}
           </p>
           <Sentence text={texts.dividend} />
-          <p className="figure-note">保有株数 × 予想1株配当の合計</p>
         </div>
       </div>
       <div className="card-outline comparison-card">

@@ -279,6 +279,12 @@ export interface ComparisonTexts {
   readonly allSectorsNote: string;
 }
 
+/** Without the chart there is no day to choose, so only the meaning of the difference is said. */
+function compareNote(chart: HistoryView): string | null {
+  if (chart.comparison === null) return null;
+  return chart.computable ? MESSAGES.compareNote : MESSAGES.compareNoteWithoutChart;
+}
+
 export function comparisonTexts(chart: HistoryView): ComparisonTexts {
   const { comparison } = chart;
   return {
@@ -290,7 +296,7 @@ export function comparisonTexts(chart: HistoryView): ComparisonTexts {
       comparison === null ? null : movedSectors(comparison.mostIncreased, comparison.mostDecreased),
     dividend:
       comparison === null ? null : dividendDifference(comparison.dateLabel, comparison.dividend),
-    note: comparison === null ? null : MESSAGES.compareNote,
+    note: compareNote(chart),
     allSectors: MESSAGES.allSectors,
     allSectorsNote: MESSAGES.allSectorsNote,
   };

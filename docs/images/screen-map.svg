@@ -24,7 +24,7 @@
 <text x="150" y="219.4" font-size="14" fill="#57606a" text-anchor="middle">金額や日付の書き方を整える</text>
 <rect x="40" y="252" width="220" height="84" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
 <text x="150" y="279.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">見た目だけ</text>
-<text x="150" y="299.4" font-size="14" fill="#57606a" text-anchor="middle">history-chart.tsx ほか 1 つ</text>
+<text x="150" y="299.4" font-size="14" fill="#57606a" text-anchor="middle">history-chart.tsx など</text>
 <text x="150" y="319.4" font-size="14" fill="#57606a" text-anchor="middle">受け取った値を並べる</text>
 <rect x="40" y="352" width="220" height="84" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
 <text x="150" y="379.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">免責・文言</text>

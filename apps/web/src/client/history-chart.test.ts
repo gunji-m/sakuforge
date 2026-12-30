@@ -197,7 +197,7 @@ test("棒と帯は、横を割合（%）、縦を画素で指定し、style 属�
   const markup = render(CURRENT, PAST);
   expect(markup).not.toContain("style=");
   expect(markup).toMatch(/<rect class="history-part"[^>]* x="[0-9.]+%" y="[0-9.]+"/);
-  expect(markup).toMatch(/<svg x="[0-9.]+%" y="0" width="[0-9.]+%" height="360"/);
+  expect(markup).toMatch(/<svg x="[0-9.]+%" y="0" width="[0-9.]+%" height="308"/);
   const source = readFileSync(join(WEB_ROOT, "src/client/history-chart.tsx"), "utf8");
   expect(source).not.toMatch(/\bstyle=/);
 });

@@ -203,6 +203,13 @@ button,
   gap: 16px;
 }
 
+.figure-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+}
+
 .figure-value {
   margin: 6px 0 0;
   font-size: 30px;
@@ -218,7 +225,7 @@ button,
 }
 
 .figure-note {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--text-sub);
   font-size: 12px;
 }
@@ -304,10 +311,6 @@ button,
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-}
-
-.comparison-card .figure-note {
-  margin: 0;
 }
 
 .history-all summary {
@@ -524,7 +527,7 @@ button.history-day[aria-pressed="true"] {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  height: 360px;
+  height: 308px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -536,7 +539,7 @@ button.history-day[aria-pressed="true"] {
   gap: 10px;
   align-items: center;
   width: 100%;
-  height: 36px;
+  height: 34px;
   padding: 0 10px;
   border: 0;
   border-radius: 10px;

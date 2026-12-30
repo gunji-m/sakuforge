@@ -39,6 +39,7 @@ export const MESSAGES = {
   firstImport: "次に取り込むと、ここに変化が表示されます。",
   compareNote:
     "日付を選ぶと、比べる日が変わります。売買で増減した分も含みます。損益ではありません。",
+  compareNoteWithoutChart: "売買で増減した分も含みます。損益ではありません。",
   allSectors: "すべての業種を見る",
   allSectorsNote: "銘柄の業種分類が変わると、売買がなくても割合が変わることがあります。",
 } as const;
