@@ -17,14 +17,14 @@ test.each([
     "11月27日から 1,000円（-0.5%）減りました。",
   ],
   // The rate cannot be made when the earlier total was 0: the sentence goes without it.
-  [{ diff: "+1,000", rate: "—", direction: "increase" }, "11月27日から 1,000円増えました。"],
+  [{ diff: "+1,000", rate: null, direction: "increase" }, "11月27日から 1,000円増えました。"],
   [{ diff: "0", rate: "0.0", direction: "same" }, "11月27日から変わっていません。"],
 ])("評価額の変化の文：%j", (change, sentence) => {
   expect(totalChange(DATE, change)).toBe(sentence);
 });
 
 test("評価額の差を出せないときは、文を出さない", () => {
-  expect(totalChange(DATE, { diff: "—", rate: "—", direction: "unknown" })).toBeNull();
+  expect(totalChange(DATE, { diff: "—", rate: null, direction: "unknown" })).toBeNull();
 });
 
 test("割合が動いた業種の文は、片方だけなら片方だけ、無ければ出さない", () => {

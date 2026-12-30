@@ -10,7 +10,13 @@ import {
   totalChange,
   unknownIncluded,
 } from "./messages";
-import { asOfParts, groupFindings, omittedFindingCount, unknownCodeCount } from "./result-view";
+import {
+  asOfParts,
+  groupFindings,
+  MISSING,
+  omittedFindingCount,
+  unknownCodeCount,
+} from "./result-view";
 import type { SavedResult, StoredResult } from "./storage";
 import type { FailureReason, SubmitOutcome } from "./submit";
 
@@ -285,13 +291,18 @@ function compareNote(chart: HistoryView): string | null {
   return chart.computable ? MESSAGES.compareNote : MESSAGES.compareNoteWithoutChart;
 }
 
+function totalSentence({
+  dateLabel,
+  assetValue,
+}: NonNullable<HistoryView["comparison"]>): string | null {
+  const rate = assetValue.rate === MISSING ? null : assetValue.rate;
+  return totalChange(dateLabel, { ...assetValue, rate });
+}
+
 export function comparisonTexts(chart: HistoryView): ComparisonTexts {
   const { comparison } = chart;
   return {
-    total:
-      comparison === null
-        ? MESSAGES.firstImport
-        : totalChange(comparison.dateLabel, comparison.assetValue),
+    total: comparison === null ? MESSAGES.firstImport : totalSentence(comparison),
     moved:
       comparison === null ? null : movedSectors(comparison.mostIncreased, comparison.mostDecreased),
     dividend:

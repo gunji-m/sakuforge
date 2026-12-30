@@ -1,5 +1,4 @@
 import type { DividendChange, MovedSectorView } from "./history";
-import { MISSING } from "./result-view";
 
 /** Fixed texts the screen owns (docs/design.md 6.5). API messages are shown as received. */
 export const MESSAGES = {
@@ -49,16 +48,16 @@ const WORDS_OF_CHANGE = { increase: "増えました", decrease: "減りまし�
 /**
  * The change of the total against the day compared with (docs/design.md 6.8). The amount and the
  * rate come signed from `history.ts`; the sentence writes the direction in words and keeps the
- * sign of the rate. A rate that could not be made (the earlier total was 0) is left out.
+ * sign of the rate. A rate that could not be made (the earlier total was 0) is null and left out.
  */
 export function totalChange(
   date: string,
-  change: { readonly diff: string; readonly rate: string; readonly direction: string },
+  change: { readonly diff: string; readonly rate: string | null; readonly direction: string },
 ): string | null {
   if (change.direction === "same") return `${date}から変わっていません。`;
   if (change.direction !== "increase" && change.direction !== "decrease") return null;
   const amount = change.diff.replace(/^[+-]/, "");
-  const rate = change.rate === MISSING ? "" : `（${change.rate}%）`;
+  const rate = change.rate === null ? "" : `（${change.rate}%）`;
   return `${date}から ${amount}円${rate}${WORDS_OF_CHANGE[change.direction]}。`;
 }
 
