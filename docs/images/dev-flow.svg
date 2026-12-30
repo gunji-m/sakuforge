@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 572" width="960" height="572" role="img" aria-labelledby="t d" font-family="'Noto Sans JP','Hiragino Sans','Yu Gothic',Meiryo,'IPAPGothic',sans-serif">
 <title id="t">Issue から main に入るまでの、担当ごとの流れ</title>
-<desc id="d">本人が Issue を書く。そのあとの道は 2 つある。本人に頼まれた AI が本人の名義で PR を出す道と、本人が『実装』ラベルを付け、実装役のボットがボットの名義で PR を出す道。PR を開くと、必須のチェック approval-gate・validate・claude-review が自動で動く。承認が要る PR では、本人が『本人承認』ラベルを付けるまで approval-gate が通らない。チェックやレビューで直す所が見つかったら、同じ PR で直す。commit を足すと承認は外れる。同じ Issue で 2 回失敗したら、止めて本人に戻す。3 つとも通ると GitHub が自動で merge し、merge 済みの branch と閉じ残った Issue は定時に片付ける。</desc>
+<desc id="d">本人が Issue を書く。そのあとの道は 2 つある。本人に頼まれた AI が本人の名義で PR を出す道と、本人が『実装』ラベルを付け、実装役のボットがボットの名義で PR を出す道。PR を開くと、必須のチェック approval-gate・validate・claude-review が自動で動く。承認が要る PR では、本人が『本人承認』ラベルを付けるまで approval-gate が通らない。チェックやレビューで直す所が見つかったら、同じ PR で直す。commit を足すと承認は外れる。ボットの PR のチェックの失敗は、2 回まで自動で直す。直らなければ、止めて本人に知らせる。3 つとも通ると GitHub が自動で merge し、すぐ後に、merge 済みの branch と閉じ残った Issue を片付ける。間に合わなかったときは定時に片付ける。</desc>
 <defs><marker id="plain" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#57606a"/></marker><marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2a5db0"/></marker><marker id="fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b3401e"/></marker></defs>
 <rect x="0.5" y="0.5" width="959" height="571" rx="12" fill="#ffffff" stroke="#d9dee3"/>
 <rect x="28" y="88" width="904" height="104" rx="10" fill="#f6f8fa" stroke="#d9dee3"/>
@@ -59,11 +59,11 @@
 <text x="834" y="397.4" font-size="14" fill="#57606a" text-anchor="middle">3 つとも通ったら</text>
 <text x="834" y="417.4" font-size="14" fill="#57606a" text-anchor="middle">main に入る</text>
 <rect x="752" y="460" width="164" height="72" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
-<text x="834" y="481.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">定時の片付け</text>
+<text x="834" y="481.4" font-size="15" font-weight="700" fill="#1f2429" text-anchor="middle">merge 後の片付け</text>
 <text x="834" y="501.4" font-size="14" fill="#57606a" text-anchor="middle">branch を消し</text>
 <text x="834" y="521.4" font-size="14" fill="#57606a" text-anchor="middle">Issue を閉じる</text>
 <text x="324" y="331" font-size="14" fill="#57606a" text-anchor="middle">PR を開く</text>
 <text x="540" y="331" font-size="14" fill="#b3401e" text-anchor="end">直す所がある</text>
-<text x="164" y="484" font-size="14" fill="#57606a" text-anchor="start">commit を足すと承認は外れ、付け直しになる。破線は、あとから定時に動くもの。</text>
-<text x="164" y="505" font-size="14" fill="#57606a" text-anchor="start">決まり：直しは自動では始まらない。同じ Issue で 2 回失敗したら、止めて本人に戻す。</text>
+<text x="164" y="484" font-size="14" fill="#57606a" text-anchor="start">commit を足すと承認は外れ、付け直しになる。破線は、merge の後に動くもの。</text>
+<text x="164" y="505" font-size="14" fill="#57606a" text-anchor="start">ボットの PR は、2 回まで自動で直す。直らなければ、止めて本人に知らせる。</text>
 </svg>
