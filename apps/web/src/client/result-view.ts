@@ -7,26 +7,17 @@
  * `format.ts` and `sectors.ts`.
  *
  * The form of a sentence is not written here: this file may not read `messages.ts`. The words
- * that go with a value (the dash for a missing value, "その他", "%") are written here and nowhere
+ * that go with a value (the dash for a missing value, "その他") are written here and nowhere
  * else, next to the decision whether to show them (docs/design.md 2.1, the table of places, #355).
- * The colours come from `sectors.ts` and are handed on as values: the parts that only draw read
- * neither file.
+ * The composition of the sectors is made by `history.ts` (docs/design.md 6.8).
  */
-import type {
-  Aggregation,
-  Finding,
-  Inspection,
-  SectorComposition,
-  StockMasterAttribution,
-} from "./api-response";
+import type { Aggregation, Finding, Inspection, StockMasterAttribution } from "./api-response";
 import { formatYen, isSameFormattedYen } from "./format";
-import { barRows, formatPercent, OTHER_COLOR, summarizeDonut } from "./sectors";
 
 /** What stands in the place of a value that cannot be shown. */
 export const MISSING = "—";
-/** The name of the legend row that sums the held sectors beyond the coloured ones. */
+/** The name of the row that sums the held sectors beyond the coloured ones. */
 export const OTHER_LABEL = "その他";
-const PERCENT_SIGN = "%";
 
 /**
  * The date of the stock master ("2026-09-30") as the year as written and the month as a number.
@@ -100,132 +91,8 @@ export function unknownCodeCount(codes: readonly string[]): number {
   return codes.length;
 }
 
-/** A coloured part of the donut. `hundredths` stays a whole number: the arc is drawn from it. */
-export interface DonutSegmentView {
-  readonly key: string;
-  readonly label: string;
-  readonly hundredths: number;
-  readonly color: string;
-  /** Two decimals, without the sign. */
-  readonly percent: string;
-}
-
-/** A line of the legend of the donut. */
-export interface LegendRowView {
-  readonly key: string;
-  readonly label: string;
-  readonly color: string;
-  /**
-   * The ratio with two decimals, then its sign. The pieces are apart and the part puts the list
-   * into an element as it is: joined into one string the browser would draw one piece of text
-   * where it drew two (`sourceLine` in `messages.ts`, #353).
-   */
-  readonly percent: readonly string[];
-}
-
-export interface DonutView {
-  /** The largest held rows, at most one per colour. */
-  readonly segments: readonly DonutSegmentView[];
-  /** The held rows beyond the coloured ones, summed. Null when there are none, or they sum to 0. */
-  readonly other: { readonly hundredths: number; readonly percent: string } | null;
-  /** One line per coloured part, then the line of the rest when there is one (`other`). */
-  readonly legend: readonly LegendRowView[];
-  /** The legend in words, for those who do not see the figure. */
-  readonly description: string;
-  /** The colour of the ring under the coloured parts; the rest shows through in it. */
-  readonly ground: string;
-  readonly heldCount: number;
-  readonly totalCount: number;
-}
-
-export interface BarRowView {
-  readonly key: string;
-  readonly label: string;
-  readonly held: boolean;
-  /** Two decimals. The dash for a sector without holdings, which shows no figure. */
-  readonly percent: string;
-  /** Bar length relative to the largest row, 0 to 100. */
-  readonly width: number;
-}
-
-export interface BarsView {
-  readonly rows: readonly BarRowView[];
-  /** The index of the first row without holdings, or -1 when every row is held. */
-  readonly firstUnheld: number;
-  /** The rows from the first one without holdings to the end; 0 when every row is held. */
-  readonly unheldCount: number;
-}
-
-export interface CompositionView {
-  readonly status: SectorComposition["status"];
-  readonly donut: DonutView;
-  readonly bars: BarsView;
-}
-
-function donutView(composition: SectorComposition): DonutView {
-  const summary = summarizeDonut(composition);
-  const { otherHundredths, heldCount, totalCount } = summary;
-  const segments = summary.segments.map((segment) => ({
-    ...segment,
-    percent: formatPercent(segment.hundredths),
-  }));
-  const other =
-    otherHundredths > 0
-      ? { hundredths: otherHundredths, percent: formatPercent(otherHundredths) }
-      : null;
-  const rows = [
-    ...segments,
-    ...(other !== null
-      ? [{ key: "other", label: OTHER_LABEL, percent: other.percent, color: OTHER_COLOR }]
-      : []),
-  ];
-  return {
-    segments,
-    other,
-    legend: rows.map(({ key, label, color, percent }) => ({
-      key,
-      label,
-      color,
-      percent: [percent, PERCENT_SIGN],
-    })),
-    description: rows.map(({ label, percent }) => `${label} ${percent}${PERCENT_SIGN}`).join("、"),
-    ground: OTHER_COLOR,
-    heldCount,
-    totalCount,
-  };
-}
-
-function barsView(composition: SectorComposition): BarsView {
-  const rows = barRows(composition).map(({ key, label, held, percent, width }) => ({
-    key,
-    label,
-    held,
-    percent: held ? percent : MISSING,
-    width,
-  }));
-  const firstUnheld = rows.findIndex((row) => !row.held);
-  return {
-    rows,
-    firstUnheld,
-    unheldCount: firstUnheld === -1 ? 0 : rows.length - firstUnheld,
-  };
-}
-
-export function compositionView(composition: SectorComposition): CompositionView {
-  return {
-    status: composition.status,
-    donut: donutView(composition),
-    bars: barsView(composition),
-  };
-}
-
-/** Both axes; the part that holds the choice (`dashboard.tsx`) hands one of them on. */
-export interface SectorsView {
-  readonly sector17: CompositionView;
-  readonly sector33: CompositionView;
-}
-
-export type SectorAxis = keyof SectorsView;
+/** The two ways to cut the sectors; the part that holds the choice (`dashboard.tsx`) keeps one. */
+export type SectorAxis = "sector17" | "sector33";
 
 /** What `resultView` reads of a shown result (`ShownResult` in `screen-state.ts` has this form). */
 export interface ResultFigures {
@@ -246,7 +113,6 @@ export interface ResultView {
   readonly annualDividend: DividendView;
   readonly rowsScanned: number;
   readonly unknownCount: number;
-  readonly sectors: SectorsView;
 }
 
 export function resultView(result: ResultFigures): ResultView {
@@ -258,9 +124,5 @@ export function resultView(result: ResultFigures): ResultView {
     annualDividend: dividendView(aggregation.annualDividend),
     rowsScanned: result.rowsScanned,
     unknownCount: result.unknownCount,
-    sectors: {
-      sector17: compositionView(aggregation.sector17),
-      sector33: compositionView(aggregation.sector33),
-    },
   };
 }

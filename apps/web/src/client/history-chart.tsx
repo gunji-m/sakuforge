@@ -2,9 +2,16 @@
 
 import { Fragment, useState } from "react";
 import type { ColumnView, HistoryView, SectorRowView } from "./history";
+import type { ResultView, SectorAxis } from "./result-view";
+import type { ChartNotes, ComparisonTexts } from "./screen-state";
+
+const AXES: readonly { readonly axis: SectorAxis; readonly label: string }[] = [
+  { axis: "sector17", label: "17 業種" },
+  { axis: "sector33", label: "33 業種" },
+];
 
 /** The height of the drawing in pixels; the list of sectors is as tall (`.history-names`). */
-const CHART_HEIGHT = 360;
+const CHART_HEIGHT = 308;
 /** The room above the tallest bar for its amount. */
 const LABEL_ROOM = 30;
 const PLOT_HEIGHT = CHART_HEIGHT - LABEL_ROOM;
@@ -267,5 +274,126 @@ export function HistoryChart({
         ))}
       </ul>
     </div>
+  );
+}
+
+/** An amount as `result-view.ts` wrote it, with its unit. */
+function Yen({ amount }: { readonly amount: string }) {
+  return (
+    <>
+      {amount}
+      <span className="figure-unit">円</span>
+    </>
+  );
+}
+
+function Sentence({ text }: { readonly text: string | null }) {
+  return text === null ? null : <p className="figure-change">{text}</p>;
+}
+
+/**
+ * The shown result: the total and the dividend with their changes, the chart of the days and the
+ * sectors, and the list of every sector (docs/design.md 6.8). Every value and every sentence
+ * comes made; the axis and the day compared with are kept by the part that draws this one
+ * (`dashboard.tsx`).
+ */
+export function Comparison({
+  figures,
+  chart,
+  texts,
+  notes,
+  axis,
+  onAxisChange,
+  onCompareDayChange,
+}: {
+  readonly figures: ResultView;
+  readonly chart: HistoryView;
+  readonly texts: ComparisonTexts;
+  readonly notes: ChartNotes;
+  readonly axis: SectorAxis;
+  readonly onAxisChange: (axis: SectorAxis) => void;
+  readonly onCompareDayChange: (day: string) => void;
+}) {
+  const { totalAssetValue, annualDividend, rowsScanned } = figures;
+  const hasDiff = chart.compareDay !== null;
+  return (
+    <section className="comparison" aria-label="集計結果">
+      <div className="figures">
+        <div className="card">
+          <div className="figure-head">
+            <h2>評価額の合計</h2>
+            <p className="figure-note">保有株数 × 現在値の合計（{rowsScanned} 行）</p>
+          </div>
+          <p className="figure-value">
+            <Yen amount={totalAssetValue} />
+          </p>
+          <Sentence text={texts.total} />
+          <Sentence text={texts.moved} />
+        </div>
+        <div className="card">
+          <div className="figure-head">
+            <h2>年間配当見込み（税引前）</h2>
+            <p className="figure-note">保有株数 × 予想1株配当の合計</p>
+          </div>
+          <p className="figure-value">
+            <Yen
+              amount={
+                annualDividend.kind === "single" ? annualDividend.amount : annualDividend.lower
+              }
+            />
+            {annualDividend.kind === "range" && (
+              <>
+                {" 〜 "}
+                <Yen amount={annualDividend.upper} />
+              </>
+            )}
+          </p>
+          <Sentence text={texts.dividend} />
+        </div>
+      </div>
+      <div className="card-outline comparison-card">
+        <div className="comparison-head">
+          <h2>業種構成の推移</h2>
+          {/* Both axes share one total, so when one cannot be computed the other cannot either. */}
+          {chart.computable && (
+            <div className="toggle">
+              {AXES.map((option) => (
+                <button
+                  key={option.axis}
+                  type="button"
+                  className="toggle-option"
+                  aria-pressed={axis === option.axis}
+                  onClick={() => onAxisChange(option.axis)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {notes.notComputable !== null && <p className="figure-note">{notes.notComputable}</p>}
+        {notes.unknownIncluded !== null && <p className="figure-note">{notes.unknownIncluded}</p>}
+        <HistoryChart chart={chart} onCompareDayChange={onCompareDayChange} />
+        {texts.note !== null && <p className="figure-note">{texts.note}</p>}
+        {chart.computable && (
+          <details className="history-all">
+            <summary>{texts.allSectors}</summary>
+            <p className="figure-note">{texts.allSectorsNote}</p>
+            <ul className="history-all-list">
+              {chart.allSectors.map((row) => (
+                <li key={row.key}>
+                  <span className="history-all-label">
+                    {row.label}
+                    {hasDiff && row.tag !== null && <span className="history-tag">{row.tag}</span>}
+                  </span>
+                  <span className="history-percent">{row.percent}%</span>
+                  {hasDiff && <span className={diffClass(row.diff)}>{row.diff}</span>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+    </section>
   );
 }

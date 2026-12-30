@@ -1,9 +1,19 @@
 import type { Aggregation, Finding, InspectResponse, StockMasterAttribution } from "./api-response";
-import { asOfMonthEnd, MESSAGES, omittedFindings, sourceLine, unknownIncluded } from "./messages";
+import type { HistoryView } from "./history";
+import {
+  asOfMonthEnd,
+  dividendDifference,
+  MESSAGES,
+  movedSectors,
+  omittedFindings,
+  sourceLine,
+  totalChange,
+  unknownIncluded,
+} from "./messages";
 import {
   asOfParts,
-  type CompositionView,
   groupFindings,
+  MISSING,
   omittedFindingCount,
   unknownCodeCount,
 } from "./result-view";
@@ -245,21 +255,60 @@ export function noticeView(notice: Notice): NoticeView {
 }
 
 /**
- * The two sentences by the charts, each a text or null (docs/design.md 2.1, #355). Whether a
- * composition was computed is the value of the numbers' side (`CompositionView.status`); the
- * part that draws the charts splits the figures by the same value.
+ * The two sentences by the chart, each a text or null (docs/design.md 6.8). Whether a composition
+ * was computed is the value of `HistoryView.computable`; the part that draws the chart splits the
+ * figures by the same value.
  */
 export interface ChartNotes {
-  /** Shown in the place of the donut when the composition could not be computed. */
+  /** Shown in the place of the chart when the composition could not be computed. */
   readonly notComputable: string | null;
-  /** Shown above the bars when the result had stock codes the stock master did not know. */
+  /** Shown above the chart when the result had stock codes the stock master did not know. */
   readonly unknownIncluded: string | null;
 }
 
-export function chartNotes(status: CompositionView["status"], unknownCount: number): ChartNotes {
-  const computed = status === "computed";
+export function chartNotes(computable: boolean, unknownCount: number): ChartNotes {
   return {
-    notComputable: computed ? null : MESSAGES.notComputable,
-    unknownIncluded: computed && unknownCount > 0 ? unknownIncluded(unknownCount) : null,
+    notComputable: computable ? null : MESSAGES.notComputable,
+    unknownIncluded: computable && unknownCount > 0 ? unknownIncluded(unknownCount) : null,
+  };
+}
+
+/** The sentences of the comparison, made from the bundle of `history.ts`; null where there is none. */
+export interface ComparisonTexts {
+  /** The change of the total, or the guide on the first import. */
+  readonly total: string | null;
+  readonly moved: string | null;
+  readonly dividend: string | null;
+  /** Under the chart, whenever the shown result is compared with an earlier one. */
+  readonly note: string | null;
+  readonly allSectors: string;
+  readonly allSectorsNote: string;
+}
+
+/** Without the chart there is no day to choose, so only the meaning of the difference is said. */
+function compareNote(chart: HistoryView): string | null {
+  if (chart.comparison === null) return null;
+  return chart.computable ? MESSAGES.compareNote : MESSAGES.compareNoteWithoutChart;
+}
+
+function totalSentence({
+  dateLabel,
+  assetValue,
+}: NonNullable<HistoryView["comparison"]>): string | null {
+  const rate = assetValue.rate === MISSING ? null : assetValue.rate;
+  return totalChange(dateLabel, { ...assetValue, rate });
+}
+
+export function comparisonTexts(chart: HistoryView): ComparisonTexts {
+  const { comparison } = chart;
+  return {
+    total: comparison === null ? MESSAGES.firstImport : totalSentence(comparison),
+    moved:
+      comparison === null ? null : movedSectors(comparison.mostIncreased, comparison.mostDecreased),
+    dividend:
+      comparison === null ? null : dividendDifference(comparison.dateLabel, comparison.dividend),
+    note: compareNote(chart),
+    allSectors: MESSAGES.allSectors,
+    allSectorsNote: MESSAGES.allSectorsNote,
   };
 }

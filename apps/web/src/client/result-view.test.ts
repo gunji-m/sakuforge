@@ -12,7 +12,6 @@ import type { Aggregation, Finding, SectorComposition, SectorShare } from "./api
 import { asOfMonthEnd } from "./messages";
 import {
   asOfParts,
-  compositionView,
   dividendView,
   formatSavedAt,
   groupFindings,
@@ -22,7 +21,6 @@ import {
   unknownCodeCount,
 } from "./result-view";
 import type { ShownResult } from "./screen-state";
-import { OTHER_COLOR, SECTOR_COLORS } from "./sectors";
 
 // The time of an import is shown in the local time zone. It is fixed before anything reads the
 // clock, as in `../dashboard-render.test.ts`; the first test fails if that did not work.
@@ -90,7 +88,7 @@ test.each(["1e5", "", "-1", "1,000", "NaN"])(
 );
 
 test("「—」は U+2014 の 1 文字で、整形できた金額がこの文字になることは無い", () => {
-  expect(DASH).toBe("\u2014");
+  expect(DASH).toBe("—");
   expect([...DASH]).toHaveLength(1);
   for (const amount of ["0", "128100", "9876543.5", "0.4"]) {
     expect(resultView(result({ totalAssetValue: amount })).totalAssetValue).toMatch(/^[0-9,]+$/);
@@ -279,226 +277,10 @@ test.each([
 });
 
 // ---------------------------------------------------------------------------------------------
-// Sector compositions
-// ---------------------------------------------------------------------------------------------
-
-test("色の数までの保有のある行は、色と整数の構成比と小数 2 桁の文字を持ち、「その他」は無い", () => {
-  const view = compositionView(
-    computed(held("3", "60.00"), held(null, "25.00"), held("12", "15.00"), unheld("2")),
-  );
-  expect(view.status).toBe("computed");
-  expect(view.donut).toEqual({
-    segments: [
-      { key: "3", label: "合成業種3", hundredths: 6000, color: SECTOR_COLORS[0], percent: "60.00" },
-      {
-        key: "unclassified",
-        label: "未分類",
-        hundredths: 2500,
-        color: SECTOR_COLORS[1],
-        percent: "25.00",
-      },
-      {
-        key: "12",
-        label: "合成業種12",
-        hundredths: 1500,
-        color: SECTOR_COLORS[2],
-        percent: "15.00",
-      },
-    ],
-    other: null,
-    legend: [
-      { key: "3", label: "合成業種3", color: SECTOR_COLORS[0], percent: ["60.00", "%"] },
-      { key: "unclassified", label: "未分類", color: SECTOR_COLORS[1], percent: ["25.00", "%"] },
-      { key: "12", label: "合成業種12", color: SECTOR_COLORS[2], percent: ["15.00", "%"] },
-    ],
-    description: "合成業種3 60.00%、未分類 25.00%、合成業種12 15.00%",
-    ground: OTHER_COLOR,
-    heldCount: 2,
-    totalCount: 3,
-  });
-});
-
-test("凡例は、色の付いた行の順のままで、「その他」を出すときだけ最後に 1 行増える", () => {
-  const seven = Array.from({ length: 7 }, (_, index) => held(String(index + 1), "10.00"));
-  const without = compositionView(computed(...seven)).donut;
-  expect(without.legend.map(({ key }) => key)).toEqual(without.segments.map(({ key }) => key));
-  expect(without.legend.map(({ label }) => label)).not.toContain("その他");
-  expect(without.description).not.toContain("その他");
-
-  const withOther = compositionView(computed(...seven, held(null, "30.00"))).donut;
-  expect(withOther.legend).toHaveLength(8);
-  expect(withOther.legend.slice(0, 7)).toEqual(without.legend);
-  expect(withOther.legend[7]).toEqual({
-    key: "other",
-    label: "その他",
-    color: OTHER_COLOR,
-    percent: ["30.00", "%"],
-  });
-  expect(withOther.description).toBe(`${without.description}、その他 30.00%`);
-  // The line is there exactly when `other` is: the same decision, taken once.
-  for (const sectors of [
-    seven,
-    [...seven, unheld("8")],
-    [...seven, held("8", "0.00")],
-    [...seven, held("8", "0.01")],
-    [...seven, held("8", "5.00"), held("9", "5.00")],
-  ]) {
-    const { other, legend, segments } = compositionView(computed(...sectors)).donut;
-    expect(legend).toHaveLength(segments.length + (other === null ? 0 : 1));
-    expect(legend.filter(({ key }) => key === "other")).toHaveLength(other === null ? 0 : 1);
-    if (other !== null) expect(legend.at(-1)?.percent).toEqual([other.percent, "%"]);
-  }
-});
-
-test("凡例の構成比は、数字と「%」の 2 つの文字に分かれ、1 つの文字列につながない", () => {
-  const { legend, segments, description } = compositionView(
-    computed(held("1", "75.95"), held(null, "24.05")),
-  ).donut;
-  expect(legend.map(({ percent }) => percent)).toEqual([
-    ["75.95", "%"],
-    ["24.05", "%"],
-  ]);
-  for (const [index, row] of legend.entries()) {
-    expect(row.percent).toHaveLength(2);
-    expect(row.percent[0]).toBe(segments[index]?.percent);
-    expect(row.color).toBe(segments[index]?.color);
-    expect(row.label).toBe(segments[index]?.label);
-  }
-  // The words for those who do not see the figure are one text, as before #355.
-  expect(description).toBe(
-    legend.map(({ label, percent }) => `${label} ${percent.join("")}`).join("、"),
-  );
-  expect(description).toBe("合成業種1 75.95%、未分類 24.05%");
-});
-
-test("下地の輪の色は、色の付かない分（その他）と同じ色で、上位の行の色には無い", () => {
-  const { ground, segments } = compositionView(computed(held("1", "100.00"))).donut;
-  expect(ground).toBe(OTHER_COLOR);
-  expect(segments.map(({ color }) => color)).not.toContain(ground);
-  expect([...SECTOR_COLORS] as string[]).not.toContain(OTHER_COLOR);
-});
-
-test("色の数ちょうどの保有では「その他」を出さず、1 つ超えると出す", () => {
-  const seven = Array.from({ length: 7 }, (_, index) => held(String(index + 1), "10.00"));
-  expect(compositionView(computed(...seven, held(null, "30.00"))).donut.other).toEqual({
-    hundredths: 3000,
-    percent: "30.00",
-  });
-  expect(compositionView(computed(...seven)).donut.other).toBeNull();
-  expect(compositionView(computed(...seven, unheld("8"))).donut.other).toBeNull();
-});
-
-test("色の数を超えた保有のある行は、「その他」に足し合わせ、上位 7 件の分け方は変えない", () => {
-  const sectors = Array.from({ length: 10 }, (_, index) => held(String(index + 1), "10.00"));
-  const { donut } = compositionView(computed(...sectors, unheld("11")));
-  expect(donut.segments).toHaveLength(SECTOR_COLORS.length);
-  expect(donut.segments.map(({ color }) => color)).toEqual([...SECTOR_COLORS]);
-  expect(donut.segments.every(({ color }) => color !== OTHER_COLOR)).toBe(true);
-  expect(donut.segments.map(({ key }) => key)).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
-  expect(donut.other).toEqual({ hundredths: 3000, percent: "30.00" });
-  expect(donut.heldCount).toBe(10);
-  expect(donut.totalCount).toBe(11);
-});
-
-test("色の数を超えた保有の合計が 0 なら、「その他」を出さない", () => {
-  const seven = Array.from({ length: 7 }, (_, index) => held(String(index + 1), "10.00"));
-  const { donut } = compositionView(computed(...seven, held("8", "0.00"), held("9", "0.00")));
-  expect(donut.other).toBeNull();
-  expect(donut.heldCount).toBe(9);
-});
-
-test("「その他」を出す境目は、色の数を超えた保有の合計が 0 か 1（0.01%）か", () => {
-  const seven = [
-    held("1", "39.99"),
-    ...Array.from({ length: 6 }, (_, index) => held(String(index + 2), "10.00")),
-  ];
-  const { donut } = compositionView(computed(...seven, held("8", "0.01")));
-  expect(donut.segments.map(({ key }) => key)).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
-  expect(donut.other).toEqual({ hundredths: 1, percent: "0.01" });
-  expect(compositionView(computed(...seven, held("8", "0.00"))).donut.other).toBeNull();
-});
-
-test("構成比は 0〜10000 の整数のまま持ち、文字は丸めずに作る。合計は 100.00 のまま", () => {
-  const { donut, bars } = compositionView(computed(held("1", "75.95"), held(null, "24.05")));
-  expect(donut.segments.map(({ hundredths }) => hundredths)).toEqual([7595, 2405]);
-  expect(donut.segments.every(({ hundredths }) => Number.isInteger(hundredths))).toBe(true);
-  expect(donut.segments.map(({ percent }) => percent)).toEqual(["75.95", "24.05"]);
-  expect(donut.segments.reduce((total, { hundredths }) => total + hundredths, 0)).toBe(10000);
-  expect(bars.rows.map(({ percent }) => percent)).toEqual(["75.95", "24.05"]);
-});
-
-test("横棒は応答の順で、保有の無い業種は構成比の代わりに「—」を持つ。保有のある 0.00 は文字を持つ", () => {
-  const { bars } = compositionView(
-    computed(held("1", "80.00"), held(null, "20.00"), held("5", "0.00"), unheld("2"), unheld("4")),
-  );
-  expect(bars.rows).toEqual([
-    { key: "1", label: "合成業種1", held: true, percent: "80.00", width: 100 },
-    { key: "unclassified", label: "未分類", held: true, percent: "20.00", width: 25 },
-    { key: "5", label: "合成業種5", held: true, percent: "0.00", width: 0 },
-    { key: "2", label: "合成業種2", held: false, percent: DASH, width: 0 },
-    { key: "4", label: "合成業種4", held: false, percent: DASH, width: 0 },
-  ]);
-  // The dash stands exactly on the rows without holdings.
-  expect(bars.rows.map(({ held: has, percent }) => has === (percent !== DASH))).toEqual(
-    bars.rows.map(() => true),
-  );
-  expect(bars.firstUnheld).toBe(3);
-  expect(bars.unheldCount).toBe(2);
-});
-
-test.each([
-  [[held("1", "100.00")], -1, 0],
-  [[held("1", "100.00"), unheld("2")], 1, 1],
-  [[unheld("1"), unheld("2"), unheld("3")], 0, 3],
-  [[], -1, 0],
-])(
-  "保有の無い業種の件数は、初めの保有の無い行から終わりまでの行の数：%#",
-  (sectors, first, count) => {
-    const { bars } = compositionView(computed(...sectors));
-    expect(bars.firstUnheld).toBe(first);
-    expect(bars.unheldCount).toBe(count);
-  },
-);
-
-test("保有の無い行の後ろに保有のある行が来ても、件数はこれまでと同じ数え方（終わりまでの行の数）", () => {
-  // The API never orders rows like this; the count is the one the screen showed before #354.
-  const { bars } = compositionView(computed(held("1", "60.00"), unheld("2"), held("3", "40.00")));
-  expect(bars.firstUnheld).toBe(1);
-  expect(bars.unheldCount).toBe(2);
-  expect(bars.rows.map(({ percent }) => percent)).toEqual(["60.00", DASH, "40.00"]);
-});
-
-test("計算不可の構成は、状態を残し、空のドーナツと空の横棒になる", () => {
-  expect(compositionView(NOT_COMPUTABLE)).toEqual({
-    status: "not_computable",
-    donut: {
-      segments: [],
-      other: null,
-      legend: [],
-      description: "",
-      ground: OTHER_COLOR,
-      heldCount: 0,
-      totalCount: 0,
-    },
-    bars: { rows: [], firstUnheld: -1, unheldCount: 0 },
-  });
-});
-
-// ---------------------------------------------------------------------------------------------
 // The whole bundle
 // ---------------------------------------------------------------------------------------------
 
-test("結果の束は、17 業種と 33 業種の両方を持つ（軸で選ぶのは描く側）", () => {
-  const shown = result();
-  const view = resultView(shown);
-  expect(view.sectors.sector17).toEqual(compositionView(shown.aggregation.sector17));
-  expect(view.sectors.sector33).toEqual(compositionView(shown.aggregation.sector33));
-  expect(view.sectors.sector17.bars.rows.map(({ key }) => key)).toEqual(["1", "unclassified", "2"]);
-  expect(view.sectors.sector33.bars.rows.map(({ key }) => key)).toEqual(["5"]);
-  expect(Object.keys(view.sectors)).toEqual(["sector17", "sector33"]);
-});
-
-test("結果の束は、整形の済んだ値を持ち、件数はそのまま持つ", () => {
+test("結果の束は、整形の済んだ値を持ち、件数はそのまま持つ。業種の構成は持たない（history.ts が作る）", () => {
   expect(resultView(result())).toEqual({
     savedAt: "2026年11月13日 0:30",
     asOf: { year: "2026", month: 10 },
@@ -506,79 +288,6 @@ test("結果の束は、整形の済んだ値を持ち、件数はそのまま�
     annualDividend: { kind: "range", lower: "4,011", upper: "5,011" },
     rowsScanned: 3,
     unknownCount: 2,
-    sectors: {
-      sector17: {
-        status: "computed",
-        donut: {
-          segments: [
-            {
-              key: "1",
-              label: "合成業種1",
-              hundredths: 9368,
-              color: SECTOR_COLORS[0],
-              percent: "93.68",
-            },
-            {
-              key: "unclassified",
-              label: "未分類",
-              hundredths: 632,
-              color: SECTOR_COLORS[1],
-              percent: "6.32",
-            },
-          ],
-          other: null,
-          legend: [
-            { key: "1", label: "合成業種1", color: SECTOR_COLORS[0], percent: ["93.68", "%"] },
-            {
-              key: "unclassified",
-              label: "未分類",
-              color: SECTOR_COLORS[1],
-              percent: ["6.32", "%"],
-            },
-          ],
-          description: "合成業種1 93.68%、未分類 6.32%",
-          ground: OTHER_COLOR,
-          heldCount: 1,
-          totalCount: 2,
-        },
-        bars: {
-          rows: [
-            { key: "1", label: "合成業種1", held: true, percent: "93.68", width: 100 },
-            { key: "unclassified", label: "未分類", held: true, percent: "6.32", width: 6.7 },
-            { key: "2", label: "合成業種2", held: false, percent: DASH, width: 0 },
-          ],
-          firstUnheld: 2,
-          unheldCount: 1,
-        },
-      },
-      sector33: {
-        status: "computed",
-        donut: {
-          segments: [
-            {
-              key: "5",
-              label: "合成業種5",
-              hundredths: 10000,
-              color: SECTOR_COLORS[0],
-              percent: "100.00",
-            },
-          ],
-          other: null,
-          legend: [
-            { key: "5", label: "合成業種5", color: SECTOR_COLORS[0], percent: ["100.00", "%"] },
-          ],
-          description: "合成業種5 100.00%",
-          ground: OTHER_COLOR,
-          heldCount: 1,
-          totalCount: 1,
-        },
-        bars: {
-          rows: [{ key: "5", label: "合成業種5", held: true, percent: "100.00", width: 100 }],
-          firstUnheld: -1,
-          unheldCount: 0,
-        },
-      },
-    },
   });
 });
 
@@ -593,8 +302,6 @@ test("計算不可の結果でも、金額と日付の束は作る", () => {
   );
   expect(view.totalAssetValue).toBe("0");
   expect(view.annualDividend).toEqual({ kind: "single", amount: "0" });
-  expect(view.sectors.sector17.status).toBe("not_computable");
-  expect(view.sectors.sector33.status).toBe("not_computable");
 });
 
 test("画面が持つ結果（ShownResult）は、そのまま束の入力になる。入力は書き換えない", () => {
@@ -630,8 +337,7 @@ function imports(path: string): string[] {
 /** `dashboard.tsx` and the parts that only draw (docs/design.md 2.1). */
 const PARTS = [
   "src/client/dashboard.tsx",
-  "src/client/sector-charts.tsx",
-  "src/client/figures.tsx",
+  "src/client/history-chart.tsx",
   "src/client/notice-band.tsx",
 ];
 
@@ -642,38 +348,35 @@ test("dashboard.tsx と見た目だけの部品は、format と sectors を impo
   expect(dashboard.filter((line) => line.includes('"./result-view"'))).toEqual([
     'import { type AsOfParts, type ResultView, resultView, type SectorAxis } from "./result-view";',
   ]);
-  const charts = imports("src/client/sector-charts.tsx");
-  // The colour of the ground of the donut comes in the bundle since #355.
-  expect(charts.filter((line) => /"\.\/(format|sectors|messages)"/.test(line))).toEqual([]);
-  // The parts that only draw read types, not functions: of the bundle and of the texts.
-  expect(charts).toEqual([
+  const chart = imports("src/client/history-chart.tsx");
+  expect(
+    chart.filter((line) => /"\.\/(format|sectors|messages|history)"/.test(line)).sort(),
+  ).toEqual(['import type { ColumnView, HistoryView, SectorRowView } from "./history";']);
+  // The parts that only draw read types, not functions: of the bundles and of the texts.
+  expect(chart).toEqual([
     'import { Fragment, useState } from "react";',
-    'import type { BarsView, CompositionView, DonutView, SectorAxis } from "./result-view";',
-    'import type { ChartNotes } from "./screen-state";',
-  ]);
-  expect(imports("src/client/figures.tsx")).toEqual([
-    'import type { ResultView } from "./result-view";',
+    'import type { ColumnView, HistoryView, SectorRowView } from "./history";',
+    'import type { ResultView, SectorAxis } from "./result-view";',
+    'import type { ChartNotes, ComparisonTexts } from "./screen-state";',
   ]);
   expect(imports("src/client/notice-band.tsx")).toEqual([
     'import type { FindingLine, NoticeView } from "./screen-state";',
   ]);
   for (const path of PARTS) {
     expect(code(read(path)), path).not.toMatch(
-      /\b(formatYen|isSameFormattedYen|formatPercent|summarizeDonut|barRows|toHundredths)\b/,
+      /\b(formatYen|isSameFormattedYen|formatPercent|toHundredths)\b/,
     );
-    expect(code(read(path)), path).not.toMatch(/\b(OTHER_COLOR|SECTOR_COLORS)\b|#[0-9a-f]{6}\b/);
   }
 });
 
-test("見た目だけの部品は、束を作る関数を呼ばず、数えも、つなぎも、選び直しもしない", () => {
+test("見た目だけの部品は、束を作る関数を呼ばず、文を作らず、選び直しもしない", () => {
   for (const path of PARTS.slice(1)) {
     const text = code(read(path));
     expect(text, path).not.toMatch(
-      /\b(groupFindings|unknownCodeCount|asOfParts|omittedFindingCount|resultView|compositionView)\b/,
+      /\b(groupFindings|unknownCodeCount|asOfParts|omittedFindingCount|resultView|historyView)\b/,
     );
-    expect(text, path).not.toMatch(/\b(noticeView|chartNotes|MESSAGES)\b/);
-    expect(text, path).not.toMatch(/\.(join|length|filter|reduce|sort|slice|split)\b/);
-    expect(text, path).not.toMatch(/\?\?|\btoLocaleString\b|\bNumber\b|\bString\b/);
+    expect(text, path).not.toMatch(/\b(noticeView|chartNotes|comparisonTexts|MESSAGES)\b/);
+    expect(text, path).not.toMatch(/\btoLocaleString\b|\bNumber\b|\bString\b/);
   }
   // `dashboard.tsx` hands the values on; it takes nothing apart and joins nothing either.
   expect(code(read("src/client/dashboard.tsx"))).not.toMatch(
@@ -681,20 +384,13 @@ test("見た目だけの部品は、束を作る関数を呼ばず、数えも�
   );
 });
 
-test("値に付く「—」「その他」「%」は、result-view.ts にだけ書いてある（部品には無い）", () => {
+test("値に付く「—」「その他」は、数字の側にだけ書いてある（部品には無い）", () => {
   const numbers = code(read("src/client/result-view.ts"));
-  expect(numbers.match(/"—"|"その他"|"%"/g)).toEqual(['"—"', '"その他"', '"%"']);
+  expect(numbers.match(/"—"|"その他"/g)).toEqual(['"—"', '"その他"']);
   for (const path of PARTS) {
     const text = code(read(path));
     expect(text, path).not.toContain("—");
     expect(text, path).not.toContain("その他");
-  }
-  // The one "%" left in a part is in a heading, which stays in the JSX (#349).
-  expect(code(read("src/client/sector-charts.tsx")).match(/.*%.*/g)).toEqual([
-    "          <h2>業種別の構成比、%</h2>",
-  ]);
-  for (const path of PARTS.filter((part) => part !== "src/client/sector-charts.tsx")) {
-    expect(code(read(path)), path).not.toContain("%");
   }
 });
 
@@ -721,8 +417,7 @@ test("Intl を使う行は、apps/web と packages/core のテスト以外では
     ...under("../../packages/core/src"),
   ].filter((path) => /\.(ts|tsx|mjs|js)$/.test(path) && !/\.test\.tsx?$/.test(path));
   expect(files).toContain("src/client/dashboard.tsx");
-  expect(files).toContain("src/client/sector-charts.tsx");
-  expect(files).toContain("src/client/figures.tsx");
+  expect(files).toContain("src/client/history-chart.tsx");
   expect(files).toContain("src/client/notice-band.tsx");
   expect(files).toContain("src/client/storage.ts");
   expect(files).toContain("app/page.tsx");

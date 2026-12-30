@@ -479,16 +479,16 @@ test("状態が持つ通知から束を作っても、状態の通知は書き�
 });
 
 test.each([
-  ["computed", 0, null, null],
-  ["computed", 1, null, unknownIncluded(1)],
-  ["computed", 300, null, unknownIncluded(300)],
-  ["not_computable", 0, MESSAGES.notComputable, null],
+  [true, 0, null, null],
+  [true, 1, null, unknownIncluded(1)],
+  [true, 300, null, unknownIncluded(300)],
+  [false, 0, MESSAGES.notComputable, null],
   // Without a composition there is no line about unknown stock codes either.
-  ["not_computable", 3, MESSAGES.notComputable, null],
+  [false, 3, MESSAGES.notComputable, null],
 ] as const)(
-  "図のそばの 2 つの文：構成が %s で未知コードが %s 件なら、計算できない文は %j、未分類の文は %j",
-  (status, unknownCount, notComputable, included) => {
-    expect(chartNotes(status, unknownCount)).toEqual({
+  "図のそばの 2 つの文：構成を計算できたかが %s で未知コードが %s 件なら、計算できない文は %j、未分類の文は %j",
+  (computable, unknownCount, notComputable, included) => {
+    expect(chartNotes(computable, unknownCount)).toEqual({
       notComputable,
       unknownIncluded: included,
     });
@@ -497,8 +497,8 @@ test.each([
 
 test("図のそばの文は、計算できたときは「計算できない」が null、できなかったときは必ず文字になる", () => {
   for (const unknownCount of [0, 1, 2, 300]) {
-    expect(chartNotes("computed", unknownCount).notComputable).toBeNull();
-    expect(chartNotes("not_computable", unknownCount).notComputable).toBe(MESSAGES.notComputable);
-    expect(chartNotes("not_computable", unknownCount).unknownIncluded).toBeNull();
+    expect(chartNotes(true, unknownCount).notComputable).toBeNull();
+    expect(chartNotes(false, unknownCount).notComputable).toBe(MESSAGES.notComputable);
+    expect(chartNotes(false, unknownCount).unknownIncluded).toBeNull();
   }
 });

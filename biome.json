@@ -342,7 +342,7 @@
                   },
                   {
                     "group": ["./*"],
-                    "importNamePattern": "Dashboard|Figures|Footer|HistoryChart|NavLink|NoticeBand|RenderFailed|SectorCharts",
+                    "importNamePattern": "Dashboard|Comparison|Footer|HistoryChart|NavLink|NoticeBand|RenderFailed",
                     "message": "Only types may be imported from here (docs/design.md 2.1)."
                   }
                 ]
@@ -380,7 +380,7 @@
                   },
                   {
                     "group": ["./*", "!./navigation"],
-                    "importNamePattern": "Dashboard|Figures|Footer|HistoryChart|NavLink|NoticeBand|RenderFailed|SectorCharts",
+                    "importNamePattern": "Dashboard|Comparison|Footer|HistoryChart|NavLink|NoticeBand|RenderFailed",
                     "message": "Only types may be imported from here (docs/design.md 2.1)."
                   }
                 ]
@@ -420,12 +420,11 @@
                       "!./format",
                       "!./sectors",
                       "!./result-view",
+                      "!./history",
                       "!./messages",
                       "!./screen-state",
                       "!./footer",
-                      "!./sector-charts",
                       "!./history-chart",
-                      "!./figures",
                       "!./notice-band"
                     ],
                     "importNamePattern": "[A-Z].*[a-z].*",
@@ -565,7 +564,7 @@
       }
     },
     {
-      "includes": ["apps/web/src/client/{sector-charts,history-chart}.tsx"],
+      "includes": ["apps/web/src/client/history-chart.tsx"],
       "linter": {
         "rules": {
           "style": {
@@ -591,7 +590,7 @@
                   },
                   {
                     "group": ["./*"],
-                    "importNamePattern": "Dashboard|Figures|Footer|HistoryChart|NavLink|NoticeBand|RenderFailed|SectorCharts",
+                    "importNamePattern": "Dashboard|Comparison|Footer|HistoryChart|NavLink|NoticeBand|RenderFailed",
                     "message": "Only types may be imported from here (docs/design.md 2.1)."
                   }
                 ]
@@ -602,7 +601,7 @@
       }
     },
     {
-      "includes": ["apps/web/src/client/{figures,notice-band}.tsx"],
+      "includes": ["apps/web/src/client/notice-band.tsx"],
       "linter": {
         "rules": {
           "style": {
@@ -628,7 +627,7 @@
                   },
                   {
                     "group": ["./*"],
-                    "importNamePattern": "Dashboard|Figures|Footer|HistoryChart|NavLink|NoticeBand|RenderFailed|SectorCharts",
+                    "importNamePattern": "Dashboard|Comparison|Footer|HistoryChart|NavLink|NoticeBand|RenderFailed",
                     "message": "Only types may be imported from here (docs/design.md 2.1)."
                   }
                 ]

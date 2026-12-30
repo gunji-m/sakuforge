@@ -222,7 +222,7 @@ function readPage() {
     total: text(".figures")?.match(/[0-9,]+円/)?.[0] ?? null,
     alert: text('.notice[role="alert"] .notice-title'),
     statuses: document.querySelectorAll('.notice[role="status"]').length,
-    axis: text('.charts [aria-pressed="true"]'),
+    axis: text('.toggle [aria-pressed="true"]'),
     focusOnInput: active?.matches(".file-input") ?? false,
   };
 }
@@ -360,7 +360,7 @@ async function runSteps(page, origin, work) {
   await expectPage("import_not_announced", { announcement: MESSAGES.imported });
   await expectPage("focus_lost_after_import", { focusOnInput: true });
 
-  await press(".charts button", "33 業種");
+  await press(".toggle button", "33 業種");
   await expectPage("axis_not_changed", { axis: "33 業種" });
   await press(".notice-close");
   await expectPage("notice_not_closed", { statuses: 0, total: FIRST });
