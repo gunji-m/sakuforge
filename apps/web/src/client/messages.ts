@@ -1,3 +1,5 @@
+import type { DividendChange, MovedSectorView } from "./history";
+
 /** Fixed texts the screen owns (docs/design.md 6.5). API messages are shown as received. */
 export const MESSAGES = {
   noScript: "この画面を使うには、ブラウザで JavaScript を有効にしてください。",
@@ -33,7 +35,58 @@ export const MESSAGES = {
   leftover: "このブラウザに、この版では表示できない保存分が残っています。",
   renderFailed: "表示できませんでした。ページを再読み込みしてください。",
   clearConfirm: "このブラウザに保存した結果をすべて消します。元に戻せません。",
+  firstImport: "次に取り込むと、ここに変化が表示されます。",
+  compareNote:
+    "日付を選ぶと、比べる日が変わります。売買で増減した分も含みます。損益ではありません。",
+  compareNoteWithoutChart: "売買で増減した分も含みます。損益ではありません。",
+  allSectors: "すべての業種を見る",
+  allSectorsNote: "銘柄の業種分類が変わると、売買がなくても割合が変わることがあります。",
 } as const;
+
+const WORDS_OF_CHANGE = { increase: "増えました", decrease: "減りました" } as const;
+
+/**
+ * The change of the total against the day compared with (docs/design.md 6.8). The amount and the
+ * rate come signed from `history.ts`; the sentence writes the direction in words and keeps the
+ * sign of the rate. A rate that could not be made (the earlier total was 0) is null and left out.
+ */
+export function totalChange(
+  date: string,
+  change: { readonly diff: string; readonly rate: string | null; readonly direction: string },
+): string | null {
+  if (change.direction === "same") return `${date}から変わっていません。`;
+  if (change.direction !== "increase" && change.direction !== "decrease") return null;
+  const amount = change.diff.replace(/^[+-]/, "");
+  const rate = change.rate === null ? "" : `（${change.rate}%）`;
+  return `${date}から ${amount}円${rate}${WORDS_OF_CHANGE[change.direction]}。`;
+}
+
+/** The sectors whose ratio moved most; a side that has no sector is left out. */
+export function movedSectors(
+  increased: MovedSectorView | null,
+  decreased: MovedSectorView | null,
+): string | null {
+  if (increased !== null && decreased !== null) {
+    return `割合がいちばん増えたのは${increased.label}、減ったのは${decreased.label}です。`;
+  }
+  if (increased !== null) return `割合がいちばん増えたのは${increased.label}です。`;
+  if (decreased !== null) return `割合がいちばん減ったのは${decreased.label}です。`;
+  return null;
+}
+
+/** The difference of the expected dividend of a year against the day compared with. */
+export function dividendDifference(date: string, change: DividendChange): string | null {
+  switch (change.kind) {
+    case "missing":
+      return null;
+    case "single":
+      return change.direction === "same"
+        ? `${date}から 変わりなし`
+        : `${date}から ${change.diff}円`;
+    case "range":
+      return `${date}から 下限 ${change.lower}円、上限 ${change.upper}円`;
+  }
+}
 
 /** The line under a findings list when the API returned only part of the findings. */
 export function omittedFindings(count: number): string {

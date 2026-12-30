@@ -110,6 +110,11 @@ const SCENES: readonly (readonly [string, ScreenText])[] = [
   ["表示できない保存分が残っているとき", "leftover"],
   ["消せなかったとき", "clearFailed"],
   ["評価額の合計が 0 で構成を計算できないとき", "notComputable"],
+  ["初回", "firstImport"],
+  ["図の下", "compareNote"],
+  ["評価額の合計が 0 で図を出せないときの注", "compareNoteWithoutChart"],
+  ["「すべての業種を見る」の見出し", "allSectors"],
+  ["「すべての業種を見る」の中", "allSectorsNote"],
   ["存在しないページ", "notFound"],
   ["画面を描けなかったとき", "renderFailed"],
 ];
