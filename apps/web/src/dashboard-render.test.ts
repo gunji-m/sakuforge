@@ -301,7 +301,7 @@ test("描く状態は、名前のとおりの状態になっている", () => {
 });
 
 // A disabled input loses the focus, and it does not come back when the import ends (#221). That
-// the focus stays is seen in a browser only; `client/sector-charts.test.ts` keeps the code of it.
+// the focus stays is seen in a browser only; `client/dashboard.test.ts` keeps the code of it.
 test("送信中のファイルの input は disabled にせず、aria-disabled で伝える", () => {
   const input = (name: string) => render(STATES[name]).match(/<input [^>]*>/)?.[0];
   for (const name of ["sending-empty", "sending-with-result"]) {
@@ -344,9 +344,9 @@ const SPLIT_COUNTS: Readonly<Record<string, number>> = {
   empty: 1,
   "result-dividend-range": 14,
   "result-dividend-single": 13,
-  "result-many-sectors-other": 20,
+  "result-many-sectors-other": 36,
   "result-unknown-codes": 16,
-  "result-amount-dash": 14,
+  "result-amount-dash": 12,
   "result-not-computable": 8,
   "result-not-computable-unknown-codes": 10,
   "inspection-failed": 9,
@@ -371,24 +371,25 @@ test("数字の入る行の文字の区切りは、位置も変わらない（�
     HEADER_SPLIT,
     `保有株数 × 現在値の合計（${SPLIT}3${SPLIT} 行）`,
     ` 〜 ${SPLIT}5,011`,
-    `業種 / ${SPLIT}2`,
+    // The list of the chart, then the list of every sector (the sector without holdings too).
     `93.68${SPLIT}%`,
     `6.32${SPLIT}%`,
-    `保有の無い業種（${SPLIT}1${SPLIT} 件）`,
+    `93.68${SPLIT}%`,
+    `6.32${SPLIT}%`,
+    `0.00${SPLIT}%`,
     FOOTER_SPLIT,
   ]);
 });
 
 test("配当が 1 値のときは「〜」の区切りが無く、「その他」の行も構成比と「%」に分かれる", () => {
   const single = splitTexts(renderWithSplits(STATES["result-dividend-single"]));
-  expect(single).toHaveLength(7);
+  expect(single).toHaveLength(8);
   expect(single.filter((text) => text.includes("〜"))).toEqual([]);
   const html = renderWithSplits(STATES["result-many-sectors-other"]);
-  expect(html).toContain(`その他</span><span>6.00${SPLIT}%</span>`);
-  expect(html).toContain(`業種 / ${SPLIT}17</text>`);
-  expect(splitTexts(html).filter((text) => text.endsWith(`${SPLIT}%`))).toHaveLength(8);
+  expect(html).toContain(`<span class="history-percent">6.00${SPLIT}%</span>`);
   expect(html).toContain(`保有株数 × 現在値の合計（${SPLIT}14${SPLIT} 行）`);
-  expect(html).toContain(`保有の無い業種（${SPLIT}8${SPLIT} 件）`);
+  // Eight coloured rows and the rest in the chart's list, then every sector of the 17 axis.
+  expect(splitTexts(html).filter((text) => text.endsWith(`${SPLIT}%`))).toHaveLength(9 + 18);
 });
 
 test("お知らせの帯の文字の区切りは、位置も変わらない（未知コードの件数、所見の行、出典）", () => {

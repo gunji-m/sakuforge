@@ -265,79 +265,18 @@ button,
   }
 }
 
-.charts {
-  display: grid;
+.comparison {
+  display: flex;
   flex: 1;
-  grid-template-columns: 380px minmax(0, 1fr);
+  flex-direction: column;
   gap: 16px;
   min-height: 0;
 }
 
-.donut {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.donut h2 {
-  align-self: flex-start;
-}
-
-.donut-figure {
-  width: 220px;
-  height: 220px;
-}
-
-.donut-count {
-  fill: var(--text);
-  font-size: 44px;
-  font-weight: 700;
-}
-
-.donut-total {
-  fill: var(--text-sub);
-  font-size: 14px;
-}
-
-/* A contrast theme replaces the ground but keeps the fill of SVG text, so follow its text colour. */
-@media (forced-colors: active) {
-  .donut-count,
-  .donut-total {
-    fill: CanvasText;
-  }
-}
-
-.legend {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px 20px;
-  width: 100%;
-  margin: 0;
-  padding: 0;
+.figure-change {
+  margin: 4px 0 0;
   font-size: 13px;
-  list-style: none;
-}
-
-.legend li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.legend-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.swatch {
-  flex: none;
-  width: 10px;
-  height: 10px;
 }
 
 .card-outline {
@@ -352,15 +291,14 @@ button,
   font-weight: 700;
 }
 
-.bars-card {
+.comparison-card {
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
 }
 
-.bars-head,
-.bars-tools {
+.comparison-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -368,8 +306,41 @@ button,
   gap: 8px 12px;
 }
 
-.bars-tools .figure-note {
+.comparison-card .figure-note {
   margin: 0;
+}
+
+.history-all summary {
+  min-height: 24px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.history-all summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.history-all-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 4px 24px;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 12px;
+  list-style: none;
+}
+
+.history-all-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.history-all-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .toggle {
@@ -401,136 +372,6 @@ button,
   outline-offset: 2px;
 }
 
-.bars {
-  margin: 0;
-  padding: 0;
-  font-size: 12px;
-  list-style: none;
-}
-
-.bars-two {
-  column-count: 2;
-  column-gap: 32px;
-}
-
-.bar-row {
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr) 40px;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 0;
-  break-inside: avoid;
-}
-
-.bar-label {
-  /* Long sector names wrap instead of being cut, so every name stays readable (#220). */
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.bar-track {
-  width: 100%;
-  height: 10px;
-}
-
-.bar-ground {
-  fill: var(--surface);
-}
-
-.bar-fill {
-  fill: var(--accent);
-}
-
-.bar-unheld {
-  stroke: var(--rule);
-  stroke-dasharray: 2 2;
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-}
-
-.bar-value {
-  font-weight: 700;
-  text-align: right;
-}
-
-.bar-unheld-head {
-  display: none;
-}
-
-/* On narrow screens, sectors without holdings collapse into a wrapped list of names. */
-@media (max-width: 640px) {
-  .bars {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 12px;
-  }
-
-  .bar-row {
-    width: 100%;
-  }
-
-  .bar-unheld-head {
-    display: block;
-    width: 100%;
-    margin-top: 12px;
-  }
-
-  .bar-unheld-toggle {
-    width: 100%;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    border-top: 1px solid var(--rule);
-    background: none;
-    color: var(--text-sub);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .bar-unheld-toggle::after {
-    content: "＋";
-    float: right;
-  }
-
-  .bar-unheld-toggle[aria-expanded="true"]::after {
-    content: "－";
-  }
-
-  .bar-unheld-toggle:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  .bar-row-unheld {
-    display: none;
-  }
-
-  .bars-open .bar-row-unheld {
-    display: block;
-    width: auto;
-    color: var(--text-sub);
-    border-bottom: 1px dashed var(--rule);
-    margin-bottom: 4px;
-    padding: 2px 0 1px;
-  }
-
-  .bar-row-unheld .bar-track,
-  .bar-row-unheld .bar-value {
-    display: none;
-  }
-}
-
-@media (max-width: 900px) {
-  .charts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .bars-two {
-    column-count: 1;
-  }
-}
-
 .leftover {
   margin-top: 24px;
   display: flex;
@@ -555,9 +396,9 @@ button,
     font-size: 13px;
   }
 
-  /* Sectors without holdings are folded here, so the note about dotted lines does not apply. */
-  .bars-note {
-    display: none;
+  .history-all summary {
+    min-height: 44px;
+    line-height: 44px;
   }
 }
 

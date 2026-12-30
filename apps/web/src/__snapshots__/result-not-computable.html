@@ -15,11 +15,13 @@
 <p class="notice notice-title">この画面を使うには、ブラウザで JavaScript を有効にしてください。</p>
 </noscript>
 <p class="announcement" role="status">CSVを取り込みました。</p>
-<section class="figures" aria-label="集計結果">
+<section class="comparison" aria-label="集計結果">
+<div class="figures">
 <div class="card">
 <h2>評価額の合計</h2>
 <p class="figure-value">0<span class="figure-unit">円</span>
 </p>
+<p class="figure-change">次に取り込むと、ここに変化が表示されます。</p>
 <p class="figure-note">保有株数 × 現在値の合計（3 行）</p>
 </div>
 <div class="card">
@@ -28,16 +30,12 @@
 </p>
 <p class="figure-note">保有株数 × 予想1株配当の合計</p>
 </div>
-</section>
-<section class="charts" aria-label="業種の構成">
-<div class="card donut">
-<h2>業種構成</h2>
+</div>
+<div class="card-outline comparison-card">
+<div class="comparison-head">
+<h2>業種構成の推移</h2>
+</div>
 <p class="figure-note">評価額の合計が 0 のため、構成を計算できません。</p>
-</div>
-<div class="card-outline bars-card">
-<div class="bars-head">
-<h2>業種別の構成比、%</h2>
-</div>
 </div>
 </section>
 </main>
