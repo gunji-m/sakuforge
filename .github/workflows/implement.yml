@@ -170,4 +170,4 @@ jobs:
           claude_args: |
             --max-turns 200
             --permission-mode default
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(pnpm:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr list:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(pnpm:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'),Bash(python3 docs/images/src/build.py),Bash(python3 docs/images/src/build.py --check)"
