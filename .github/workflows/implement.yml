@@ -168,6 +168,6 @@ jobs:
             - PR は 1 本。本文は .github/pull_request_template.md を埋め、`Closes #${{ needs.check.outputs.issue }}` を書く
             - merge はしない。秘密・実データ・個人を特定できる情報を、commit・PR・コメントに書かない
           claude_args: |
-            --max-turns 150
+            --max-turns 200
             --permission-mode default
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(pnpm:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr list:*)"
