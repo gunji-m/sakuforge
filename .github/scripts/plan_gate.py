@@ -156,13 +156,25 @@ def next_step(repo: str, plan: dict, now: datetime) -> dict:
     return {"action": "done", "reason": "対象のIssueがすべて終わりました。", "key": ["done", str(plan["items"])]}
 
 
+def is_active(repo: str, plan: dict) -> bool:
+    """方針が有効か。方針を管理するIssueを閉じると、その方針は止まる。"""
+    issue = json.loads(ig.gh("api", f"repos/{repo}/issues/{plan['number']}"))
+    return issue["state"] == "open" and issue["user"]["login"] == ig.OWNER
+
+
+def plan_for(repo: str, plans: list[dict], number: int) -> str | None:
+    """そのIssueを対象にしている、有効な方針のファイル。repair_gate.pyから使う。"""
+    for plan in plans:
+        if any(number == item for item, _ in plan["items"]) and is_active(repo, plan):
+            return plan["file"]
+    return None
+
+
 def decide(repo: str, plans: list[dict], now: datetime) -> tuple[dict, list[dict]]:
     """次にすることと、知らせることを返す。同時に進める方針は1つだけ。"""
     notices = []
     for plan in plans:
-        issue = json.loads(ig.gh("api", f"repos/{repo}/issues/{plan['number']}"))
-        # 方針を管理するIssueを閉じると、その方針は止まる
-        if issue["state"] != "open" or issue["user"]["login"] != ig.OWNER:
+        if not is_active(repo, plan):
             continue
         step = next_step(repo, plan, now)
         if step["action"] in ("stop", "done"):
