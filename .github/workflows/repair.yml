@@ -36,13 +36,16 @@ jobs:
       pr: ${{ steps.judge.outputs.pr }}
       issue: ${{ steps.judge.outputs.issue }}
       failed: ${{ steps.judge.outputs.failed }}
+      plan: ${{ steps.judge.outputs.plan }}
     steps:
       - name: Check out main scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           persist-credentials: false
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            docs/plans
 
       - name: Judge
         id: judge
@@ -107,6 +110,14 @@ jobs:
             done
           ls -l "$LOG_DIR"
 
+      # 作業ディレクトリはPRのbranchなので、承認済みのmainの方針を別に取り出す
+      - name: Save the approved plan
+        if: needs.judge.outputs.plan != ''
+        env:
+          PLAN: ${{ needs.judge.outputs.plan }}
+          LOG_DIR: ${{ runner.temp }}/repair
+        run: git show "origin/main:$PLAN" > "$LOG_DIR/plan.md"
+
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -141,10 +152,14 @@ jobs:
             失敗した必須チェック: ${{ needs.judge.outputs.failed }}
             依存関係のインストール: ${{ steps.install.outcome }}
             失敗の記録: ${{ runner.temp }}/repair/
+            方針: ${{ needs.judge.outputs.plan && format('{0}/repair/plan.md', runner.temp) || 'なし' }}
 
             あなたは実装担当。このPRの必須チェックが失敗したので、同じPRを修正する。作業ディレクトリはPRのbranch。
             まずAGENTS.md、Issueの本文、PRの本文、失敗の記録を読む。仕様はIssueの本文。
             claude-reviewが失敗したときは、PRのコメントとレビューの指摘も読む。
+
+            方針のファイルがあるときは、それも読む。「触らない範囲」は変えない。「止まる条件」に当てはまったら、pushせずに、理由をPRにコメントして止まる。
+            方針は上のファイルだけを使い、作業ディレクトリの`docs/plans/`は使わない。
 
             依存関係のインストールがfailureのときは、先にその原因を直し、`pnpm install`が通ってから検証する。
 

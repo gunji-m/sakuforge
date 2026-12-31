@@ -134,6 +134,21 @@ class PlanTest(unittest.TestCase):
                 self.fake.issues[7] = issue(**change)
                 self.assertEqual(self.decide(), ({"action": "wait"}, []))
 
+    def test_finds_the_active_plan_of_an_issue(self) -> None:
+        self.assertEqual(g.plan_for(REPO, [self.plan], 12), "docs/plans/7-x.md")
+        self.assertIsNone(g.plan_for(REPO, [self.plan], 13))
+        self.assertIsNone(g.plan_for(REPO, [], 12))
+        for change in ({"state": "closed"}, {"user": {"login": "someone"}}):
+            with self.subTest(change=change):
+                self.fake.issues[7] = issue(**change)
+                self.assertIsNone(g.plan_for(REPO, [self.plan], 12))
+
+    def test_uses_the_active_plan_when_an_older_one_is_closed(self) -> None:
+        newer = {**self.plan, "number": 8, "file": "docs/plans/8-y.md"}
+        self.fake.issues[8] = issue()
+        self.fake.issues[7] = issue(state="closed")
+        self.assertEqual(g.plan_for(REPO, [self.plan, newer], 12), "docs/plans/8-y.md")
+
     def test_stops_without_skipping(self) -> None:
         cases = {
             "完了ではない": issue(state="closed", state_reason="not_planned"),

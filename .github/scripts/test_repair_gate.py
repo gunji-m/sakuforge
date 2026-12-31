@@ -1,7 +1,11 @@
 """repair_gate.pyの判定のテスト（#419）。GitHubのAPIは偽の応答に替える。"""
 
 import json
+import os
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 from urllib.parse import unquote
 
 import repair_gate as g
@@ -143,6 +147,29 @@ class RepairTest(unittest.TestCase):
         g.record_attempt(REPO, g.judge(REPO, BRANCH, SHA), SHA)
         body = self.fake.writes[0][-1].removeprefix("body=")
         self.assertEqual(g.ATTEMPT.findall(body), [SHA])
+
+    def run_judge(self, plan: str | None) -> str:
+        """judgeを最後まで動かし、GITHUB_OUTPUTに書かれた内容を返す。"""
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "output"
+            env = {"REPO": REPO, "HEAD_BRANCH": BRANCH, "HEAD_SHA": SHA, "GITHUB_OUTPUT": str(output)}
+            with (
+                mock.patch.dict(os.environ, env),
+                mock.patch.object(g.sys, "argv", ["repair_gate.py", "judge"]),
+                mock.patch.object(g.plan_gate, "load_plans", return_value=[]),
+                mock.patch.object(g.plan_gate, "plan_for", return_value=plan) as plan_for,
+            ):
+                g.main()
+            self.assertEqual([call.args[2] for call in plan_for.call_args_list], [7])
+            return output.read_text(encoding="utf-8")
+
+    def test_passes_the_plan_of_the_issue(self) -> None:
+        self.assertIn("\nplan=docs/plans/4-x.md\n", self.run_judge("docs/plans/4-x.md"))
+
+    def test_repairs_without_a_plan_as_before(self) -> None:
+        output = self.run_judge(None)
+        self.assertIn("result=run\n", output)
+        self.assertIn("\nplan=\n", output)
 
     def report(self, result: str = "stop") -> bool:
         return g.report(REPO, result, 9, 7, SHA)

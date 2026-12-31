@@ -5,6 +5,7 @@ repair.yml から2通りで呼ぶ。GitHubのAPIはghで読む。
   - none：何もしない（対象のPRではない、チェックが実行中、失敗していない、対応済み）
   - run：修正する。回数を数えるための記録をPRにコメントしてから進む
   - stop：上限に達したので止まる
+  runのとき、Issueが有効な方針（docs/plans/）の対象なら、そのファイルをplanに書く
 - report：修正の後に、新しいcommitがなければ止める。stopのときも止める
   止めるときは、Issueのラベルを「作業：本人」に替え、理由をIssueに1回だけコメントする
 
@@ -16,7 +17,12 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 from urllib.parse import quote
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import plan_gate  # noqa: E402
 
 BOT = "sakuforge-impl[bot]"
 # 記録のコメントを書く名義。この名義のコメントだけを数える
@@ -165,6 +171,8 @@ def main() -> int:
         return 0
     found = judge(repo, os.environ["HEAD_BRANCH"], sha)
     if found["result"] == "run":
+        # 方針はmainにあるものを読む。読めなければ、回数を記録する前に失敗させる
+        found["plan"] = plan_gate.plan_for(repo, plan_gate.load_plans(), found["issue"]) or ""
         record_attempt(repo, found, sha)
     print(found)
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
