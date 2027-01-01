@@ -12,7 +12,7 @@ import { createElement, type ReactElement } from "react";
 import { expect, test, vi } from "vitest";
 import type { Aggregation, SectorComposition, SectorShare } from "./api-response";
 import { type HistoryEntry, historyView } from "./history";
-import { HistoryChart } from "./history-chart";
+import { HistoryChart, Plot } from "./history-chart";
 
 // Days are the local days of the browser. The zone is fixed before anything reads a date.
 vi.hoisted(() => {
@@ -211,4 +211,80 @@ test("動きは、prefers-reduced-motion で止める。フォーカスは見え
   expect(css).toMatch(
     /\.history-day:focus-visible,\s*\.history-name:focus-visible\s*\{\s*outline: 2px solid/,
   );
+});
+
+/** The y of each amount and each ratio drawn, by the x they stand at. */
+function labelYs(markup: string, className: string): Map<string, number> {
+  const found = new Map<string, number>();
+  const pattern = new RegExp(
+    `<text class="${className}" x="([0-9.]+%)" y="(-?[0-9.]+)"[^>]*>`,
+    "g",
+  );
+  for (const match of markup.matchAll(pattern)) {
+    found.set(match[1] as string, Number(match[2]));
+  }
+  return found;
+}
+
+function pickedMarkup(
+  current: HistoryEntry,
+  past: readonly HistoryEntry[],
+  key: string,
+  compareDay: string,
+): string {
+  const view = historyView({ current, past, compareDay, axis: "sector17" });
+  const active = view.legend.find((row) => row.key === key) ?? null;
+  expect(active).not.toBeNull();
+  return renderToStaticMarkup(createElement(Plot, { chart: view, active }));
+}
+
+/** A ratio is 14px tall and an amount 15px: their baselines must be at least this far apart. */
+const CLEAR = 15;
+
+function expectClear(markup: string): void {
+  const totals = labelYs(markup, "history-total");
+  const shares = labelYs(markup, "history-share");
+  expect(totals.size).toBe(2);
+  expect(shares.size).toBe(2);
+  for (const [x, total] of totals) {
+    const share = shares.get(x);
+    expect(share).toBeDefined();
+    expect((share as number) - total).toBeGreaterThanOrEqual(CLEAR);
+    // The amount stays inside the drawing.
+    expect(total).toBeGreaterThanOrEqual(15);
+  }
+}
+
+function withUnclassified(ratio: string, other: string): SectorComposition {
+  return computed(held("1", other), { code: null, name: null, ratio, held: true });
+}
+
+test("業種を選ぶ：一番上の小さな区分の構成比と評価額が重ならない（#462）", () => {
+  const sectors = withUnclassified("5.00", "95.00");
+  expectClear(
+    pickedMarkup(
+      entry("2026-12-10", "200000", sectors),
+      [entry("2026-11-27", "100000", sectors)],
+      "unclassified",
+      "2026-11-27",
+    ),
+  );
+});
+
+test("業種を選ぶ：構成比0.00%の業種でも、構成比と評価額が重ならない（#462）", () => {
+  const sectors = withUnclassified("0.00", "100.00");
+  expectClear(
+    pickedMarkup(
+      entry("2026-12-10", "200000", sectors),
+      [entry("2026-11-27", "100000", sectors)],
+      "unclassified",
+      "2026-11-27",
+    ),
+  );
+});
+
+test("業種を選ばない：評価額が、図の上端で切れない（#462）", () => {
+  const totals = labelYs(render(CURRENT, PAST, "2026-11-27"), "history-total");
+  expect(totals.size).toBe(2);
+  for (const y of totals.values()) expect(y).toBeGreaterThanOrEqual(15);
 });
