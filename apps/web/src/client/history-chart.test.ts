@@ -283,6 +283,17 @@ test("業種を選ぶ：構成比0.00%の業種でも、構成比と評価額が
   );
 });
 
+test("業種を選ぶ：一番上の薄い区分のすぐ下の業種でも、構成比と評価額が重ならない（#462）", () => {
+  const sectors = computed(held("1", "94.00"), held("2", "5.00"), held(null, "1.00"));
+  const markup = pickedMarkup(
+    entry("2026-12-10", "200000", sectors),
+    [entry("2026-11-27", "180000", sectors)],
+    "2",
+    "2026-11-27",
+  );
+  expectClear(markup);
+});
+
 test("業種を選ばない：評価額が、図の上端で切れない（#462）", () => {
   const totals = labelYs(render(CURRENT, PAST, "2026-11-27"), "history-total");
   expect(totals.size).toBe(2);

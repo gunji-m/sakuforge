@@ -57,12 +57,13 @@ function boxesOf(column: ColumnView): Map<string, PartBox> {
 }
 
 /**
- * Whether the ratio of the picked part stands above its bar, where the amount of the bar is (#462).
- * A part with no height (0.00%) at the top of its bar is the same case.
+ * Whether the ratio of the picked part stands where the amount of the bar is (#462): above a part
+ * at the top of its bar, or so near the top that no text fits between. A part with no height
+ * (0.00%) is the same case.
  */
-function shareStandsAbove(box: PartBox | undefined, barTop: number): boolean {
+function shareMeetsTotal(box: PartBox | undefined, barTop: number): boolean {
   if (box === undefined) return false;
-  return box.bottom - box.top < MIN_PART_FOR_TEXT && box.top <= barTop;
+  return box.bottom - box.top < MIN_PART_FOR_TEXT && box.top - barTop < MIN_PART_FOR_TEXT;
 }
 
 function Swatch({ color }: { readonly color: string }) {
@@ -160,7 +161,7 @@ export function Plot({
         const old = index < comparedIndex;
         const top = Math.min(...[...own.values()].map((box) => box.top));
         const showTotal = column.isCurrent || index === comparedIndex;
-        const lifted = active !== null && shareStandsAbove(own.get(active.key), top);
+        const lifted = active !== null && shareMeetsTotal(own.get(active.key), top);
         // Beside the bar of today, the amount ends at the edge of its own bar: on a phone two
         // amounts in the middle of neighbouring bars would overlap.
         const besideCurrent = count > MAX_ROOMY_DAYS && index === count - 2;
