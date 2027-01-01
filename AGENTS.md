@@ -69,6 +69,7 @@ These rules apply to any agent that receives an Issue and opens a PR.
 - Follow `docs/input-trust-principles.md` and `docs/external-data-policy.md`.
 - Validate every input against `docs/input-trust-principles.md`, including the CSV, the stock master JSON, and every value a server function receives. Do not rely on checks in the browser.
 - Return only fixed codes and fixed messages to users; do not embed exception strings, cell values, or file names.
+- Run AI only within the owner's flat-rate subscription (`CLAUDE_CODE_OAUTH_TOKEN`). Do not add or use a pay-as-you-go AI API key or service (for example `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or `GEMINI_API_KEY`) unless the owner approves it. If a task needs one, stop and ask.
 
 ## Required validation
 
