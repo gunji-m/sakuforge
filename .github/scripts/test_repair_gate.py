@@ -109,14 +109,20 @@ class RepairTest(unittest.TestCase):
         self.fake.comments[9] = []
 
     def test_reads_the_issue_from_the_body_when_the_branch_has_no_number(self) -> None:
-        self.numberless("概要\n\nCloses #11\n")
-        self.assertEqual(
-            g.judge(REPO, "feat/11", SHA),
-            {"result": "run", "attempt": 1, "pr": 9, "issue": 11, "failed": "validate"},
-        )
+        bodies = [
+            "概要\n\nCloses #11\n",
+            "例：`Closes #12`\n<!-- Closes #13 -->\n\nCloses #11\n",
+        ]
+        for body in bodies:
+            with self.subTest(body=body):
+                self.numberless(body)
+                self.assertEqual(
+                    g.judge(REPO, "feat/11", SHA),
+                    {"result": "run", "attempt": 1, "pr": 9, "issue": 11, "failed": "validate"},
+                )
 
     def test_tells_the_pr_once_when_the_issue_is_not_decided(self) -> None:
-        for body in (None, "Closes #<番号>", "Closes #1\nCloses #2"):
+        for body in (None, "Closes #<番号>", "Closes #1\nCloses #2", "例：`Closes #12`"):
             with self.subTest(body=body):
                 self.numberless(body)
                 self.fake.writes.clear()

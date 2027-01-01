@@ -22,6 +22,7 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import cleanup_merged  # noqa: E402
 import plan_gate  # noqa: E402
 
 BOT = "sakuforge-impl[bot]"
@@ -35,7 +36,6 @@ LABELS_TO_DROP = ("実装", "作業：クラウド", "次の作業", "作業中"
 ATTEMPT = re.compile(r"<!-- repair-attempt ([0-9a-f]{40}) -->")
 STOPPED = "<!-- repair-stopped {} -->"
 UNRESOLVED = "<!-- repair-unresolved {} -->"
-CLOSES = re.compile(r"\bCloses\s+#(\d+)", re.IGNORECASE)
 FOOTER = "\n\n---\n_repair.ymlによる自動コメント_"
 
 
@@ -66,9 +66,12 @@ def issue_number(branch: str) -> int | None:
 
 
 def issue_from_body(body: str | None) -> int | None:
-    """PR本文の`Closes #番号`から番号を読む。1つに決められなければNone。"""
-    numbers = {int(n) for n in CLOSES.findall(body or "")}
-    return numbers.pop() if len(numbers) == 1 else None
+    """PR本文の`Closes #番号`から番号を読む。1つに決められなければNone。
+
+    マージ後の片付けが閉じるIssueと同じ読み方をする（コードやHTMLコメントの中は読まない）。
+    """
+    numbers = cleanup_merged.closing_numbers(body or "")
+    return numbers[0] if len(numbers) == 1 else None
 
 
 def find_pr(repo: str, branch: str) -> dict | None:
