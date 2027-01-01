@@ -99,8 +99,14 @@ class JudgeTest(unittest.TestCase):
                 self.assertEqual(self.judge(), "refuse")
 
     def test_runs_when_any_item_has_text(self) -> None:
-        self.fake.issue["body"] = "## 完了条件\n\n- [ ]\n<!-- c -->\n- [ ] 文がある\n"
-        self.assertEqual(self.judge(), "run")
+        bodies = [
+            "## 完了条件\n\n- [ ]\n<!-- c -->\n- [ ] 文がある\n",
+            "## 概要\n`<!--`の中を読まない\n\n## 完了条件\n\n- [ ] 文がある\n",
+        ]
+        for body in bodies:
+            with self.subTest(body=body):
+                self.fake.issue["body"] = body
+                self.assertEqual(self.judge(), "run")
 
     def test_refuses_when_an_open_pull_request_handles_the_issue(self) -> None:
         cases = [
