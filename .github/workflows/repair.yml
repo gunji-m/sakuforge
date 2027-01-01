@@ -171,6 +171,7 @@ jobs:
             - 指摘が誤りのとき、原因がこのPRにないとき、設計の判断や`.github/workflows/`の変更が必要なときは、pushせずに、根拠をPRにコメントして止まる
             - 新しいPRを作らない。マージしない。秘密・実データ・個人を特定できる情報を、commit・コメントに書かない
           claude_args: |
+            --model sonnet
             --max-turns 100
             --permission-mode default
             --add-dir ${{ runner.temp }}/repair
