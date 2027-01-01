@@ -39,9 +39,16 @@ def gh_pages(path: str) -> list[dict]:
 
 
 def has_checkable_conditions(body: str) -> bool:
-    """「## 完了条件」の節に、チェックの付いていない項目が 1 つ以上あるか。"""
+    """「## 完了条件」の節に、文のあるチェックの付いていない項目が 1 つ以上あるか。
+
+    `- [ ]` と同じ行に文が要る。HTMLコメントは文として数えない。
+    """
     match = re.search(r"^##\s*完了条件\s*$(.*?)(?=^##\s|\Z)", body, re.M | re.S)
-    return bool(match and re.search(r"^\s*- \[ \]\s+\S", match.group(1), re.M))
+    if not match:
+        return False
+    # コメントは節の中だけで除く（概要に文字として書いた `<!--` が、完了条件まで隠さないため）
+    section = re.sub(r"<!--.*?(?:-->|\Z)", "", match.group(1), flags=re.S)
+    return bool(re.search(r"^[ \t]*- \[ \][ \t]+\S", section, re.M))
 
 
 def handles_issue(pr: dict, number: int) -> bool:
