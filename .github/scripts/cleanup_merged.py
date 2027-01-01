@@ -28,6 +28,15 @@ OWNER = "gunji-m"
 PR_AUTHORS = {OWNER, "sakuforge-impl[bot]"}
 LOOKBACK_DAYS = 30
 CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)\b", re.I)
+# 閉じる指示として読まない範囲（コードブロック・HTMLコメント・インラインコード）。
+# 先に始まるものを優先して左から順に見る（コードの中の <!-- や、コメントの中の ` に引きずられないため）
+NOT_INSTRUCTION = re.compile(
+    r"^ {0,3}(?P<fence>`{3,}|~{3,}).*?(?:^ {0,3}(?P=fence)[`~]*[ \t]*$|\Z)"
+    r"|<!--.*?(?:-->|\Z)"
+    # インラインコードは段落をまたがない（対になっていない ` が、後の段落の指示まで隠さないため）
+    r"|(?<!`)(?P<tick>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=tick)(?!`)",
+    re.S | re.M,
+)
 LABELS_TO_DROP = [
     "次の作業", "作業中", "保留",
     "作業：本人", "作業：クラウド", "実装",
@@ -102,8 +111,15 @@ def branch_to_delete(pr: dict, repo: str, default_branch: str, open_heads: set[s
     return ref
 
 
+def closing_numbers(body: str) -> list[int]:
+    """本文に、閉じる指示として書かれた Issue の番号。"""
+    text = body.replace("\r\n", "\n")  # GitHub の画面で書いた本文は、改行が CRLF のことがある
+    # 空白に替えると、「fix `x` #9」の前後がつながって指示に見えるので、空白でない文字に替える
+    return sorted({int(n) for n in CLOSING.findall(NOT_INSTRUCTION.sub("\0", text))})
+
+
 def issues_to_close(pr: dict, repo: str) -> list[int]:
-    numbers = sorted({int(n) for n in CLOSING.findall(pr.get("body") or "")})
+    numbers = closing_numbers(pr.get("body") or "")
     result = []
     for number in numbers:
         try:

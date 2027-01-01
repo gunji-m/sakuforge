@@ -165,6 +165,47 @@ class CleanupTest(unittest.TestCase):
                 c.run(REPO, NOW)
                 self.assertEqual(self.fake.closed_issues(), [])
 
+    def test_does_not_close_an_issue_named_only_in_code_or_comments(self) -> None:
+        bodies = [
+            "例: `Closes #9`",
+            "例:\n```\nCloses #9\n```\n",
+            "例:\n~~~md\nCloses #9\n~~~\n",
+            "<!-- Closes #9 -->",
+            "<!--\nCloses #9\n-->",
+            "```\nCloses #9\n",
+            "fix `handles_issue` #9 の件",
+            "Closes <!-- x --> #9",
+        ]
+        for body in bodies:
+            with self.subTest(body=body):
+                self.fake.calls = []
+                self.fake.closed_prs = [pr(1, "docs/9-x", "s1", body=body)]
+                self.fake.issues = {9: issue()}
+                c.run(REPO, NOW)
+                self.assertEqual(self.fake.closed_issues(), [])
+                changed = [a for a in self.fake.calls if a[1] == "-X" and "/issues/9" in a[3]]
+                self.assertEqual(changed, [])  # ラベルも外れない
+
+    def test_closes_only_the_real_issue_when_examples_are_in_the_body(self) -> None:
+        body = "Closes #8\n\n例: `Closes #9`\n```\nCloses #10\n```\n<!-- Closes #11 -->\n"
+        self.fake.closed_prs = [pr(1, "docs/8-x", "s1", body=body)]
+        self.fake.issues = {n: issue() for n in (8, 9, 10, 11)}
+        c.run(REPO, NOW)
+        self.assertEqual(self.fake.closed_issues(), [8])
+
+    def test_closes_the_real_issue_after_an_example(self) -> None:
+        bodies = [
+            "```\r\nCloses #8\r\n```\r\n\r\nCloses #9\r\n",  # 改行が CRLF
+            "` が 1 つだけ\n\nCloses #9\n\n別の段落の `",
+        ]
+        for body in bodies:
+            with self.subTest(body=body):
+                self.fake.calls = []
+                self.fake.closed_prs = [pr(1, "docs/9-x", "s1", body=body)]
+                self.fake.issues = {n: issue() for n in (8, 9)}
+                c.run(REPO, NOW)
+                self.assertEqual(self.fake.closed_issues(), [9])
+
     def test_ignores_prs_from_others_and_forks(self) -> None:
         self.fake.closed_prs = [
             pr(1, "a", "s1", author="someone", body="Closes #9"),
