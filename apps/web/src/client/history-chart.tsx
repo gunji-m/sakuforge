@@ -12,11 +12,15 @@ const AXES: readonly { readonly axis: SectorAxis; readonly label: string }[] = [
 
 /** The height of the drawing in pixels; the list of sectors is as tall (`.history-names`). */
 const CHART_HEIGHT = 308;
-/** The room above the tallest bar for its amount. */
-const LABEL_ROOM = 30;
+/** The room above the tallest bar for its amount, and for a ratio that stands under the amount. */
+const LABEL_ROOM = 48;
 const PLOT_HEIGHT = CHART_HEIGHT - LABEL_ROOM;
 /** A part shorter than this cannot hold its ratio inside, so the ratio stands above it. */
 const MIN_PART_FOR_TEXT = 18;
+/** How far above a part its ratio stands when the part is too short to hold it. */
+const SHARE_LIFT = 6;
+/** How far an amount is lifted so that it clears the ratio that stands under it. */
+const TOTAL_LIFT = 20;
 /** The share of a slot a bar takes, so that a ribbon has room between two bars. */
 const BAR_SHARE = 0.5;
 /** Up to this many days, two neighbouring amounts fit side by side even on a phone. */
@@ -52,6 +56,16 @@ function boxesOf(column: ColumnView): Map<string, PartBox> {
   return boxes;
 }
 
+/**
+ * Whether the ratio of the picked part stands where the amount of the bar is (#462): above a part
+ * at the top of its bar, or so near the top that no text fits between. A part with no height
+ * (0.00%) is the same case.
+ */
+function shareMeetsTotal(box: PartBox | undefined, barTop: number): boolean {
+  if (box === undefined) return false;
+  return box.bottom - box.top < MIN_PART_FOR_TEXT && box.top - barTop < MIN_PART_FOR_TEXT;
+}
+
 function Swatch({ color }: { readonly color: string }) {
   return (
     <svg className="history-swatch" viewBox="0 0 10 10" aria-hidden="true">
@@ -76,7 +90,8 @@ function diffClass(diff: string | null): string {
   return "history-diff";
 }
 
-function Plot({
+/** Exported for the tests, which draw it with a sector picked (the choice itself needs a click). */
+export function Plot({
   chart,
   active,
 }: {
@@ -146,6 +161,7 @@ function Plot({
         const old = index < comparedIndex;
         const top = Math.min(...[...own.values()].map((box) => box.top));
         const showTotal = column.isCurrent || index === comparedIndex;
+        const lifted = active !== null && shareMeetsTotal(own.get(active.key), top);
         // Beside the bar of today, the amount ends at the edge of its own bar: on a phone two
         // amounts in the middle of neighbouring bars would overlap.
         const besideCurrent = count > MAX_ROOMY_DAYS && index === count - 2;
@@ -173,7 +189,7 @@ function Plot({
               <text
                 className="history-total"
                 x={percentage(besideCurrent ? center + barWidth / 2 : center)}
-                y={round(top - 8)}
+                y={round(top - 8 - (lifted ? TOTAL_LIFT : 0))}
                 textAnchor={besideCurrent ? "end" : "middle"}
               >
                 {column.assetLabel}
@@ -193,7 +209,7 @@ function Plot({
               key={column.day}
               className="history-share"
               x={percentage(centerOf(index))}
-              y={round(inside ? (box.top + box.bottom) / 2 + 5 : box.top - 6)}
+              y={round(inside ? (box.top + box.bottom) / 2 + 5 : box.top - SHARE_LIFT)}
               textAnchor="middle"
             >
               {value}%
