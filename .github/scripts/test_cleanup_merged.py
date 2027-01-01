@@ -173,6 +173,8 @@ class CleanupTest(unittest.TestCase):
             "<!-- Closes #9 -->",
             "<!--\nCloses #9\n-->",
             "```\nCloses #9\n",
+            "fix `handles_issue` #9 の件",
+            "Closes <!-- x --> #9",
         ]
         for body in bodies:
             with self.subTest(body=body):
@@ -190,6 +192,19 @@ class CleanupTest(unittest.TestCase):
         self.fake.issues = {n: issue() for n in (8, 9, 10, 11)}
         c.run(REPO, NOW)
         self.assertEqual(self.fake.closed_issues(), [8])
+
+    def test_closes_the_real_issue_after_an_example(self) -> None:
+        bodies = [
+            "```\r\nCloses #8\r\n```\r\n\r\nCloses #9\r\n",  # 改行が CRLF
+            "` が 1 つだけ\n\nCloses #9\n\n別の段落の `",
+        ]
+        for body in bodies:
+            with self.subTest(body=body):
+                self.fake.calls = []
+                self.fake.closed_prs = [pr(1, "docs/9-x", "s1", body=body)]
+                self.fake.issues = {n: issue() for n in (8, 9)}
+                c.run(REPO, NOW)
+                self.assertEqual(self.fake.closed_issues(), [9])
 
     def test_ignores_prs_from_others_and_forks(self) -> None:
         self.fake.closed_prs = [
