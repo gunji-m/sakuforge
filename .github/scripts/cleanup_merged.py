@@ -28,6 +28,14 @@ OWNER = "gunji-m"
 PR_AUTHORS = {OWNER, "sakuforge-impl[bot]"}
 LOOKBACK_DAYS = 30
 CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)\b", re.I)
+# 閉じる指示として読まない範囲（コードブロック・HTMLコメント・インラインコード）。
+# 先に始まるものを優先して左から順に見る（コードの中の <!-- や、コメントの中の ` に引きずられないため）
+NOT_INSTRUCTION = re.compile(
+    r"^ {0,3}(?P<fence>`{3,}|~{3,}).*?(?:^ {0,3}(?P=fence)[`~]*[ \t]*$|\Z)"
+    r"|<!--.*?(?:-->|\Z)"
+    r"|(?<!`)(?P<tick>`+)(?!`).+?(?<!`)(?P=tick)(?!`)",
+    re.S | re.M,
+)
 LABELS_TO_DROP = [
     "次の作業", "作業中", "保留",
     "作業：本人", "作業：クラウド", "実装",
@@ -103,7 +111,7 @@ def branch_to_delete(pr: dict, repo: str, default_branch: str, open_heads: set[s
 
 
 def issues_to_close(pr: dict, repo: str) -> list[int]:
-    numbers = sorted({int(n) for n in CLOSING.findall(pr.get("body") or "")})
+    numbers = sorted({int(n) for n in CLOSING.findall(NOT_INSTRUCTION.sub(" ", pr.get("body") or ""))})
     result = []
     for number in numbers:
         try:
