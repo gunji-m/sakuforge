@@ -22,6 +22,7 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import cleanup_merged  # noqa: E402
 import plan_gate  # noqa: E402
 
 BOT = "sakuforge-impl[bot]"
@@ -34,6 +35,7 @@ MAX_REPAIRS = 2
 LABELS_TO_DROP = ("実装", "作業：クラウド", "次の作業", "作業中", "保留")
 ATTEMPT = re.compile(r"<!-- repair-attempt ([0-9a-f]{40}) -->")
 STOPPED = "<!-- repair-stopped {} -->"
+UNRESOLVED = "<!-- repair-unresolved {} -->"
 FOOTER = "\n\n---\n_repair.ymlによる自動コメント_"
 
 
@@ -61,6 +63,15 @@ def gh_pages(path: str, key: str | None = None) -> list[dict]:
 def issue_number(branch: str) -> int | None:
     match = re.match(r"^[a-z]+/(\d+)-", branch)
     return int(match.group(1)) if match else None
+
+
+def issue_from_body(body: str | None) -> int | None:
+    """PR本文の`Closes #番号`から番号を読む。1つに決められなければNone。
+
+    マージ後の片付けが閉じるIssueと同じ読み方をする（コードやHTMLコメントの中は読まない）。
+    """
+    numbers = cleanup_merged.closing_numbers(body or "")
+    return numbers[0] if len(numbers) == 1 else None
 
 
 def find_pr(repo: str, branch: str) -> dict | None:
@@ -104,13 +115,18 @@ def attempts(repo: str, number: int) -> list[str]:
 def judge(repo: str, branch: str, sha: str) -> dict:
     none = {"result": "none"}
     issue = issue_number(branch)
-    pr = find_pr(repo, branch) if issue else None
+    pr = find_pr(repo, branch)
     # 新しいcommitが来ていれば、そのチェックの結果で判定し直す
     if pr is None or pr["head"]["sha"] != sha:
         return none
     failed = failed_checks(repo, sha)
     if not failed:
         return none
+    if issue is None:
+        issue = issue_from_body(pr.get("body"))
+        if issue is None:
+            tell_unresolved(repo, pr["number"], sha)
+            return none
     done = attempts(repo, pr["number"])
     if sha in done:
         return none
@@ -122,6 +138,20 @@ def judge(repo: str, branch: str, sha: str) -> dict:
 
 def comment(repo: str, number: int, body: str) -> None:
     gh("api", "-X", "POST", f"repos/{repo}/issues/{number}/comments", "-f", f"body={body}{FOOTER}")
+
+
+def tell_unresolved(repo: str, number: int, sha: str) -> None:
+    """Issueの番号を決められないことを、PRに1回だけ知らせる。"""
+    marker = UNRESOLVED.format(sha)
+    written = gh_pages(f"repos/{repo}/issues/{number}/comments")
+    if any(c["user"]["login"] == RECORDER and marker in (c["body"] or "") for c in written):
+        return
+    comment(
+        repo,
+        number,
+        f"{marker}\n必須チェックが失敗しましたが、Issueの番号を1つに決められないので、自動では修正しません。"
+        "ブランチ名は`<type>/<Issue番号>-<短い説明>`にするか、PR本文に`Closes #番号`を1つだけ書いてください。",
+    )
 
 
 def record_attempt(repo: str, found: dict, sha: str) -> None:

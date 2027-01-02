@@ -38,18 +38,21 @@ class FakeGitHub:
         self.comments: dict[int, list[dict]] = {9: [], 7: []}
         self.labels = ["作業中", "作業：クラウド", "実装", "分野：配備・CI"]
         self.writes: list[tuple[str, ...]] = []
+        self.head = "docs%2F7-x"
 
     def __call__(self, *args: str) -> str:
         if "-X" in args:
             self.writes.append(args)
             return "{}"
         path = args[1]
+        if path.startswith(f"repos/{REPO}/pulls?state=open&head=o:main&"):
+            return "[]"
         first = path.endswith("&page=1")
         if path == f"repos/{REPO}/pulls/9":
             return json.dumps(self.pr)
         if path == f"repos/{REPO}/issues/7":
             return json.dumps({"labels": [{"name": n} for n in self.labels]})
-        if path.startswith(f"repos/{REPO}/pulls?state=open&head=o:docs%2F7-x&"):
+        if path.startswith(f"repos/{REPO}/pulls?state=open&head=o:{self.head}&"):
             return json.dumps([self.pr] if first else [])
         if path.startswith(f"repos/{REPO}/commits/{SHA}/check-runs?"):
             return json.dumps({"check_runs": self.runs if first else []})
@@ -98,6 +101,38 @@ class RepairTest(unittest.TestCase):
 
     def test_ignores_a_branch_without_an_issue_number(self) -> None:
         self.assertEqual(self.judge("main"), "none")
+
+    def numberless(self, body: str | None) -> None:
+        self.fake.head = "feat%2F11"
+        self.fake.pr["head"]["ref"] = "feat/11"
+        self.fake.pr["body"] = body
+        self.fake.comments[9] = []
+
+    def test_reads_the_issue_from_the_body_when_the_branch_has_no_number(self) -> None:
+        bodies = [
+            "概要\n\nCloses #11\n",
+            "例：`Closes #12`\n<!-- Closes #13 -->\n\nCloses #11\n",
+        ]
+        for body in bodies:
+            with self.subTest(body=body):
+                self.numberless(body)
+                self.assertEqual(
+                    g.judge(REPO, "feat/11", SHA),
+                    {"result": "run", "attempt": 1, "pr": 9, "issue": 11, "failed": "validate"},
+                )
+
+    def test_tells_the_pr_once_when_the_issue_is_not_decided(self) -> None:
+        for body in (None, "Closes #<番号>", "Closes #1\nCloses #2", "例：`Closes #12`"):
+            with self.subTest(body=body):
+                self.numberless(body)
+                self.fake.writes.clear()
+                self.assertEqual(self.judge("feat/11"), "none")
+                self.assertEqual(len(self.fake.writes), 1)
+                self.assertIn(f"repos/{REPO}/issues/9/comments", " ".join(self.fake.writes[0]))
+                sent = self.fake.writes[0][-1].removeprefix("body=")
+                self.fake.comments[9] = [{"user": {"login": g.RECORDER}, "body": sent}]
+                self.assertEqual(self.judge("feat/11"), "none")
+                self.assertEqual(len(self.fake.writes), 1)
 
     def test_ignores_an_old_commit(self) -> None:
         self.fake.pr["head"]["sha"] = "b" * 40
